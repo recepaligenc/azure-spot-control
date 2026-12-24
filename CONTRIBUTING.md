@@ -41,6 +41,14 @@ resources are switched off by default and must stay that way in pull requests.
   the product never reads cloud credentials from the machine it runs on. Changes that break
   either rule are not accepted.
 
+## How pull requests are handled
+
+This repository is published from the maintainers' development tree, one commit per release.
+A pull request is reviewed here, but it is not merged with the GitHub button. An accepted
+change is applied in the development tree and appears in the next release commit, with you
+credited in that commit's message (`Co-authored-by`). Your pull request is then closed with
+a pointer to that commit.
+
 ## Licence of contributions
 
 This project is under the Apache License 2.0. By sending a contribution you agree that it
