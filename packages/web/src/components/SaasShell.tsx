@@ -448,7 +448,7 @@ export function SaasShell({ role: backendRole, platformAdmin = false }: { role: 
             color="white"
             aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar to icons'}
           />
-          <Text fw={800} fz={{ base: 'sm', sm: 'lg' }} style={{ whiteSpace: 'nowrap' }}>Spot Dev Boxes</Text>
+          <Text fw={800} fz={{ base: 'sm', sm: 'lg' }} style={{ whiteSpace: 'nowrap' }}>IdleZero</Text>
           <Text size="sm" fw={600} truncate="end" style={{ minWidth: 0 }}>/ {crumb}</Text>
           <Group ml="auto" gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
             <AssistantEntryButton placement="top-bar" />

@@ -1,4 +1,4 @@
-# Domain model — Azure Spot Control
+# Domain model — IdleZero
 
 The shared vocabulary and concept inventory for this product. **This file is a
 checklist, not prose to skim.** Before building or extending a feature, find the

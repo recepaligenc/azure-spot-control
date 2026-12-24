@@ -1,4 +1,4 @@
-# Azure Spot Control
+# IdleZero Community
 
 Self-hosted control plane and dashboard for scheduled Azure development boxes.
 Spot is the default; on-demand requires an explicit choice and is never an automatic
@@ -12,8 +12,139 @@ charges disappear when a VM is deallocated.
 > provided without warranty (see [LICENSE](LICENSE)); you are responsible for the cost
 > it causes in your account.
 
-Host names such as `dev-local.spotcontrol.example` in the configuration files are
+Host names such as `dev-local.idlezero.example` in the configuration files are
 placeholders. Replace them with host names you control.
+
+## What it does
+
+A machine in the cloud costs money for every hour it is on, also at night, at the
+weekend and while nobody uses it. IdleZero keeps machines **off by default**
+and turns them on only when they are needed: on a schedule, or when a person presses
+Start. When the time window is over it stops them again. It prefers Azure Spot
+capacity, which is cheaper than normal ("on-demand") capacity but can be taken back
+by Azure at short notice.
+
+![The list of machines with their state and cost](docs/images/readme/machines.png)
+
+*All screenshots on this page come from the built-in demo mode with sample data
+(the dark bar at the bottom is the demo switcher). You can open the same screens
+yourself with the [quick start](#quick-start-local-ui-preview-no-cloud-resources).*
+
+### Features
+
+**In the code today**
+
+| Area | What you get |
+|---|---|
+| Power | Start and stop (deallocate) from the UI; a weekly schedule per machine with a time zone; a manual override that outranks the schedule |
+| Spot | Spot by default with a maximum price; "evicted", "price too low", "no capacity" and "no quota" are shown as different states; on-demand only as an explicit choice, never as a silent fallback |
+| Create | Guided creation: region, size (including GPU sizes your subscription has quota for), spot or on-demand, disks, public IP, schedule. A new machine runs Ubuntu 22.04; Docker, a data disk and a spot-eviction watcher are set up on first boot |
+| Templates, snapshots | Save a machine's settings as a template and create again from it; snapshot, restore and clone |
+| Cost | Estimate per machine, billed cost from Azure Cost Management (about two days behind), daily chart, month-end forecast, saving estimate, budgets, an optional monthly cap for on-demand machines |
+| Existing machines | See the cost of machines this tool does not manage. They are never started, stopped or changed |
+| Organisations | Several organisations in one installation, each with its own cloud accounts, members and roles; an audit record for every change |
+| Assistant | A read-only assistant that explains, from the records you are allowed to see, why a machine did not start or why the cost went up. It needs an AI provider that you configure |
+
+**Partly built**
+
+- **Sleep when idle.** The settings, the decision rules and the screens exist. The
+  piece that reports from inside a machine that nobody is using it is not built yet,
+  so in a real installation machines stop by schedule or by hand.
+- **Wake on request.** The control plane has a signed wake route
+  (`POST /api/v1/wake`). The proxy that would sit in front of a sleeping service and
+  call that route is not built yet.
+- **AWS.** Partial and switched off by default.
+
+**Not built yet**
+
+- API keys for your own scripts. Today the HTTP API is used by the web application
+  with a signed-in browser session.
+- Choosing your own image or start-up script when a machine is created.
+- E-mail or chat notifications to the outside.
+- A split of the billed cost by component (compute, disk, IP).
+
+Read the status note at the top as well: "in the code" does not mean "proven in your
+cloud account".
+
+### What stopping saves, and what it does not
+
+A stopped (deallocated) machine has no compute charge. **It is not free:** its disks,
+a static public IP address and any snapshots keep costing money until you delete them.
+The application shows this next to every figure.
+
+| Example | Hours on per month | Share of an always-on month (730 h) |
+|---|---|---|
+| Always on | 730 | 100% |
+| Schedule Monday to Friday, 08:00 to 20:00 | about 260 | about 36% |
+| A GPU machine scheduled 3 hours on working days | about 65 | about 9% |
+
+To turn hours into money, multiply by the hourly price of your size. With a round,
+made-up price of $1.00 per hour (not an Azure price) the three rows cost $730, $260
+and $65 of compute per month, plus the same storage and IP cost in every row. Spot
+prices are lower than on-demand prices, but the discount differs by size, region and
+time, and a spot machine can be evicted. Look up current prices before you plan with them.
+
+![Schedule and sleep settings of one machine](docs/images/readme/schedule-and-sleep.png)
+
+### Benefits for a company
+
+- **Lower compute bills without a policy nobody follows.** Machines are off unless a
+  schedule or a person says otherwise, so "I forgot to turn it off" stops costing money.
+- **Cost you can see.** One page shows what was billed, what is estimated for the days
+  Azure has not billed yet, the month-end forecast and the budget, and it says which
+  numbers are estimates and what they leave out.
+- **Control stays with you.** It is self-hosted. Each cloud account is connected with
+  its own scoped credential kept in Vault; the application does not use an operator's
+  personal cloud login.
+- **Guard rails.** Roles decide who may create, stop or delete. Every change leaves an
+  audit record. Machines that the tool does not manage are never touched. An
+  on-demand machine is never created silently when spot capacity is missing.
+- **No licence cost.** Apache-2.0.
+
+![The cost page](docs/images/readme/costs.png)
+
+### Benefits for developers
+
+- **A powerful machine only while you work.** Your box starts for your working hours
+  and stops afterwards. Data on the data disk stays.
+- **Start it yourself when you need it.** One button outside the schedule; press Stop
+  when you are done.
+- **Clear answers when something does not start.** "Price too low", "no capacity",
+  "no quota" and "evicted" are different states with different next steps, not one
+  generic error.
+- **Docker ready.** A new machine has Docker, a mounted data disk and a watcher that
+  reacts to Azure's eviction notice.
+- **Try it without a cloud account.** The demo mode runs the real screens with sample
+  data on your laptop.
+
+![The assistant explaining why a machine did not start](docs/images/readme/assistant.png)
+
+### Example use cases
+
+**1. Development boxes for a team.** Ten developers each have a box with the schedule
+Monday to Friday, 08:00 to 20:00. Compute runs about 260 of 730 hours. Someone who
+works on Saturday presses Start, and Stop when done.
+
+**2. AI model machines only while they are needed.** A GPU machine for a model server
+or for fine-tuning is expensive per hour, so the hours matter most here. Today you can
+give it a schedule (for example a nightly batch window or office hours) or start and
+stop it from the UI, and install your model server yourself, for example as a Docker
+container. While it is stopped only storage and the IP address cost money. Starting it
+automatically on the first request and stopping it when no request arrives is the
+goal of the two partly built features above; starting and stopping it from your own
+scripts needs the API keys that are not built yet.
+
+**3. Training in a time window on spot capacity.** A spot GPU machine is started for
+the job and stopped after it. Spot capacity can be taken back, so the job must save
+checkpoints to the data disk and be able to continue; the eviction watcher gives the
+guest a short warning. The tool manages the machine, not what runs on it.
+
+**4. Test and staging environments.** An environment that is needed for a demo on
+Thursday is scheduled for Thursday, not left on all month.
+
+**5. Finding waste.** The cost page and the "Existing machines" screen show what each
+machine costs, also the ones this tool does not manage. Turning those off, or deleting
+disks nobody needs, stays a decision for a person.
 
 ## Architecture
 
@@ -97,7 +228,7 @@ Before first startup, configure these together:
    The workstation override mounts the local mkcert CA; the gateway's issuer origin
    must resolve to the edge from inside its container.
 3. Review [docker-compose.override.yml](docker-compose.override.yml) and
-   [infra/nginx/dev-local.spotcontrol.example.gateway.conf](infra/nginx/dev-local.spotcontrol.example.gateway.conf)
+   [infra/nginx/dev-local.idlezero.example.gateway.conf](infra/nginx/dev-local.idlezero.example.gateway.conf)
    against the actual proxy/network allocation. A new host needs its own matching
    network and edge setup; do not assume the workstation's static IPs are available.
    The nginx example is one workstation's layout: it sends `/` to port 6500, a

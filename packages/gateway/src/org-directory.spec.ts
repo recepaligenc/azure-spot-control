@@ -162,7 +162,7 @@ describe('OrgDirectory (gateway-owned org resolution — mirrors api semantics)'
 
 
     it('REGRESSION (codex): two DIFFERENT subs under the SAME issuer both link — the _id depends on the whole pair', async () => {
-      const iss = 'https://api-local.spotcontrol.example/auth/realms/spot'; // long shared prefix — the old truncated _id collided here
+      const iss = 'https://api-local.idlezero.example/auth/realms/spot'; // long shared prefix — the old truncated _id collided here
       const l1 = await dir.provisionFirstLogin({ iss, sub: 'user-one' }, { username: 'one' });
       const l2 = await dir.provisionFirstLogin({ iss, sub: 'user-two' }, { username: 'two' });
       expect(l1._id).not.toBe(l2._id);

@@ -1,4 +1,4 @@
-/* Azure Spot Control brand skin (source of truth: packages/web/src/theme.ts + theme.contrast.ts — the `brand` blue
+/* IdleZero brand skin (source of truth: packages/web/src/theme.ts + theme.contrast.ts — the `brand` blue
  * ramp of the 2026-12 redesign: filled/buttons #3d5bd6 (white 5.73:1), hover #3049b8, link text #3049b8 (7.58:1 on
  * white), radius md/lg, Nunito). Any change to the app's brand changes this file in the same wave (it is a consumer). Overrides PatternFly-v5 tokens + login chrome
  * so every Keycloak-rendered screen (login · register · TOTP setup · update-password · errors) reads as the app. */

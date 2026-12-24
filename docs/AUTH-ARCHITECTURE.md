@@ -1,4 +1,4 @@
-# Auth & Identity Architecture — Azure Spot Control
+# Auth & Identity Architecture — IdleZero
 
 ## 2026-09-27 — automatic continuation for one known resource directory
 
@@ -682,7 +682,7 @@ design is **converged and second-model-approved** (5 rounds, within the ceiling)
 
 Kullanıcının “bu aktif olmalı her zaman” talimatı önceki varsayılan-kapalı dağıtım tercihinin yerini alır. Amaç, bu bilgisayardaki normal uygulama başlatmalarında kişisel Microsoft girişi ve Azure bağlantısının açık olmasıdır.
 
-Kapsam: Compose API ve gateway için `AZURE_INTERACTIVE_ENABLED=true`; API client ID/dönüş URI/origin ayarları; Vault boot loader için `AUTH_SSO_CLIENT_SECRET`; native OIDC callback'in split-domain arayüzüne güvenli dönüşü; ilgili regresyon testleri. Mevcut Azure Spot Control Entra uygulamasına iki Web callback eklenir ve mevcut kimlik bilgileri silinmeden yeni backend secret üretilip `secret/spot-api` içinde saklanır. Secret source, Compose, tarayıcı ve inceleme çıktısına yazılmaz. ARM delegated izni ve hesap türleri zaten kayıtlıdır.
+Kapsam: Compose API ve gateway için `AZURE_INTERACTIVE_ENABLED=true`; API client ID/dönüş URI/origin ayarları; Vault boot loader için `AUTH_SSO_CLIENT_SECRET`; native OIDC callback'in split-domain arayüzüne güvenli dönüşü; ilgili regresyon testleri. Mevcut IdleZero Entra uygulamasına iki Web callback eklenir ve mevcut kimlik bilgileri silinmeden yeni backend secret üretilip `secret/spot-api` içinde saklanır. Secret source, Compose, tarayıcı ve inceleme çıktısına yazılmaz. ARM delegated izni ve hesap türleri zaten kayıtlıdır.
 
 Akış: Web → API/gateway → Microsoft → API callback → yapılandırılmış HTTPS web origin → native oturumla uygulama. Kullanıcı/org izolasyonu, PKCE/state/nonce, CSRF, kurumsal allowlist, MFA politikası ve VM yazı yetkileri değişmez. Tespit edilen dağıtım açığı: native giriş callback'i yalnız `/` döndürüyor ve ayrı API domain'inde bırakıyordu; dönüş adresi yalnız operatörün sabit HTTPS web origin'inden üretilecek.
 

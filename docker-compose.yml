@@ -1,4 +1,4 @@
-# Azure Spot Control — local self-hosted stack.
+# IdleZero — local self-hosted stack.
 # Start:  cp .env.example .env && (edit) && docker compose up -d --build
 # Reach:  https://${APP_DOMAIN}/
 name: azure-spot-control

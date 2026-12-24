@@ -1,7 +1,7 @@
 {
   "realm": "spot",
   "enabled": true,
-  "displayName": "Azure Spot Control",
+  "displayName": "IdleZero",
   "loginTheme": "spot",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
@@ -80,7 +80,7 @@
   "clients": [
     {
       "clientId": "spot-gateway",
-      "name": "Spot API Gateway (BFF)",
+      "name": "IdleZero API Gateway (BFF)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,

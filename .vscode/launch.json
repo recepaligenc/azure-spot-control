@@ -49,10 +49,10 @@
         "GW_DENY_LOG_FILE": "/tmp/spot-gw-deny.log",
         "API_TARGET": "http://localhost:6501",
         "KEYCLOAK_TARGET": "http://localhost:6505",
-        "OIDC_ISSUER": "https://api-local.spotcontrol.example/auth/realms/spot",
+        "OIDC_ISSUER": "https://api-local.idlezero.example/auth/realms/spot",
         "OIDC_CLIENT_ID": "spot-gateway",
-        "PUBLIC_ORIGIN": "https://api-local.spotcontrol.example",
-        "WEB_ORIGIN": "https://dev-local.spotcontrol.example",
+        "PUBLIC_ORIGIN": "https://api-local.idlezero.example",
+        "WEB_ORIGIN": "https://dev-local.idlezero.example",
         "MONGO_URI": "mongodb://127.0.0.1:6502/spotctl?directConnection=true",
         "MONGO_DB": "spotctl",
         "MONGO_USER": "spot_gateway",
@@ -72,11 +72,11 @@
       "skipFiles": ["<node_internals>/**"],
       "env": {
         "VITE_API_PROXY_TARGET": "http://localhost:6501",
-        "VITE_ALLOWED_HOSTS": "dev-local.spotcontrol.example,localhost,127.0.0.1",
-        "VITE_HMR_HOST": "dev-local.spotcontrol.example",
+        "VITE_ALLOWED_HOSTS": "dev-local.idlezero.example,localhost,127.0.0.1",
+        "VITE_HMR_HOST": "dev-local.idlezero.example",
         "VITE_HMR_PROTOCOL": "wss",
         "VITE_HMR_CLIENT_PORT": "443",
-        "VITE_GATEWAY_ORIGIN": "https://api-local.spotcontrol.example"
+        "VITE_GATEWAY_ORIGIN": "https://api-local.idlezero.example"
       },
       "envFile": "${workspaceFolder}/.env"
     }

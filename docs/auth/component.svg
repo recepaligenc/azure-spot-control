@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <title>Auth/identity component diagram (TO-BE, PROPOSED) — Azure Spot Control</title>
+  <title>Auth/identity component diagram (TO-BE, PROPOSED) — IdleZero</title>
   <desc>Three external edges (Gateway, Auth, Web) + identity components: user-authn (local + Entra SSO), workload identity (WIF), delegated OBO for interactive ops, and the single credential seam. Grey = built today; blue dashed = PROPOSED.</desc>
 
   <style>

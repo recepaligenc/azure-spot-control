@@ -6,7 +6,7 @@
 import { buildSigninUrl, verifySigninState, SIGNIN_STATE_TTL_MS, newSigninState, newSigninNonce, isPersonalAccountTenant, MSA_CONSUMERS_TENANT, type PendingSignin } from './express-signin';
 
 const CLIENT = '11111111-2222-3333-4444-555555555555';
-const REDIRECT = 'https://api-local.spotcontrol.example/api/mt/express/signin-callback';
+const REDIRECT = 'https://api-local.idlezero.example/api/mt/express/signin-callback';
 const NOW = 1_770_000_000_000;
 
 const pending = (over: Partial<PendingSignin> = {}): PendingSignin => ({

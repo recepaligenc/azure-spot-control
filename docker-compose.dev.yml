@@ -81,8 +81,8 @@ services:
       # edits → no HMR. VITE_USE_POLLING makes vite.config enable chokidar polling.
       VITE_USE_POLLING: "1"
       # Served behind the proxied HTTPS domain (NPM → spot-web:6500): allow the Host + point HMR ws at the public origin.
-      VITE_ALLOWED_HOSTS: "dev-local.spotcontrol.example,localhost,127.0.0.1"
-      VITE_HMR_HOST: "dev-local.spotcontrol.example"
+      VITE_ALLOWED_HOSTS: "dev-local.idlezero.example,localhost,127.0.0.1"
+      VITE_HMR_HOST: "dev-local.idlezero.example"
       VITE_HMR_PROTOCOL: "wss"
       VITE_HMR_CLIENT_PORT: "443"
     volumes:

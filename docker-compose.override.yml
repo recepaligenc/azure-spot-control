@@ -5,8 +5,8 @@
 # `caddy` profile stays off (NPM is the edge). `docker compose up -d` brings up db+api+web.
 #
 # THE NPM PROXY HOSTS (verified against live NPM + a real external request, 2026-08-08):
-#   dev-local.spotcontrol.example  →  spot-web:6200   · custom location /api → spot-api:6210   (the UI)
-#   api-local.spotcontrol.example  →  spot-api:6210   · Let's Encrypt certificate              (Azure webhooks)
+#   dev-local.idlezero.example  →  spot-web:6200   · custom location /api → spot-api:6210   (the UI)
+#   api-local.idlezero.example  →  spot-api:6210   · Let's Encrypt certificate              (Azure webhooks)
 #
 # THE PORTS ARE NOT NEGOTIABLE, and an earlier version of this comment got both of them wrong in the same way.
 # It said `spot-web:6500` and `/api → spot-api:6501` with the claim that the gateway takeover needed "ZERO NPM
@@ -60,7 +60,7 @@ services:
       - "127.0.0.1:${KEYCLOAK_HOST_PORT:-6505}:8080"
 
   # GATEWAY MODEL (design/ARCH-GATEWAY-KEYCLOAK.md): published for the host edge; at cut-over the edge routes
-  # /api,/session,/auth here (see infra/nginx/dev-local.spotcontrol.example.gateway.conf) and the api's host port/NPM
+  # /api,/session,/auth here (see infra/nginx/dev-local.idlezero.example.gateway.conf) and the api's host port/NPM
   # alias can be dropped (api then reachable ONLY through the gateway).
   gateway:
     environment:

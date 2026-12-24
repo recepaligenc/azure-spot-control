@@ -57,7 +57,7 @@ export function Login() {
           <ThemeIcon size={46} radius="md" variant="gradient" gradient={{ from: 'brand.6', to: 'brand.8' }}>
             <IconServer2 size={24} aria-hidden />
           </ThemeIcon>
-          <Title order={3}>Azure Spot Control</Title>
+          <Title order={3}>IdleZero</Title>
           <Text c="dimmed" size="sm">
             {mode === 'register' ? 'Create your account' : mode === 'twofactor' ? 'Two-factor verification' : 'Sign in to manage your machines'}
           </Text>

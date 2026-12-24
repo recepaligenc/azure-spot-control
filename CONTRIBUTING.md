@@ -43,11 +43,18 @@ resources are switched off by default and must stay that way in pull requests.
 
 ## How pull requests are handled
 
-This repository is published from the maintainers' development tree, one commit per release.
-A pull request is reviewed here, but it is not merged with the GitHub button. An accepted
-change is applied in the development tree and appears in the next release commit, with you
-credited in that commit's message (`Co-authored-by`). Your pull request is then closed with
-a pointer to that commit.
+This repository is published from the maintainers' development tree. A pull request is
+reviewed here and is accepted in one of two ways:
+
+- **Merged here.** A maintainer merges it with the GitHub button. The change is then carried
+  into the development tree, so the next release is built on top of your commit.
+- **Applied in the development tree.** The change appears in the next release commit, with
+  you credited in that commit's message (`Co-authored-by`). Your pull request is then closed
+  with a pointer to that commit.
+
+The second way is always used for a pull request that changes the package set or the package
+manager (`yarn.lock`, `.yarnrc.yml`, `.yarn/`, the dependency fields or install scripts of a
+`package.json`), and for the generated `THIRD-PARTY-NOTICES.md`.
 
 ## Licence of contributions
 

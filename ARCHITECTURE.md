@@ -1,4 +1,4 @@
-# Azure Spot Control — Architecture (ground truth)
+# IdleZero — Architecture (ground truth)
 
 Current factual reconciliation and historical boundaries: [implementation evidence](docs/CURRENT-IMPLEMENTATION-EVIDENCE.md) (2026-11-02).
 

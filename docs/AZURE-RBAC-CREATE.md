@@ -30,7 +30,7 @@ signs in again and approves the current set. An account connected to a WHOLE sub
 resource group; the old connection keeps its old role.
 
 **Revoking the app's access completely.** In the Azure portal, under the resource group's and the subscription's
-Access control (IAM), remove the assignments to the app ("Azure Spot Control") of the roles named `Spot Gatekeeper v2
+Access control (IAM), remove the assignments to the app you registered for this product of the roles named `Spot Gatekeeper v2
 (<group>) <digest>`, `Spot Gatekeeper reader v3 <digest>`, and any older `Spot Gatekeeper (<scope>) <digest>` or
 `Spot Gatekeeper cost reader v2 <digest>`; the custom role definitions can then be deleted. Removing an assignment that
 another workspace of this app still uses on the same subscription breaks that workspace too. Registered resource

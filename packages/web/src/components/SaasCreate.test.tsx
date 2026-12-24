@@ -125,14 +125,14 @@ describe('SaasCreate — pre-create monthly cost estimate', () => {
     const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl me@laptop';
     sshKeysMock.list.mockResolvedValue({
       v: 1, canManageOrg: false, org: [],
-      personal: [{ v: 1, id: 'k1', scope: 'user', label: 'ubuntu-spotcontrol', publicKey: KEY, fingerprint: 'SHA256:vKhd4KrqFP', createdAt: '2026-07-19T00:00:00Z' }],
+      personal: [{ v: 1, id: 'k1', scope: 'user', label: 'ubuntu-idlezero', publicKey: KEY, fingerprint: 'SHA256:vKhd4KrqFP', createdAt: '2026-07-19T00:00:00Z' }],
     });
     render1(<SaasCreate role="admin" />);
     const ta = await screen.findByLabelText(/ssh public key/i);
     await u.click(ta);
     await u.paste(KEY); // same effect as picking it from the saved-key select (the picker's own tests cover pick)
     // the compact summary replaces the textarea — label + fingerprint only
-    expect(await screen.findByText(/using saved key “ubuntu-spotcontrol”/i)).toBeInTheDocument();
+    expect(await screen.findByText(/using saved key “ubuntu-idlezero”/i)).toBeInTheDocument();
     expect(screen.getByText('SHA256:vKhd4KrqFP')).toBeInTheDocument();
     expect(screen.queryByLabelText(/ssh public key/i)).not.toBeInTheDocument(); // no textarea
     expect(screen.queryByText(/AAAAC3NzaC1lZDI1NTE5/)).not.toBeInTheDocument(); // no raw base64 anywhere
@@ -143,7 +143,7 @@ describe('SaasCreate — pre-create monthly cost estimate', () => {
     // re-select and SUBMIT: the create request still carries the FULL public key (display-only hiding — codex NB)
     await u.click(await screen.findByLabelText(/ssh public key/i));
     await u.paste(KEY);
-    await screen.findByText(/using saved key “ubuntu-spotcontrol”/i);
+    await screen.findByText(/using saved key “ubuntu-idlezero”/i);
     mt.vms.create.mockResolvedValue({ id: 'v9', azureId: '/subscriptions/mock/x', name: 'kbox', region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot', powerState: 'starting', desiredState: 'running', project: null });
     await u.type(screen.getByLabelText(/box name/i), 'kbox');
     await u.type(screen.getByLabelText(/ssh allowed from/i), '203.0.113.7/32'); // public access requires a CIDR

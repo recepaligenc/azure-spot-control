@@ -50,7 +50,7 @@ export default defineConfig({
     // in a container needs that); a `--host` flag still wins, which is how the web-dev container listens on
     // every interface of the container. HMR still connects to the page origin unless overridden below.
     host: process.env.DEV_BIND_HOST || '127.0.0.1',
-    // When served behind a proxied domain (e.g. dev-local.spotcontrol.example via NPM → host.docker.internal:21000),
+    // When served behind a proxied domain (e.g. dev-local.idlezero.example via NPM → host.docker.internal:21000),
     // Vite must ALLOW that Host header, and its HMR websocket must target the public origin (wss://<domain>:443)
     // instead of the page-origin default. All env-gated so localhost dev is untouched when unset.
     allowedHosts: process.env.VITE_ALLOWED_HOSTS ? process.env.VITE_ALLOWED_HOSTS.split(',') : undefined,

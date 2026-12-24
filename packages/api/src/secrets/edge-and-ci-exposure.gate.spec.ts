@@ -16,7 +16,7 @@ const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 
 describe('edge example and CI exposure (SEC-P2-013)', () => {
   it('blocks /auth/admin before the regular-expression proxy location in the nginx gateway example', () => {
-    const conf = read('infra/nginx/dev-local.spotcontrol.example.gateway.conf');
+    const conf = read('infra/nginx/dev-local.idlezero.example.gateway.conf');
     const block = conf.indexOf('location ^~ /auth/admin {');
     const proxy = conf.indexOf('location ~ ^/(api|session|auth)(/|$) {');
     expect(block).toBeGreaterThan(-1);

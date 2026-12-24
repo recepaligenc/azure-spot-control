@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # GW-11 — ATOMIC split-domain activation (design/ARCH-GATEWAY-KEYCLOAK.md; owner rule 2026-07-07:
 # web and gateway on DIFFERENT domains). Run AFTER the two owner prerequisites:
-#   1. hosts entry:  echo '127.0.0.1 api-local.spotcontrol.example' | sudo tee -a /etc/hosts
-#   2. NPM proxy host (admin UI :81): api-local.spotcontrol.example → forward http://spot-gateway:6210,
-#      custom SSL cert = ~/certs/api-local.spotcontrol.example/{fullchain.pem,key.pem} (already minted by mkcert)
+#   1. hosts entry:  echo '127.0.0.1 api-local.idlezero.example' | sudo tee -a /etc/hosts
+#   2. NPM proxy host (admin UI :81): api-local.idlezero.example → forward http://spot-gateway:6210,
+#      custom SSL cert = ~/certs/api-local.idlezero.example/{fullchain.pem,key.pem} (already minted by mkcert)
 # PREFLIGHT fails closed on both, so running it early is harmless. Re-runnable (idempotent).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
 
-API_DOMAIN="${1:-api-local.spotcontrol.example}"
+API_DOMAIN="${1:-api-local.idlezero.example}"
 APP_DOMAIN="$(grep '^APP_DOMAIN=' .env | cut -d= -f2)"
 OLD_ISS="https://${APP_DOMAIN}/auth/realms/spot"
 NEW_ISS="https://${API_DOMAIN}/auth/realms/spot"
