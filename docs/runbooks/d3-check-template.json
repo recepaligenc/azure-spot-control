@@ -1,0 +1,141 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "purpose": "Owner decision D3 = CHECK (2026-09-19), check 2: can a customer signed in with a PERSONAL Microsoft account deploy, from their own portal, the one-step connect template the August review recommended? Deploy once into a NEW, empty resource group, record the result, then remove everything (docs/runbooks/D3-FIRST-TIMER-CHECKS.md).",
+    "roleActionsSource": "packages/api/src/org/mt-onboarding/express-role-definition.ts EXPRESS_ROLE_ACTIONS \u2014 kept equal by d3-check-template.spec.ts",
+    "billing": "Every resource here is free: a user-assigned managed identity, its federated credential, a custom role definition and a role assignment. Nothing runs and nothing is billed."
+  },
+  "parameters": {
+    "federatedIssuer": {
+      "type": "string",
+      "defaultValue": "https://example.invalid/spot-gatekeeper-d3-check",
+      "metadata": {
+        "description": "TEST VALUE. The check proves the deployment is allowed; it does not exchange a token, so the issuer is a placeholder that can never issue one."
+      }
+    },
+    "federatedSubject": {
+      "type": "string",
+      "defaultValue": "d3-check"
+    }
+  },
+  "variables": {
+    "identityName": "spot-gatekeeper-d3-check",
+    "roleName": "[concat('Spot Gatekeeper D3 check (', resourceGroup().name, ')')]",
+    "roleDefinitionGuid": "[guid(resourceGroup().id, 'spot-gatekeeper-d3-check-role')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[variables('identityName')]",
+      "location": "[resourceGroup().location]"
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+      "apiVersion": "2023-01-31",
+      "name": "[concat(variables('identityName'), '/d3-check')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ],
+      "properties": {
+        "issuer": "[parameters('federatedIssuer')]",
+        "subject": "[parameters('federatedSubject')]",
+        "audiences": [
+          "api://AzureADTokenExchange"
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleDefinitions",
+      "apiVersion": "2022-04-01",
+      "name": "[variables('roleDefinitionGuid')]",
+      "properties": {
+        "roleName": "[variables('roleName')]",
+        "description": "D3 check copy of the Spot Gatekeeper v2 machine role (GRANT-1 manifest v2): create, start, stop, maintain and delete the virtual machines in this resource group with their disks, snapshots and network resources, and read the locks on them. Remove after the check.",
+        "type": "CustomRole",
+        "permissions": [
+          {
+            "actions": [
+              "Microsoft.Authorization/denyAssignments/read",
+              "Microsoft.Authorization/locks/read",
+              "Microsoft.Compute/disks/delete",
+              "Microsoft.Compute/disks/read",
+              "Microsoft.Compute/disks/write",
+              "Microsoft.Compute/snapshots/delete",
+              "Microsoft.Compute/snapshots/read",
+              "Microsoft.Compute/snapshots/write",
+              "Microsoft.Compute/virtualMachines/deallocate/action",
+              "Microsoft.Compute/virtualMachines/delete",
+              "Microsoft.Compute/virtualMachines/instanceView/read",
+              "Microsoft.Compute/virtualMachines/read",
+              "Microsoft.Compute/virtualMachines/redeploy/action",
+              "Microsoft.Compute/virtualMachines/reimage/action",
+              "Microsoft.Compute/virtualMachines/start/action",
+              "Microsoft.Compute/virtualMachines/write",
+              "Microsoft.Network/bastionHosts/read",
+              "Microsoft.Network/bastionHosts/write",
+              "Microsoft.Network/networkInterfaces/delete",
+              "Microsoft.Network/networkInterfaces/join/action",
+              "Microsoft.Network/networkInterfaces/read",
+              "Microsoft.Network/networkInterfaces/write",
+              "Microsoft.Network/networkSecurityGroups/delete",
+              "Microsoft.Network/networkSecurityGroups/join/action",
+              "Microsoft.Network/networkSecurityGroups/read",
+              "Microsoft.Network/networkSecurityGroups/securityRules/read",
+              "Microsoft.Network/networkSecurityGroups/securityRules/write",
+              "Microsoft.Network/networkSecurityGroups/write",
+              "Microsoft.Network/publicIPAddresses/delete",
+              "Microsoft.Network/publicIPAddresses/join/action",
+              "Microsoft.Network/publicIPAddresses/read",
+              "Microsoft.Network/publicIPAddresses/write",
+              "Microsoft.Network/virtualNetworks/read",
+              "Microsoft.Network/virtualNetworks/subnets/join/action",
+              "Microsoft.Network/virtualNetworks/subnets/read",
+              "Microsoft.Network/virtualNetworks/subnets/write",
+              "Microsoft.Network/virtualNetworks/write",
+              "Microsoft.Resources/subscriptions/resourceGroups/read",
+              "Microsoft.Resources/tags/write"
+            ],
+            "notActions": []
+          }
+        ],
+        "assignableScopes": [
+          "[resourceGroup().id]"
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, variables('identityName'), variables('roleDefinitionGuid'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]",
+        "[resourceId('Microsoft.Authorization/roleDefinitions', variables('roleDefinitionGuid'))]"
+      ],
+      "properties": {
+        "roleDefinitionId": "[resourceId('Microsoft.Authorization/roleDefinitions', variables('roleDefinitionGuid'))]",
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal"
+      }
+    }
+  ],
+  "outputs": {
+    "tenantId": {
+      "type": "string",
+      "value": "[subscription().tenantId]"
+    },
+    "subscriptionId": {
+      "type": "string",
+      "value": "[subscription().subscriptionId]"
+    },
+    "identityPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2023-01-31').principalId]"
+    },
+    "roleDefinitionId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Authorization/roleDefinitions', variables('roleDefinitionGuid'))]"
+    }
+  }
+}

@@ -1,0 +1,106 @@
+# =============================================================================
+# DEV live-reload overlay — every code change reflects instantly, in-container.
+#
+#   web-dev  → Vite dev server (HMR): edits under packages/web/src show INSTANTLY.
+#   api-dev  → NestJS `start:dev` (watch): edits under packages/api/src recompile
+#              + restart in ~2-3s.
+#
+# Both run from their Dockerfile `build` stage (node + installed deps) and bind-mount
+# ONLY source dirs — node_modules stays baked in the image, so there is no host↔container
+# workspace-symlink shadowing. The prod `web` / `api` services (static build / compiled
+# dist) are left UNTOUCHED; this file is opt-in via an explicit `-f`.
+#
+# Usage (see the package.json `dev:*` scripts):
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build web-dev api-dev
+#   → open http://localhost:6500  (Vite HMR; /api → api-dev:6501)
+#
+# NOT for production. Ports bind to 127.0.0.1 only.
+# =============================================================================
+services:
+  api-dev:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+      target: build # the build stage has node + all deps + the nest CLI (devDep)
+    # nest watch. `--entryFile api/src/main` because the monorepo tsconfig pulls in
+    # @spot/contracts source, so tsc nests the output at dist/api/src/main.js (the same
+    # path the prod Dockerfile CMD runs) instead of the default dist/main.js.
+    command: sh -c "cd /app/packages/api && yarn nest start --watch --entryFile api/src/main"
+    restart: "no" # a compile error should surface, not crash-loop
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully # the api's database user exists (SEC-P1-006)
+      vault-init:
+        condition: service_completed_successfully
+    environment:
+      # development so http-localhost cookies work + verbose errors (vs the prod service's production).
+      NODE_ENV: development
+      API_PORT: ${API_PORT:-6501}
+      MONGO_URI: "mongodb://db:27017/${MONGO_DB:-spotctl}?directConnection=true"
+      MONGO_DB: ${MONGO_DB:-spotctl}
+      MONGO_USER: spot_api # SEC-P1-006: name only; MONGO_PASSWORD comes from Vault (secret/spot-api) at boot
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      VAULT_ADDR: http://vault:8200
+      VAULT_CREDENTIALS_FILE: /vault-api/spot-api-token.txt # scoped-only mount (defense-in-depth) — root/unseal not here
+      RECONCILE_INTERVAL_MS: ${RECONCILE_INTERVAL_MS}
+      STOP_RUNTIME_MODE: ${STOP_RUNTIME_MODE:-legacy}
+      SCHEDULE_TZ: ${SCHEDULE_TZ}
+      SPOT_FALLBACK_THRESHOLD: ${SPOT_FALLBACK_THRESHOLD}
+      # Docker bind mounts don't forward inotify events to the container, so tsc's
+      # watch would miss edits. Poll the filesystem instead (TypeScript watch env).
+      TSC_WATCHFILE: DynamicPriorityPolling
+      TSC_WATCHDIRECTORY: DynamicPriorityPolling
+    volumes:
+      - vault-api-token:/vault-api:ro   # ONLY the api's scoped token (+ role_id/secret_id) — never root/unseal keys
+      # live source only — node_modules + build config stay from the image
+      - ./packages/api/src:/app/packages/api/src
+      - ./packages/contracts/src:/app/packages/contracts/src
+    networks:
+      default: {}
+      npm:
+        aliases: ["spot-api"]           # NPM's /api → spot-api:6501 reaches THIS dev container (hot-reload), no firewall
+        ipv4_address: 172.23.255.21     # same pinned IP as the prod api (mutually exclusive — never both up)
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-6501}:${API_PORT:-6501}"   # host access; NPM uses the alias above, not this
+
+  web-dev:
+    build:
+      context: .
+      dockerfile: packages/web/Dockerfile
+      target: build # the build stage has node + all deps (incl. vite + @fontsource)
+    command: sh -c "cd /app && yarn workspace @spot/web dev --host 0.0.0.0 --port 6500"  # 6500 = the container-internal port NPM dials (spot-web:6500)
+    restart: "no"
+    depends_on:
+      - api-dev
+    environment:
+      # web-dev's /api proxy → the api-dev container over the compose network (see vite.config.ts).
+      VITE_API_PROXY_TARGET: "http://api-dev:${API_PORT:-6501}"
+      # Docker bind mounts don't forward inotify events, so Vite's watcher would miss
+      # edits → no HMR. VITE_USE_POLLING makes vite.config enable chokidar polling.
+      VITE_USE_POLLING: "1"
+      # Served behind the proxied HTTPS domain (NPM → spot-web:6500): allow the Host + point HMR ws at the public origin.
+      VITE_ALLOWED_HOSTS: "dev-local.spotcontrol.example,localhost,127.0.0.1"
+      VITE_HMR_HOST: "dev-local.spotcontrol.example"
+      VITE_HMR_PROTOCOL: "wss"
+      VITE_HMR_CLIENT_PORT: "443"
+    volumes:
+      # live source only — node_modules stays from the image
+      - ./packages/web/src:/app/packages/web/src
+      - ./packages/web/index.html:/app/packages/web/index.html
+      - ./packages/web/vite.config.ts:/app/packages/web/vite.config.ts
+      - ./packages/contracts/src:/app/packages/contracts/src
+      - ./packages/web-mock/src:/app/packages/web-mock/src
+    networks:
+      default: {}
+      npm:
+        aliases: ["spot-web"]           # NPM's / → spot-web:6500 reaches THIS dev container (Vite HMR), no firewall
+        ipv4_address: 172.23.255.20     # same pinned IP as the prod web (mutually exclusive — never both up)
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-6500}:6500"    # host access on 6500 → the container's Vite :6500
+
+networks:
+  npm:
+    external: true
+    name: npm_default

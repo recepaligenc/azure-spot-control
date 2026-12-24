@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "project": "azure-spot-vm",
+  "baselineSeq": 19,
+  "baselineEpoch": "7b7c8c3d-bc68-41a8-9fc7-eb90cc78dfb6",
+  "baselineTreeHash": "e8b2db3f3261a925f5fd7a2c32ccaa9057b32cec69502f68c43af10f7b46ed1d",
+  "lifecycleHash": "e1a69074f043c61d9081eb610cefdf35355ccf16362351b743ef915f819501d5",
+  "baselineIds": [
+    "transient-start-backoff",
+    "start-error-cleared-before-running",
+    "pending-start-surfaces",
+    "unknown-start-error-backoff",
+    "operator-action-start-classes",
+    "oct-backoff-backend",
+    "cloud-init-watcher-unwired",
+    "cloud-init-live-boot",
+    "ownership-op-protocol-build",
+    "tagdrift-f2-build",
+    "sched-edit-tz",
+    "sched-sticky-run-override",
+    "activator-org-tz",
+    "firstrun-min-30",
+    "sch-1-mock",
+    "W1-money",
+    "pending-start-box-list",
+    "box-template-build",
+    "landed-incomplete-exit",
+    "create-operation-evidence",
+    "manage-menu-a11y",
+    "mantine-menu-placeholder-a11y",
+    "plan-model-option2-core",
+    "plan-model-option2-pane",
+    "plan-model-sprints",
+    "pane-session-actions",
+    "transfer-lane-global",
+    "plan-left-excludes-built",
+    "plan-management-model",
+    "plan-board-design",
+    "plan-board-test-cases",
+    "plan-board-boards-design",
+    "plan-board-columns-design",
+    "plan-board-sprints-design",
+    "linear-model-eval",
+    "classify-drift-raw-tag-compare",
+    "completion-gate-closed-mode",
+    "plan-board-pb1",
+    "plan-board-pb2",
+    "plan-board-pb3",
+    "plan-board-pb4",
+    "plan-board-pb5",
+    "plan-board-pb6",
+    "PLAN-MGMT-1",
+    "PLAN-BOARD-1",
+    "LINEAR-1"
+  ],
+  "rows": [
+    {
+      "id": "HYG-P0-001",
+      "title": "Freeze, inventory, and separate the source tree",
+      "category": "Process & tooling",
+      "subcategory": "Source and release hygiene",
+      "type": "task",
+      "sourceLifecycleStatus": "in-progress — corrected separation pass complete; independent re-review pending"
+    },
+    {
+      "id": "QLT-P2-001",
+      "title": "Remove the current diff whitespace failure",
+      "category": "Process & tooling",
+      "subcategory": "Quality gates",
+      "type": "chore",
+      "sourceLifecycleStatus": "open — not started; blocks HYG-P0-002 evidence"
+    },
+    {
+      "id": "HYG-P0-002",
+      "title": "Repair the API static gate and prove a frozen release candidate",
+      "category": "Process & tooling",
+      "subcategory": "Source and release hygiene",
+      "type": "task",
+      "sourceLifecycleStatus": "blocked — one known static-gate failure and HYG-P0-001"
+    },
+    {
+      "id": "EVI-P0-001",
+      "title": "Stop evidence-free worker eviction writes",
+      "category": "Eviction & recovery",
+      "subcategory": "Eviction evidence",
+      "type": "task",
+      "sourceLifecycleStatus": "open — production correctness defect"
+    },
+    {
+      "id": "LIV-P1-001",
+      "title": "Serialize heartbeat hydration before the first worker pass and report persisted truth",
+      "category": "Release readiness",
+      "subcategory": "Worker liveness",
+      "type": "task",
+      "sourceLifecycleStatus": "in-progress — partial"
+    },
+    {
+      "id": "SHD-P1-001",
+      "title": "Deliver and accept the final shutdown path",
+      "category": "Release readiness",
+      "subcategory": "Graceful shutdown",
+      "type": "task",
+      "sourceLifecycleStatus": "built — uncommitted, tested previously, review owed"
+    },
+    {
+      "id": "OWN-P1-001",
+      "title": "Separate and deliver the ownership operation protocol",
+      "category": "Eviction & recovery",
+      "subcategory": "Ownership and tag drift",
+      "type": "task",
+      "sourceLifecycleStatus": "built — uncommitted and review owed"
+    },
+    {
+      "id": "OWN-P1-002",
+      "title": "Settle unknown writes and enforce cross-instance ordering",
+      "category": "Eviction & recovery",
+      "subcategory": "Ownership and tag drift",
+      "type": "task",
+      "sourceLifecycleStatus": "open — not started residual"
+    },
+    {
+      "id": "OWN-P1-003",
+      "title": "Deliver Tag Drift F2 and run owner-gated live acceptance",
+      "category": "Eviction & recovery",
+      "subcategory": "Ownership and tag drift",
+      "type": "task",
+      "sourceLifecycleStatus": "built — base commits exist; permanent recover-a/recover-b solution built-uncommitted, review/live acceptance owed"
+    },
+    {
+      "id": "CAP-P1-001",
+      "title": "Freeze KEEP30/REMOVE and complete operator-action classes",
+      "category": "Eviction & recovery",
+      "subcategory": "Start retry and backoff",
+      "type": "chore",
+      "sourceLifecycleStatus": "in-progress — selected shape built/tested but partly uncommitted and review owed; operator-action classes not started"
+    },
+    {
+      "id": "EVI-P1-002",
+      "title": "Commit slice 1, design/approve slice 2, and wire durable runtime evidence",
+      "category": "Eviction & recovery",
+      "subcategory": "Eviction evidence",
+      "type": "task",
+      "sourceLifecycleStatus": "built — slice 1 built-uncommitted and fixture-only; runtime/live acceptance blocked"
+    },
+    {
+      "id": "PERM-P1-001",
+      "title": "Investigate Kiro-client permission controls; do not implement app consent",
+      "category": "Process & tooling",
+      "subcategory": "Kiro client permissions",
+      "type": "task",
+      "sourceLifecycleStatus": "open — G1 resolved scope to Kiro-client investigation"
+    },
+    {
+      "id": "DOC-P1-001",
+      "title": "Replace the stale README architecture and quick start",
+      "category": "Process & tooling",
+      "subcategory": "Documentation reconciliation",
+      "type": "task",
+      "sourceLifecycleStatus": "open — not started; README is materially stale"
+    },
+    {
+      "id": "AUTH-P1-001",
+      "title": "Implement real production OTP email delivery",
+      "category": "Connect & accounts",
+      "subcategory": "Authentication and secrets",
+      "type": "task",
+      "sourceLifecycleStatus": "blocked — provider stub; provider and secret-store decision required"
+    },
+    {
+      "id": "PRD-P2-003",
+      "title": "Add resumable Azure LRO evidence to create operations",
+      "category": "UI & boxes",
+      "subcategory": "Product backlog",
+      "type": "task",
+      "sourceLifecycleStatus": "open — not started"
+    },
+    {
+      "id": "PRD-P2-002",
+      "title": "Decide and implement the `landed-incomplete` exit",
+      "category": "UI & boxes",
+      "subcategory": "Product backlog",
+      "type": "spike",
+      "sourceLifecycleStatus": "blocked — owner behavior decision required"
+    },
+    {
+      "id": "PRD-P2-001",
+      "title": "Show pending-start state in the box list",
+      "category": "UI & boxes",
+      "subcategory": "Product backlog",
+      "type": "task",
+      "sourceLifecycleStatus": "open — not started"
+    },
+    {
+      "id": "PRD-P2-004",
+      "title": "Remove the Mantine menu accessibility exception at its source",
+      "category": "UI & boxes",
+      "subcategory": "Product backlog",
+      "type": "bug",
+      "sourceLifecycleStatus": "open — not started; current version-pinned allow remains"
+    },
+    {
+      "id": "EVI-P2-003",
+      "title": "Perform the app-created VM cloud-init boot acceptance",
+      "category": "Eviction & recovery",
+      "subcategory": "Live recovery acceptance",
+      "type": "task",
+      "sourceLifecycleStatus": "gated — runtime code built/tested; live boot blocked"
+    },
+    {
+      "id": "PLAT-P2-001",
+      "title": "Build a durable broker/outbox relay",
+      "category": "Release readiness",
+      "subcategory": "Platform delivery",
+      "type": "task",
+      "sourceLifecycleStatus": "open — deferred/not started"
+    },
+    {
+      "id": "PLAT-P2-002",
+      "title": "Replace selected UI polling with authenticated SSE/WS push",
+      "category": "Release readiness",
+      "subcategory": "Platform delivery",
+      "type": "task",
+      "sourceLifecycleStatus": "open — deferred/not started"
+    },
+    {
+      "id": "PLAT-P2-003",
+      "title": "Add AWS/GCP power, cost, and schedule parity as separate provider features",
+      "category": "Connect & accounts",
+      "subcategory": "Provider expansion",
+      "type": "task",
+      "sourceLifecycleStatus": "open — deferred; inventory exists, control parity absent"
+    },
+    {
+      "id": "PLAT-P2-004",
+      "title": "Implement remaining GATE-D live adapters without default throwing stubs",
+      "category": "Connect & accounts",
+      "subcategory": "Provider expansion",
+      "type": "task",
+      "sourceLifecycleStatus": "blocked — deferred by live gates"
+    },
+    {
+      "id": "PLAT-P2-005",
+      "title": "Complete module-level UI role visibility",
+      "category": "UI & boxes",
+      "subcategory": "Role visibility",
+      "type": "task",
+      "sourceLifecycleStatus": "in-progress — deferred/partial"
+    },
+    {
+      "id": "SEC-P2-001",
+      "title": "Move gateway OIDC/session/CSRF secrets to scoped Vault loading",
+      "category": "Connect & accounts",
+      "subcategory": "Authentication and secrets",
+      "type": "task",
+      "sourceLifecycleStatus": "open — audit/current Compose TODO; historical done claims require reconciliation"
+    },
+    {
+      "id": "QLT-P2-002",
+      "title": "Measure and enforce a web bundle budget",
+      "category": "Process & tooling",
+      "subcategory": "Quality gates",
+      "type": "task",
+      "sourceLifecycleStatus": "open — build succeeds with a 1.191 MB JS chunk warning"
+    },
+    {
+      "id": "DOC-P2-001",
+      "title": "Reconcile status, architecture, conformance, and historical task plans",
+      "category": "Process & tooling",
+      "subcategory": "Documentation reconciliation",
+      "type": "task",
+      "sourceLifecycleStatus": "open — not started; multiple known contradictions"
+    }
+  ]
+}

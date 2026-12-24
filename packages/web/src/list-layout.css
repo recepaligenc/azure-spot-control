@@ -1,0 +1,29 @@
+/*
+ * Mantine List: markers OUTSIDE, items wrap inside their own box.
+ *
+ * Mantine draws the marker INSIDE the item (list-style-position: inside), keeps the item on one line
+ * (white-space: nowrap) and lays its text out in an inline-flex box as wide as the whole item. That box therefore
+ * starts after the marker yet is sized to the full width, so every line long enough to wrap ran past its container by
+ * the marker's width (~17 px) and was clipped by a card that hides overflow — found by the GRANT-1 vision audit on the
+ * Azure permission review (2026-10-08; measured: the item boxes ended 5-17 px past the card's content edge at 1440,
+ * 1100 and 390 px wide). Fixed once here for every List in the app rather than per screen.
+ */
+.mantine-List-root {
+  list-style-position: outside;
+  padding-inline-start: 1.25em;
+}
+/* An icon list draws no marker, so it keeps Mantine's flush start. */
+.mantine-List-root:has(> .mantine-List-item[data-with-icon]) {
+  padding-inline-start: 0;
+}
+.mantine-List-item {
+  white-space: normal;
+}
+.mantine-List-itemWrapper {
+  display: flex;
+  max-width: 100%;
+}
+.mantine-List-itemLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

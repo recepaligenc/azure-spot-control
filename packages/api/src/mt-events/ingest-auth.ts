@@ -1,0 +1,83 @@
+/**
+ * PURE domain — the per-source webhook auth verifiers (design §4.1, PROVIDER-HONEST; codex B1 + R2-M3).
+ *
+ * Azure Event Grid native delivery CANNOT compute a per-delivery body-HMAC, so the auth model is one of:
+ *  - `eventgrid-entra`  → validate the Entra JWT CLAIMS (issuer + tenant + pinned audience + expiry + the
+ *                          AUTHORIZED SENDER azp/appid). Signature/JWKS verification is an I/O concern done at the
+ *                          edge against a (mockable) JWKS; the pure CLAIM checks live here and are unit-tested.
+ *  - `eventgrid-secret` → a timing-safe compare of a static per-source secret (a SHARED secret, NOT a body HMAC).
+ *  - `hmac-relay`       → a per-body HMAC-SHA256 (GATE-D; only behind a customer-side signing relay).
+ *
+ * Every verifier FAILS CLOSED on missing/blank/garbage material. Secret material is never logged (§5.3).
+ */
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+/** Constant-time string compare that never throws on a length mismatch (pads to equal length first). */
+function constantTimeEquals(a: string, b: string): boolean {
+  const ab = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  // compare a fixed-length digest of each so the lengths always match (avoids a length-leak AND timingSafeEqual throw)
+  const ad = createHmac('sha256', 'cmp').update(ab).digest();
+  const bd = createHmac('sha256', 'cmp').update(bb).digest();
+  return timingSafeEqual(ad, bd);
+}
+
+/**
+ * eventgrid-secret: the presented static secret must equal the source's stored secret. A blank EXPECTED secret can
+ * never match anything (a misconfigured source fails closed), and a missing presented secret is rejected.
+ */
+export function verifyStaticSecret(expected: string, presented: string | undefined | null): boolean {
+  if (!expected) return false; // misconfigured source → matches nothing
+  if (!presented) return false; // no credential presented → fail closed
+  return constantTimeEquals(expected, presented);
+}
+
+/**
+ * hmac-relay: verify `v1=<hex sha256 hmac of the raw body>` against the relay key, timing-safe. Rejects a missing
+ * prefix, blank, or truncated signature without throwing.
+ */
+export function verifyRelayHmac(rawBody: Buffer, signatureHeader: string | undefined | null, key: string): boolean {
+  if (!key) return false;
+  if (!signatureHeader || !signatureHeader.startsWith('v1=')) return false;
+  const presented = signatureHeader.slice('v1='.length);
+  if (!presented) return false;
+  const expected = createHmac('sha256', key).update(rawBody).digest('hex');
+  // compare via constant-time over equal-length digests (handles a truncated presented hex safely)
+  return constantTimeEquals(expected, presented);
+}
+
+/** The pinned Entra validation parameters for a source (configured at registration; never user-controlled per request). */
+export interface EntraPin {
+  issuer: string;
+  tenantId: string;
+  audience: string; // the app's pinned appId/audience
+  authorizedAppIds: string[]; // the Event-Grid principal(s) the source was registered with (azp/appid must match)
+}
+
+/** The CLAIMS extracted from a (signature-verified at the edge) Entra JWT — the pure validator's input. */
+export interface EntraClaims {
+  iss: string;
+  tid: string;
+  aud: string;
+  azp?: string; // authorized party (the calling app) — preferred sender identity
+  appid?: string; // v1 app id — fallback sender identity
+  exp: number; // unix seconds
+}
+
+export type EntraReason = 'issuer' | 'tenant' | 'audience' | 'expired' | 'unauthorized-sender';
+export type EntraResult = { ok: true } | { ok: false; reason: EntraReason };
+
+/**
+ * Validate Entra JWT claims against the source's pin (codex R2-M3). Token VALIDITY (right audience) is NOT enough —
+ * the AUTHORIZED SENDER (azp/appid) must be one the source was registered with, else a valid-audience token from any
+ * principal in the tenant would pass. Checked order: issuer → tenant → audience → expiry → authorized sender.
+ */
+export function verifyEntraClaims(claims: EntraClaims, pin: EntraPin, nowMs: number): EntraResult {
+  if (claims.iss !== pin.issuer) return { ok: false, reason: 'issuer' };
+  if (claims.tid !== pin.tenantId) return { ok: false, reason: 'tenant' };
+  if (claims.aud !== pin.audience) return { ok: false, reason: 'audience' };
+  if (!Number.isFinite(claims.exp) || claims.exp * 1000 <= nowMs) return { ok: false, reason: 'expired' };
+  const sender = claims.azp ?? claims.appid;
+  if (!sender || !pin.authorizedAppIds.includes(sender)) return { ok: false, reason: 'unauthorized-sender' };
+  return { ok: true };
+}

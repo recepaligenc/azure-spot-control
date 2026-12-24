@@ -1,0 +1,12 @@
+{
+  "topic": "spot.domain-events.v1",
+  "partitions": 1,
+  "replicationFactor": 1,
+  "config": {
+    "cleanup.policy": "delete",
+    "retention.ms": "2592000000",
+    "retention.bytes": "-1",
+    "message.timestamp.type": "LogAppendTime"
+  },
+  "scope": "Local development broker business-event topic, not yet connected to application relay. Owner-approved replay retention30days from broker append. Single-node, no HA guarantee. Pending Mongo outbox is independent."
+}

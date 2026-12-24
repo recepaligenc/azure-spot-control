@@ -1,0 +1,92 @@
+{
+  // "Run All (web + api)" runs the CODE on the host: Nest `start:dev` (watch) + Vite (HMR), against the dockerized
+  // backing services started by `yarn infras:up`. Open http://localhost:5173 (Vite proxies /api → localhost:3000).
+  //
+  // SECRETS: the host API connects to the dockerized Vault (option B — prod-faithful). Platform secrets
+  // (SESSION/CSRF/COOKIE/SECRETS_KEY/ADMIN_PASSWORD) come FROM Vault, not this file. The "dev: prepare" preLaunch task
+  // brings up infra, waits for Mongo, and exports Vault's SCOPED api token to ./.vault (gitignored) for VAULT_CREDENTIALS_FILE.
+  // BINDING (SEC-P2-013): the three processes start through scripts/dev-host-run.sh and listen on 127.0.0.1 only.
+  // An edge proxy in a container (host.docker.internal → your host) needs DEV_BIND_HOST=0.0.0.0 in your private .env.
+  // The second sign-in step stays ON for the host-run API and gateway unless that file sets DEV_REQUIRE_2FA=false.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (local · watch)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["scripts/dev-host-run.sh", "api"],
+      "console": "integratedTerminal",
+      "preLaunchTask": "dev: prepare",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "NODE_ENV": "development",
+        "API_PORT": "6501",
+        "MONGO_URI": "mongodb://127.0.0.1:6502/spotctl?directConnection=true",
+        "MONGO_DB": "spotctl",
+        "MONGO_USER": "spot_api",
+        "ADMIN_USERNAME": "admin",
+        "VAULT_ADDR": "http://127.0.0.1:6503",
+        "VAULT_CREDENTIALS_FILE": "${workspaceFolder}/.vault/spot-api-token.txt",
+        "GATEWAY_CONTEXT_PUBLIC_KEY_FILE": "${workspaceFolder}/.vault/gateway-context-public.pem"
+      },
+      "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "name": "Gateway (local · watch)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["scripts/dev-host-run.sh", "gateway"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "NODE_ENV": "development",
+        "GATEWAY_PORT": "6210",
+        "GW_DENY_LOG_FILE": "/tmp/spot-gw-deny.log",
+        "API_TARGET": "http://localhost:6501",
+        "KEYCLOAK_TARGET": "http://localhost:6505",
+        "OIDC_ISSUER": "https://api-local.spotcontrol.example/auth/realms/spot",
+        "OIDC_CLIENT_ID": "spot-gateway",
+        "PUBLIC_ORIGIN": "https://api-local.spotcontrol.example",
+        "WEB_ORIGIN": "https://dev-local.spotcontrol.example",
+        "MONGO_URI": "mongodb://127.0.0.1:6502/spotctl?directConnection=true",
+        "MONGO_DB": "spotctl",
+        "MONGO_USER": "spot_gateway",
+        "GATEWAY_CONTEXT_PRIVATE_KEY_FILE": "${workspaceFolder}/.vault/gateway-context-private.pem",
+        "NODE_EXTRA_CA_CERTS": "${userHome}/.local/share/mkcert/rootCA.pem",
+        "GATEWAY_JIT_PROVISION": "true"
+      }
+    },
+    {
+      "name": "Web (local · Vite HMR)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["scripts/dev-host-run.sh", "web"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "VITE_API_PROXY_TARGET": "http://localhost:6501",
+        "VITE_ALLOWED_HOSTS": "dev-local.spotcontrol.example,localhost,127.0.0.1",
+        "VITE_HMR_HOST": "dev-local.spotcontrol.example",
+        "VITE_HMR_PROTOCOL": "wss",
+        "VITE_HMR_CLIENT_PORT": "443",
+        "VITE_GATEWAY_ORIGIN": "https://api-local.spotcontrol.example"
+      },
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Run All (web + api)",
+      "configurations": ["API (local · watch)", "Gateway (local · watch)", "Web (local · Vite HMR)"],
+      "stopAll": true,
+      "presentation": { "group": "spot", "order": 1 }
+    }
+  ]
+}

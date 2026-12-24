@@ -1,0 +1,56 @@
+{
+  "name": "azure-spot-control",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Self-hosted control plane + UI for scale-to-zero Azure spot dev boxes",
+  "packageManager": "yarn@4.5.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.12.0",
+    "eslint": "9.12.0",
+    "eslint-plugin-react-hooks": "5.0.0",
+    "globals": "15.10.0",
+    "js-yaml": "4.3.2",
+    "semver": "7.8.5",
+    "typescript": "5.6.2",
+    "typescript-eslint": "8.8.1"
+  },
+  "resolutions": {
+    "vite": "6.4.6",
+    "multer": "2.5.0",
+    "braces@npm:^3.0.3": "patch:braces@npm%3A3.0.3#~/.yarn/patches/braces-npm-3.0.3-depth-guard.patch",
+    "body-parser": "2.4.0",
+    "proxy-addr": "2.0.8",
+    "source-map-js": "1.2.2",
+    "undici": "8.12.3",
+    "tinypool": "2.2.0",
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.1",
+    "tar": "8.0.2"
+  },
+  "scripts": {
+    "dev:api": "yarn workspace @spot/api start:dev",
+    "dev:web": "yarn workspace @spot/web dev",
+    "build": "yarn workspaces foreach -Apt run build",
+    "lint": "yarn workspaces foreach -A run lint",
+    "test": "yarn workspaces foreach -A run test",
+    "up": "docker compose up -d --build",
+    "down": "docker compose down",
+    "logs": "docker compose logs -f",
+    "infras:up": "docker compose -f docker-compose.yml -f docker-compose.override.yml --profile gateway stop web api gateway 2>/dev/null; docker compose -f docker-compose.yml -f docker-compose.override.yml --profile gateway up -d db vault vault-permission-fix vault-init vault-unsealer keycloak-db keycloak keycloak-config",
+    "infras:down": "docker compose -f docker-compose.yml -f docker-compose.override.yml --profile gateway down",
+    "infras:restart": "docker compose -f docker-compose.yml -f docker-compose.override.yml --profile gateway restart db vault vault-permission-fix vault-init vault-unsealer keycloak-db keycloak keycloak-config",
+    "infras:logs": "docker compose -f docker-compose.yml -f docker-compose.override.yml --profile gateway logs -f db vault vault-permission-fix vault-init vault-unsealer keycloak-db keycloak keycloak-config",
+    "dev:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build web-dev api-dev",
+    "dev:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml rm -sf web-dev api-dev",
+    "dev:logs": "docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f web-dev api-dev",
+    "app:up": "docker compose up -d --build",
+    "app:down": "docker compose down"
+  }
+}

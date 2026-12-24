@@ -1,0 +1,13 @@
+import { render, screen } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { CloudConnectionV1 } from '@spot/contracts';
+import { api } from '../api';
+import { AwsCostWorkspace } from './AwsCostWorkspace';
+const panel = vi.hoisted(() => vi.fn((props: unknown) => { void props; return <div>Saved cost panel</div>; }));
+vi.mock('../api', () => ({ api: { cloudConnections: { list: vi.fn() } } }));
+vi.mock('./CloudCostPanel', () => ({ CloudCostPanel: panel }));
+const c = { id: 'aws', name: 'Frankfurt', scopeId: '123456789012', generation: 1, status: 'connected', provider: 'aws' } as CloudConnectionV1;
+beforeEach(() => { vi.resetAllMocks(); vi.mocked(api.cloudConnections.list).mockResolvedValue([c, { ...c, id: 'gcp', provider: 'gcp' }, { ...c, id: 'off', status: 'disconnected' }]); });
+it('loads only a connected AWS scope and passes finance privileges unchanged', async () => { render(<MantineProvider><AwsCostWorkspace canManage={false} canQuery={false} /></MantineProvider>); expect(await screen.findByText('Saved cost panel')).toBeVisible(); expect(panel.mock.calls[0][0]).toMatchObject({ connection: c, canManage: false, canQuery: false }); expect(screen.getByRole('textbox')).toHaveValue('Frankfurt (123456789012)'); });
+it('does not mount a billing reader when there is no connected account', async () => { vi.mocked(api.cloudConnections.list).mockResolvedValue([]); render(<MantineProvider><AwsCostWorkspace canManage canQuery /></MantineProvider>); expect(await screen.findByText(/No connected AWS billing scope/)).toBeVisible(); expect(panel).not.toHaveBeenCalled(); });

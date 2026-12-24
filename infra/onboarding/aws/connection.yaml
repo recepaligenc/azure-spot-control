@@ -1,0 +1,124 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Read-only EC2 inventory connection. No VM power, billing or IAM management permissions.",
+  "Parameters": {
+    "VendorPrincipal": {
+      "Type": "String"
+    },
+    "ExternalId": {
+      "Type": "String"
+    },
+    "RoleName": {
+      "Type": "String"
+    },
+    "CustomerAccountId": {
+      "Type": "String"
+    }
+  },
+  "Rules": {
+    "ExpectedAccount": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::AccountId"
+              },
+              {
+                "Ref": "CustomerAccountId"
+              }
+            ]
+          },
+          "AssertDescription": "Deploy only in the customer account selected in the application"
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "InventoryRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Ref": "RoleName"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Ref": "VendorPrincipal"
+                }
+              },
+              "Action": [
+                "sts:AssumeRole"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "sts:ExternalId": {
+                    "Ref": "ExternalId"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Ref": "VendorPrincipal"
+                }
+              },
+              "Action": [
+                "sts:SetSourceIdentity",
+                "sts:TagSession"
+              ]
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ReadInventory",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DescribeInstances"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Connection trust shared by generated AWS role artifacts, preserving inherited source identity.",
+          "must": [
+            "AssumeRole requires exact vendor principal and ExternalId.",
+            "SetSourceIdentity and TagSession are trust-only companion permissions; they do not independently permit a role session or EC2 tag mutation.",
+            "Data permissions are selected separately by artifact purpose."
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "RoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "InventoryRole",
+          "Arn"
+        ]
+      }
+    }
+  },
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  }
+}

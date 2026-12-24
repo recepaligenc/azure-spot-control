@@ -1,0 +1,1 @@
+{"region":"eu-west-1","instance":{"instanceId":"i-123abc","name":"safe-name","state":"running","instanceType":"m7i.large","instanceLifecycle":"spot","rootDeviceType":"ebs"},"localStorage":"absent","powerFacts":{"spotRequestType":"persistent","spotRequestState":"active","stopProtection":"disabled"}}

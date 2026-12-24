@@ -1,0 +1,29 @@
+# TLS termination + routing.
+# / and assets  -> web (static SPA, nginx)
+# /api/*        -> api (NestJS)
+{$APP_DOMAIN} {
+	tls /certs/fullchain.pem /certs/key.pem
+
+	encode gzip
+
+	# Security headers. CSP is strict: only same-origin scripts/connections;
+	# Mantine injects inline styles, so style-src allows 'unsafe-inline' (style only,
+	# never script). data: is permitted for icons/fonts.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.ipify.org; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

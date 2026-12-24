@@ -1,0 +1,61 @@
+# Standalone image boot check. Never merge with the application Compose files.
+# The script supplies a unique project name and an immutable, already-built image ID.
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "smoke", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    restart: "no"
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    networks: [smoke]
+
+  vault:
+    image: hashicorp/vault:1.15
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200"]
+    restart: "no"
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      # Disposable test material, valid only inside this isolated job network.
+      VAULT_DEV_ROOT_TOKEN_ID: ci-smoke-root-only
+      VAULT_TOKEN: ci-smoke-root-only
+    cap_add: [IPC_LOCK]
+    networks: [smoke]
+
+  api:
+    image: ${CI_API_IMAGE:?Set CI_API_IMAGE to the image built by this job}
+    pull_policy: never
+    # Keep the image's actual CMD/entrypoint: main -> Vault -> AppModule -> Mongo.
+    restart: "no"
+    user: "1000:0"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: "3000"
+      MONGO_URI: mongodb://mongo:27017/api_image_smoke?replicaSet=smoke&directConnection=true&serverSelectionTimeoutMS=5000
+      MONGO_DB: api_image_smoke
+      ADMIN_USERNAME: ci-image-smoke-admin
+      VAULT_ADDR: http://vault:8200
+      # A scoped read-only test token; the API never receives the dev root token.
+      VAULT_TOKEN: ci-smoke-api-only
+      # No platform secrets here: successful boot must obtain them from Vault.
+      # No cloud, payment, mail, host credentials, or source mounts are supplied.
+      AZURE_INTERACTIVE_ENABLED: "false"
+      AUTH_PERSONAL_SIGNIN_ENABLED: "false"
+      EXPRESS_CONSENT_SIMULATOR: "false"
+      ALLOW_LIVE_ROLE_GRANT: "false"
+      ALLOW_LIVE_VM_CREATE: "false"
+      ALLOW_LIVE_TAG_WRITES: "false"
+      AUTH_WIF_ENABLED: "false"
+      REQUIRE_2FA: "true"
+      RECONCILE_INTERVAL_MS: "60000"
+      SCHEDULE_TZ: UTC
+    networks: [smoke]
+
+networks:
+  smoke:
+    internal: true

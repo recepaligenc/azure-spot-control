@@ -1,0 +1,1 @@
+{"outcome":"accepted","reason":null,"response":{"ResultsByTime":[{"TimePeriod":{"Start":"2026-11-01","End":"2026-11-26"},"Total":{"UnblendedCost":{"Amount":"12.34","Unit":"USD"}},"Groups":[],"Estimated":true}],"GroupDefinitions":[]}}

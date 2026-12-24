@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    # The platform DB is Mongo-only after the Postgres→Mongo cut-over — no Postgres, no Prisma. The e2e suite needs
+    # a single-node REPLICA SET (transactions require one). A `services:` container can't easily be started with
+    # `--replSet`, so Mongo is launched as an explicit `docker run` step (with the flag) and the replica set is
+    # initiated + waited-on with a HARD FAILURE if PRIMARY never appears (never a silent green).
+    env:
+      SESSION_SECRET: ci-session-secret-at-least-32-characters-long-xx
+      NODE_ENV: test
+      MONGO_URI: "mongodb://localhost:27017/spotctl_test?directConnection=true"
+      # MongoService selects the DB from MONGO_DB (NOT the URI path), and the e2e drops that DB — pin it explicitly.
+      MONGO_DB: spotctl_test
+      # Fail the run LOUDLY if Mongo is required but not connected — an omitted/broken URI would otherwise
+      # SILENTLY skip every multi-tenant isolation e2e (a green run that proved nothing). See CLAUDE.md.
+      E2E_MONGO_REQUIRED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Yarn Berry (v4) via corepack — reads `packageManager: yarn@4` from package.json (replaces pnpm/action-setup).
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # Start Mongo AS A REPLICA SET (transactions need one), initiate it, then wait for PRIMARY — failing hard
+      # (exit 1) if it never comes up, so a broken DB can never masquerade as a green run.
+      - name: Start Mongo replica set
+        run: |
+          set -euo pipefail
+          # Published on the runner's loopback only: the tests connect to localhost, nothing else needs it (SEC-P2-013).
+          docker run -d --name ci-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          # wait for mongod to accept connections
+          for i in $(seq 1 30); do
+            if docker exec ci-mongo mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' >/dev/null 2>&1; then break; fi
+            echo "waiting for mongod…"; sleep 2
+          done
+          docker exec ci-mongo mongosh --quiet --eval 'try { rs.status() } catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}) }'
+          # wait for PRIMARY; HARD-FAIL after the timeout (do NOT proceed to e2e on a non-PRIMARY node)
+          for i in $(seq 1 30); do
+            state=$(docker exec ci-mongo mongosh --quiet --eval 'try { print(rs.status().myState) } catch (e) { print(-1) }')
+            if [ "$state" = "1" ]; then echo "replica set PRIMARY ready"; exit 0; fi
+            echo "waiting for PRIMARY (state=$state)…"; sleep 2
+          done
+          echo "::error::Mongo replica set never reached PRIMARY"; docker logs ci-mongo || true; exit 1
+
+      # lint + build + unit (api + web). No DB needed.
+      # Uses the repo-pinned checker, not a developer's ~/.agents installation. This checks
+      # implementation readiness only; its output keeps pending deployment/live acceptance visible.
+      - name: Verify (lint + build + unit)
+        id: verify
+        run: ./scripts/verify.sh
+
+      - name: Upload verify logs and source manifests
+        if: ${{ always() && steps.verify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .verify-logs/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: E2E (HTTP + Mongo)
+        run: yarn workspace @spot/api test:e2e
+
+      # Blocking gate: any high/critical outside the accepted allow-list fails CI — and so does an audit that
+      # could not RUN. Those are different outcomes and the old inline block collapsed them: it ended
+      # `2>/dev/null || true` and `jq ... || echo 0`, so a network error and a corrupt report both printed
+      # "audit ok" and exited 0 (F09, plan/code review 2026-09-08 — replayed and confirmed 2026-09-08).
+      # The decision now lives in scripts/dependency-audit.mjs as a PURE function with 33 kept tests, because
+      # the root cause was that a shell block inside YAML can never be unit-tested. Do not inline it again.
+      - name: Dependency audit (high = blocking; a scan that could not run also fails)
+        run: node scripts/dependency-audit.mjs
+
+  # Visual regression runs separately. The harness (visual/check.mjs) starts its
+  # own VITE_MOCK dev server and drives system Chrome via playwright-core (which
+  # ships NO bundled browser), asserting geometric invariants (render + no overflow).
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Install Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Visual regression (geometric + screenshots)
+        run: yarn workspace @spot/web test:visual
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+      - name: Upload screenshots (vision-audit artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-screens
+          path: packages/web/visual/__screens__/
+
+  # ── THE IMAGE BUILD, as a first-class gate ──────────────────────────────────────────────────────────────────────
+  #
+  # WHY IT EXISTS. `verify.sh` type-checks in the environment that WORKS — a full workspace install with every dev
+  # dependency present. The image builder installs differently, so a break that only appears there is invisible to
+  # every other job here. That is not hypothetical: three test files using vitest globals without importing them
+  # broke `docker compose build web` from 2026-07-28 to 2026-08-09. Every run was green, and NO UI CHANGE COULD
+  # REACH THE RUNNING APP for two weeks. Nothing said so, because nothing built an image.
+  #
+  # A lint rule now bans that specific shape, but the general class — any divergence between the local install and
+  # the builder's — needs the builder itself. This job is the only check here that can fail for a reason the others
+  # structurally cannot see.
+  #
+  # It BUILDS and does not push: the point is to prove the images are producible, not to publish them.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the web image (the one that broke silently)
+        run: docker build -f packages/web/Dockerfile -t spot-web:ci .
+      - name: Build the api image
+        run: docker build -f packages/api/Dockerfile -t spot-api:ci --iidfile "$RUNNER_TEMP/api-image.id" .
+      - name: Build the gateway image
+        run: docker build -f packages/gateway/Dockerfile -t spot-gateway:ci .
+      - name: Verify gateway production dependencies
+        run: docker run --rm --network none --entrypoint node -v "$PWD/scripts/gateway-image-dependencies.cjs:/tmp/gateway-image-dependencies.cjs:ro" spot-gateway:ci /tmp/gateway-image-dependencies.cjs
+      - name: Build the Vault keys initializer
+        run: docker build -f infra/vault/keys-init.Dockerfile -t spot-keys-init:ci .
+      - name: Boot the exact API image with isolated Vault and Mongo
+        run: CI_API_IMAGE="$(cat "$RUNNER_TEMP/api-image.id")" ./scripts/ci-api-image-smoke.sh
+        env:
+          CI_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/api-image-smoke
+          CI_SMOKE_TIMEOUT_SECONDS: "240"
+      - name: Upload API image boot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-image-smoke
+          path: ${{ runner.temp }}/api-image-smoke/
+          if-no-files-found: warn

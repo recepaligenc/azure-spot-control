@@ -1,0 +1,598 @@
+# Azure Spot Control — local self-hosted stack.
+# Start:  cp .env.example .env && (edit) && docker compose up -d --build
+# Reach:  https://${APP_DOMAIN}/
+name: azure-spot-control
+
+services:
+  # ── Secrets: HashiCorp Vault (the sealed key store) ────────────────────────────────────────────────────────────
+  # The app's secrets live in Vault, NOT plaintext .env. `vault` serves + persists (file storage), `vault-unsealer`
+  # auto-unseals it on boot (the sealed store survives restarts), `vault-init` initializes + seeds secret/spot-api
+  # once, `vault-permission-fix` chowns the data dir. Mirrors the ai-platform auth/orion vault pattern. Vault is NEVER
+  # host-published — only reachable on the compose network (the api reads its secrets from it at boot).
+  vault:
+    image: hashicorp/vault:1.15
+    restart: unless-stopped
+    command: vault server -config=/vault/config/vault.hcl
+    cap_add: [IPC_LOCK]
+    depends_on:
+      vault-permission-fix:
+        condition: service_completed_successfully
+    volumes:
+      - vault-data:/vault/data
+      - ./infra/vault/vault-config.hcl:/vault/config/vault.hcl:ro
+    networks:
+      default: {}
+      assistant-bridge-net: {} # ASSIST-F-004: the bridge reads its own scoped secret path here
+    healthcheck:
+      test: ["CMD-SHELL", "vault status || exit 0"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  vault-permission-fix:
+    image: alpine:latest
+    volumes:
+      - vault-data:/vault/data
+    command: sh -c "chown -R 100:1000 /vault/data && chmod -R 755 /vault/data"
+
+  vault-init:
+    image: hashicorp/vault:1.15
+    restart: on-failure
+    # Run as root: this one-shot init must WRITE to two fresh named volumes (vault-credentials + vault-api-token) whose
+    # mountpoints are root-owned, then chgrp 0 / chmod 0640 the creds files so the api (gid 0) can read them. It exits
+    # after seeding — it is not the running service, so root here is fine (Vault itself never runs as root).
+    user: "0:0"
+    environment:
+      VAULT_ADDR: http://vault:8200
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Migration-window legacy passthrough REMOVED 2026-07-19 (plan §3 cleanup, codex V3-NB2): adoption is
+      # complete and hash-verified on this deployment; seeding now only fills genuinely-absent fields (fresh
+      # installs generate). ensure_field never overwrites, so re-runs stay harmless.
+    depends_on:
+      vault:
+        condition: service_started
+    volumes:
+      - ./infra/vault/vault-init.sh:/vault-init.sh:ro
+      - vault-credentials:/vault-credentials    # root token + unseal keys (seal material) — NOT mounted by the api
+      - vault-api-token:/vault-api               # the api's SCOPED token + AppRole role_id/secret_id — the ONLY mount the api gets
+      - vault-gateway-token:/vault-gateway       # the gateway's SCOPED token + AppRole creds — the ONLY vault mount the gateway gets
+      - vault-keys-init-token:/vault-keys        # the context-key job's SCOPED token — CRU on the two context paths only
+      - vault-keycloak-token:/vault-kc           # the keycloak env-render job's SCOPED token — reads spot-keycloak + spot-oidc only
+      - vault-aws-adapter-token:/vault-aws-adapter # the aws-adapter's SCOPED token — reads spot-aws-adapter only
+      - vault-assistant-bridge-token:/vault-assistant-bridge # the assistant bridge's SCOPED token — reads spot-assistant-bridge only
+      - vault-mongo-token:/vault-mongo           # the mongo-env job's SCOPED token — reads spot-mongo (keyfile + database passwords) only
+    entrypoint: ["/bin/sh", "/vault-init.sh"]
+
+  # SEC-P1-006 (ARCHITECTURE.md §8 "Database access"): hands the database its credentials from Vault. The replica-set
+  # keyfile goes to a volume ONLY `db` mounts; the three passwords go to a volume ONLY `db-init` mounts. DEFAULT
+  # profile on purpose: `db` depends on it. Nothing here is in compose env, .env or the repository.
+  mongo-env:
+    image: hashicorp/vault:1.15
+    restart: on-failure
+    user: "0:0" # chowns each rendered file to the mongo image's runtime uid (999)
+    environment:
+      VAULT_ADDR: http://vault:8200
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./infra/mongo/mongo-env-init.sh:/mongo-env-init.sh:ro
+      - vault-mongo-token:/vault-mongo:ro
+      - mongo-keyfile:/mongo-keyfile
+      - mongo-init-secrets:/mongo-init-secrets
+    entrypoint: ["/bin/sh", "/mongo-env-init.sh"]
+
+  # Wave V3 (plan §6): renders PER-CONSUMER base64-encoded env files from Vault for the non-Vault-aware
+  # Keycloak stack. Each consumer's file lives on its OWN volume (the mount is the isolation boundary);
+  # the entrypoint wrappers decode — no plaintext keycloak secret in compose env or .env.
+  keycloak-env:
+    profiles: ["gateway"]
+    image: hashicorp/vault:1.15
+    restart: on-failure
+    user: "0:0" # chowns each rendered file to its consumer image's runtime uid
+    environment:
+      VAULT_ADDR: http://vault:8200
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./infra/keycloak/keycloak-env-init.sh:/keycloak-env-init.sh:ro
+      - vault-keycloak-token:/vault-kc:ro
+      - kc-env-keycloak:/kc-env-keycloak
+      - kc-env-postgres:/kc-env-postgres
+      - kc-env-config:/kc-env-config
+    entrypoint: ["/bin/sh", "/keycloak-env-init.sh"]
+
+  # Wave V2 (plan §5): one-shot ES256 context-key convergence — the key pair lives in Vault
+  # (secret/spot-gateway-context private+derived public; secret/spot-context-public the shared public half).
+  # DEFAULT profile on purpose: the api's public-key read needs the path converged too, and compose forbids a
+  # default-profile service depending on a profile-gated one. node image because vault's has no crypto tooling.
+  vault-keys-init:
+    build:
+      context: .
+      dockerfile: infra/vault/keys-init.Dockerfile
+    restart: on-failure
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_CREDENTIALS_FILE: /vault-keys/spot-keys-init-token.txt
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully
+    volumes:
+      - vault-keys-init-token:/vault-keys:ro
+      # legacy gateway-keys ADOPTION mount RETIRED 2026-07-19 (the key lives in Vault, kid-verified; a fresh
+      # install simply generates — plan §5 retirement step)
+
+  vault-unsealer:
+    image: hashicorp/vault:1.15
+    restart: unless-stopped
+    environment:
+      VAULT_ADDR: http://vault:8200
+    depends_on:
+      vault:
+        condition: service_started
+    volumes:
+      - ./infra/vault/vault-unsealer.sh:/vault-unsealer.sh:ro
+      - vault-credentials:/vault-credentials
+    entrypoint: ["/bin/sh", "/vault-unsealer.sh"]
+
+  # Platform DB: MongoDB (Postgres/Prisma were removed in the cut-over). A single-node REPLICA SET is required
+  # because the app uses multi-document transactions (per-org isolation). The api connects with
+  # directConnection=true (the rs advertises its container hostname, which only resolves inside the compose net).
+  # SEC-P1-006: `--keyFile` switches ACCESS CONTROL on — every connection needs a login. The keyfile comes from
+  # Vault through `mongo-env`; this container mounts the keyfile and NO password. Users are made by `db-init` below.
+  db:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/mongo-keyfile/keyfile"]
+    depends_on:
+      mongo-env:
+        condition: service_completed_successfully
+    volumes:
+      - db-data:/data/db
+      - mongo-keyfile:/mongo-keyfile:ro
+    healthcheck:
+      # Healthy = mongod answers (`hello` needs no login). Initiating the replica set, waiting for PRIMARY and the
+      # users are `db-init`'s job, and every service that uses the database waits for `db-init` to complete.
+      test: ["CMD-SHELL", "mongosh --quiet --norc --eval 'quit(db.hello().ok === 1 ? 0 : 1)'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    # not published to host — only the api talks to it over the compose network
+
+  # SEC-P1-006: one-shot, on EVERY start. Shares the database's network namespace, so its 127.0.0.1 connection is a
+  # localhost connection to mongod — the only place MongoDB lets the FIRST user be created while no user exists
+  # (a first start, or a data volume from before authentication; stored documents are not touched). Then it creates
+  # or updates the least-privilege users and checks that a connection without a login is refused.
+  # The ONLY service that mounts the database passwords. Admin shell: see infra/mongo/as-root.js.
+  db-init:
+    image: mongo:7
+    restart: "no" # a failure here is a clear message, not a loop (e.g. the stored password does not open the database)
+    user: "999:999"
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+      mongo-env:
+        condition: service_completed_successfully
+    environment:
+      MONGO_DB: ${MONGO_DB:-spotctl}
+    volumes:
+      - ./infra/mongo:/init:ro
+      - mongo-init-secrets:/mongo-init-secrets:ro
+    entrypoint: ["mongosh", "--quiet", "--norc", "mongodb://127.0.0.1:27017/admin?directConnection=true", "/init/db-init.js"]
+
+  api:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # Non-root: run as the host user (group 0) so files stay owner-writable. Set UID in .env if not 1000.
+    user: "${UID:-1000}:0"
+    networks:
+      default: {}
+      assistant-bridge-net: {} # ASSIST-F-004: the only caller of the assistant bridge
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully # replica set PRIMARY + the api's database user exist (SEC-P1-006)
+      vault-init:
+        condition: service_completed_successfully # secrets are seeded into Vault before the api boots
+      vault-keys-init:
+        condition: service_completed_successfully # spot-context-public converged before the api reads it (plan §7, r3-4)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${API_PORT}/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      API_PORT: ${API_PORT}
+      # Mongo is the platform DB. directConnection=true because the single-node rs advertises its container
+      # hostname (`db`), reachable only inside the compose network. MONGO_DB selects the logical database.
+      MONGO_URI: "mongodb://db:27017/${MONGO_DB:-spotctl}?directConnection=true"
+      MONGO_DB: ${MONGO_DB:-spotctl}
+      # SEC-P1-006: the database needs a login. Only the user NAME is here; the password (MONGO_PASSWORD) is read from
+      # Vault at boot (secret/spot-api) and given to the driver as an option — never inside MONGO_URI, never in .env.
+      MONGO_USER: spot_api
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      # Platform secrets (SESSION_SECRET / CSRF_SECRET / COOKIE_SECRET / SECRETS_KEY / ADMIN_PASSWORD) are NOT here and
+      # NOT in .env — the api reads them from Vault at boot (secret/spot-api) via VAULT_ADDR + the SCOPED AppRole token.
+      VAULT_ADDR: http://vault:8200
+      # DEFENSE-IN-DEPTH (codex): the api reads its token from the SCOPED-ONLY file below — the root token + unseal keys
+      # live on a SEPARATE volume the api never mounts, so an api compromise can reach neither.
+      VAULT_CREDENTIALS_FILE: /vault-api/spot-api-token.txt
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # CONNECT MICROSOFT — the cloud-account connection (a person connects their own Azure permissions). Always on.
+      # The client secret is loaded from Vault's spot-api path, never Compose or frontend build arguments.
+      #
+      # This line used to read "Microsoft sign-in is a standard, always-enabled application capability (owner,
+      # 2026-09-10)". That decision was REVERSED by the owner on 2026-09-22 (decision D14, GİRİŞ=KALDIR): signing IN
+      # with a personal Microsoft account split the same person into a second user with an empty workspace. The
+      # sign-in and the connection used to share this one flag, which is why the sign-in could not be turned off on
+      # its own; they are now separate. Kept here rather than deleted so the reversal is visible, not silent.
+      AZURE_INTERACTIVE_ENABLED: "true"
+      AUTH_SSO_CLIENT_ID: ${AUTH_SSO_CLIENT_ID:-${EXPRESS_CLIENT_ID:-${EXPRESS_APP_CLIENT_ID:-}}}
+      AZURE_INTERACTIVE_REDIRECT_URI: https://${API_DOMAIN:-${APP_DOMAIN}}/api/mt/azure-interactive/callback
+      AZURE_INTERACTIVE_WEB_ORIGIN: https://${APP_DOMAIN}
+      # Own application tenant used only to discover accessible Azure directories after personal sign-in.
+      # Membership/consent are still enforced by Microsoft; this does not enable guest self-service signup.
+      AZURE_INTERACTIVE_DISCOVERY_TENANT_ID: ${AZURE_INTERACTIVE_DISCOVERY_TENANT_ID:-}
+      REQUIRE_2FA: ${REQUIRE_2FA:-true}
+      # M7 express connect — the multi-tenant application the admin-consent URL points at. NEITHER IS A SECRET
+      # (a client id and a redirect address are public by design), so unlike the platform secrets above they belong
+      # here rather than in Vault. Absent → `start` refuses instead of emitting a half-formed consent link.
+      EXPRESS_APP_CLIENT_ID: ${EXPRESS_APP_CLIENT_ID:-}
+      EXPRESS_CLIENT_ID: ${EXPRESS_CLIENT_ID:-}
+      EXPRESS_CODE_REDIRECT_URI: https://${API_DOMAIN:-${APP_DOMAIN}}/api/mt/express/oauth/code-callback
+      EXPRESS_CONSENT_REDIRECT_URI: https://${API_DOMAIN:-${APP_DOMAIN}}/api/mt/express/oauth/consent-callback
+      EXPRESS_HANDOFF_CODE_REDIRECT_URI: https://${API_DOMAIN:-${APP_DOMAIN}}/api/mt/express/handoff/code-callback
+      EXPRESS_CREDENTIAL_REF: vault:spot-api:EXPRESS_CLIENT_SECRET
+      # Operator switch; each customer must still authorize Microsoft and confirm the exact role preview.
+      ALLOW_LIVE_ROLE_GRANT: ${ALLOW_LIVE_ROLE_GRANT:-false}
+      AWS_VENDOR_ROLE_ARN: ${AWS_VENDOR_ROLE_ARN:-}
+      # Which AWS capabilities the C# aws-adapter serves (e.g. "read"); empty = every AWS call stays on the TypeScript path.
+      AWS_ADAPTER_URL: http://aws-adapter:8080
+      AWS_ADAPTER_CAPABILITIES: ${AWS_ADAPTER_CAPABILITIES:-}
+      # Assistant (UI-P1-003 W8). Empty = the deterministic stub. "claude" is PAID and needs ASSISTANT_ANTHROPIC_API_KEY,
+      # which comes from Vault secret/spot-api only (never from this file or .env). ASSISTANT_MODEL empty = the code default.
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      # ASSIST-F-004 (design/ui-redesign-2026-12/ASSIST-F-004-PLAN.md): ASSISTANT_PROVIDER=claude-bridge uses the owner's
+      # PERSONAL Claude subscription through the `assistant-bridge` service (profile personal-ai). Owner's own instance
+      # only: all four below are required, and ASSISTANT_BRIDGE_TOKEN comes from Vault secret/spot-api.
+      ASSISTANT_BRIDGE_URL: ${ASSISTANT_BRIDGE_URL:-}
+      ASSISTANT_BRIDGE_PERSONAL_ACK: ${ASSISTANT_BRIDGE_PERSONAL_ACK:-}
+      ASSISTANT_BRIDGE_ORG_IDS: ${ASSISTANT_BRIDGE_ORG_IDS:-}
+      ASSISTANT_BRIDGE_PRIVACY_CONFIRMED_ON: ${ASSISTANT_BRIDGE_PRIVACY_CONFIRMED_ON:-}
+      # UI-F-015: the live authoritative DNS check for domain ownership (default OFF; 'true' turns it on). DOMAINS_DNS_DEBUG=true logs each query.
+      DOMAINS_LIVE_DNS: ${DOMAINS_LIVE_DNS:-}
+      DOMAINS_DNS_DEBUG: ${DOMAINS_DNS_DEBUG:-}
+      GCP_WIF_ISSUER: ${GCP_WIF_ISSUER:-}
+      GCP_WIF_KEY_ID: ${GCP_WIF_KEY_ID:-}
+      # Default OFF. Lets a DEMO deployment stand in for the Entra callback; in any real deployment a self-reported
+      # consent is refused, because believing one is the bypass this flow was rebuilt to close.
+      EXPRESS_CONSENT_SIMULATOR: ${EXPRESS_CONSENT_SIMULATOR:-false}
+      RECONCILE_INTERVAL_MS: ${RECONCILE_INTERVAL_MS}
+      STOP_RUNTIME_MODE: ${STOP_RUNTIME_MODE:-legacy}
+      SCHEDULE_TZ: ${SCHEDULE_TZ}
+      SPOT_FALLBACK_THRESHOLD: ${SPOT_FALLBACK_THRESHOLD}
+      # ⛔ GATE-D — LIVE spot-VM CREATE. Env-DRIVEN and DEFAULT-OFF here (empty) so this checked-in file never enables
+      # real spend for anyone; the owner turns it on in their LOCAL .env (SPOT_ALLOW_LIVE_CREATE=1). Create-path only —
+      # the reconcile worker never reads it. Even ON, a real create needs a per-account SP + scopeRg + Network-Contributor
+      # (docs/AZURE-RBAC-CREATE.md); a misconfigured account fails at the input gate (400, no money).
+      SPOT_ALLOW_LIVE_CREATE: ${SPOT_ALLOW_LIVE_CREATE:-}
+      # ⛔ GATE-D — the owner's PER-RUN consent to spend money (CLAUDE.md R5/R6). A live create needs THIS as well as
+      # SPOT_ALLOW_LIVE_CREATE; without it the server refuses before any Azure write (BOX-GATE-01). Set it in the SHELL
+      # for one test run and RECREATE the api (`docker compose up -d --no-deps --force-recreate api`); switch it off the
+      # same way with an explicit `=false` — `docker compose restart` keeps the old value. Never put `true` in .env:
+      # consent given once is not consent to the next charge. Until 2026-10-07 this file did not pass it at all, so the
+      # switch the rules describe could not reach the running api. Steps: docs/AZURE-RBAC-CREATE.md "First live run".
+      ALLOW_LIVE_VM_CREATE: ${ALLOW_LIVE_VM_CREATE:-false}
+      # ⛔ GATE-D — live TAG writes: the manual Start/Stop override, schedule changes and org-claim stamping write
+      # tags on real Azure resources. Off, those actions fail loudly with nothing written. Same per-run rule as above.
+      ALLOW_LIVE_TAG_WRITES: ${ALLOW_LIVE_TAG_WRITES:-false}
+    volumes:
+      # read-only, SCOPED-ONLY: this volume holds ONLY the api's scoped AppRole token (+ role_id/secret_id for a
+      # boot-time re-login) — NEVER the root token or unseal keys (those stay on `vault-credentials`, which the api
+      # does NOT mount). A leaked api token/mount can then touch only the app's own secret paths (policy `spot-api`).
+      - vault-api-token:/vault-api:ro
+      # gateway-context PUBLIC key now arrives from Vault (secret/spot-context-public) via the boot loader —
+      # the legacy gateway-keys mount is RETIRED (2026-07-19); verification still fails closed when absent.
+    # No host `az login` mount — the 'cli' credential model is removed. Each Azure account authenticates with its OWN
+    # service principal or a WIF federated identity; per-account secrets live in Vault (org+user-scoped), never on the host.
+    # not published — fronted by the external edge at /api
+
+  # AWS adapter (design/AWS-CSHARP-ADAPTER-PLAN.md, slice 0): C# service that will make every AWS call for the api.
+  # INTERNAL ONLY — no `ports:` key on purpose: the gateway never routes to it and no host port is published
+  # (plan §3.4); the api reaches it over the compose network. Its service credential is read from Vault
+  # (secret/spot-aws-adapter) with a SCOPED token on its own volume, mounted read-only. Instance-metadata lookup
+  # is off so the AWS SDK can never pick up the host's identity.
+  aws-adapter:
+    build:
+      context: ./services/aws-adapter
+    restart: unless-stopped
+    # Group 0, like the api: vault-init writes the scoped token file group-0 readable (0640), never world-readable.
+    user: "${UID:-1000}:0"
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully # the scoped token file must exist before the adapter reads it
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_CREDENTIALS_FILE: /vault-aws-adapter/spot-aws-adapter-token.txt
+      VAULT_SECRET_PATH: secret/data/spot-aws-adapter
+      AWS_EC2_METADATA_DISABLED: "true"
+      VENDOR_ROLE_ARN: ${AWS_VENDOR_ROLE_ARN:-}
+    volumes:
+      - vault-aws-adapter-token:/vault-aws-adapter:ro
+    healthcheck:
+      test: ["CMD", "dotnet", "AwsAdapter.dll", "--healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ASSIST-F-004 — the personal Claude bridge (design/ui-redesign-2026-12/ASSIST-F-004-PLAN.md). OPT-IN profile
+  # `personal-ai`; never started by default. Runs the Claude Code CLI with EVERY tool off on the owner's personal
+  # subscription token. No `ports:`, no host mounts; on `assistant-bridge-net` only (members: api, vault, bridge).
+  # The network narrows who can try; the bearer token (Vault, shared with the api) is the authorization boundary.
+  assistant-bridge:
+    profiles: ["personal-ai"]
+    build:
+      context: ./services/assistant-bridge
+    restart: unless-stopped
+    user: "${UID:-1000}:0" # group 0 reads the scoped Vault token file (0640), like the api and aws-adapter
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 128
+    depends_on:
+      vault-init:
+        condition: service_completed_successfully
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_CREDENTIALS_FILE: /vault-assistant-bridge/spot-assistant-bridge-token.txt
+      VAULT_SECRET_PATH: secret/data/spot-assistant-bridge
+      ASSISTANT_BRIDGE_DEBUG: ${ASSISTANT_BRIDGE_DEBUG:-}
+    volumes:
+      - vault-assistant-bridge-token:/vault-assistant-bridge:ro
+    networks:
+      assistant-bridge-net: {}
+    healthcheck:
+      test: ["CMD", "node", "/srv/server.mjs", "--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # OPTIONAL edge — only started with `docker compose --profile edge up`. By DEFAULT `docker compose up -d` brings
+  # up the whole stack (db + api + web) WITHOUT caddy, because the deployment fronts the app with an EXTERNAL edge
+  # (e.g. a global nginx that terminates TLS + reverse-proxies to the localhost-published web/api ports — see
+  # docker-compose.override.yml + infra/nginx/). Use this caddy profile only for a self-contained, nginx-less host.
+  caddy:
+    profiles: ["edge"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    ports:
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${TLS_CERT_DIR}:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  web:
+    build:
+      context: .
+      dockerfile: packages/web/Dockerfile
+      args:
+        VITE_GATEWAY_ORIGIN: ${VITE_GATEWAY_ORIGIN:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:6200/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # serves the built SPA on :6200 (owner scheme; :80 kept for NPM drift-proofing); caddy proxies / to it
+
+  # ── Identity split (design/ARCH-GATEWAY-KEYCLOAK.md — owner-approved 2026-07-07) ──────────────────────────
+  # keycloak owns USER IDENTITY only (no org model); the org directory lives in Mongo behind the GATEWAY.
+  # ALL UI traffic (including Keycloak's browser endpoints) transits the gateway (owner rule 2026-07-07).
+
+  keycloak-db:
+    profiles: ["gateway"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Wave V3: POSTGRES_PASSWORD comes from Vault via the rendered env file; the wrapper decodes it and execs
+    # the real entrypoint. `command` is re-stated because a compose entrypoint override clears the image CMD.
+    entrypoint: ["/bin/sh", "/wrappers/postgres-entry.sh"]
+    command: ["postgres"]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+    depends_on:
+      keycloak-env:
+        condition: service_completed_successfully
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+      - ./infra/keycloak/wrappers:/wrappers:ro
+      - kc-env-postgres:/kc-env:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # appliance-internal store for Keycloak ONLY — platform data stays in Mongo; never host-published
+
+  keycloak:
+    profiles: ["gateway"]
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      keycloak-env:
+        condition: service_completed_successfully # its creds file must be rendered from Vault (plan §6/§7)
+    # First boot: --import-realm creates realm `spot` from the checked-in JSON (SKIPPED once it exists — never
+    # overwrites). Ongoing config reconciliation is keycloak-config (keycloak-config-cli, config-owned resources
+    # only, §4 of the design) — NOT a destructive re-import. The master-realm bootstrap admin is created by
+    # Keycloak itself at first start, so an Admin-REST principal exists before any one-shot runs.
+    # Wave V3: the wrapper decodes KC_BOOTSTRAP_ADMIN_PASSWORD + KC_DB_PASSWORD from the Vault-rendered file,
+    # then execs kc.sh with these args. Plaintext secret env lines are GONE. The native import mounts the
+    # client-LESS skeleton (realm-spot.import.json) — the spot-gateway client is CREATED by config-cli, so no
+    # enabled client ever exists with a placeholder secret (plan §6, r5/r6 remedy).
+    entrypoint: ["/bin/sh", "/wrappers/keycloak-entry.sh"]
+    command: ["start", "--import-realm", "--http-relative-path=/auth", "--proxy-headers=xforwarded", "--http-enabled=true", "--hostname=https://${API_DOMAIN:-${APP_DOMAIN}}/auth"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-kcadmin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_HEALTH_ENABLED: "true"
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN:-${APP_DOMAIN}}
+    volumes:
+      - ./infra/keycloak/realm-spot.import.json:/opt/keycloak/data/import/realm-spot.json:ro
+      - ./infra/keycloak/theme/spot:/opt/keycloak/themes/spot:ro # the app-branded login theme (user never feels Keycloak)
+      - ./infra/keycloak/wrappers:/wrappers:ro
+      - kc-env-keycloak:/kc-env:ro
+    healthcheck:
+      # health endpoints live on the management port 9000 (Keycloak ≥25)
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    # NOT host-published; the browser reaches it ONLY through the gateway (/auth/*); admin console blocked there
+
+  keycloak-config:
+    profiles: ["gateway"]
+    image: adorsys/keycloak-config-cli:6.4.0-26.0.5
+    restart: on-failure
+    # Wave V3: the wrapper decodes KEYCLOAK_PASSWORD + GATEWAY_OIDC_CLIENT_SECRET from the Vault-rendered
+    # file and execs the jar exactly as the image's own entrypoint would. This job is the SOLE creator of the
+    # spot-gateway client (realm-spot.json keeps it; the native import file does not — plan §6).
+    entrypoint: ["/bin/sh", "/wrappers/config-cli-entry.sh"]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      keycloak-env:
+        condition: service_completed_successfully
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080/auth
+      KEYCLOAK_USER: ${KEYCLOAK_ADMIN_USERNAME:-kcadmin}
+      KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"
+      IMPORT_FILES_LOCATIONS: /config/realm-spot.json
+      IMPORT_VARSUBSTITUTION_ENABLED: "true"
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN:-${APP_DOMAIN}}
+    volumes:
+      - ./infra/keycloak/realm-spot.json:/config/realm-spot.json:ro
+      - ./infra/keycloak/wrappers:/wrappers:ro
+      - kc-env-config:/kc-env:ro
+    # EVERY boot: reconciles config-owned resources from git (clients/flows/policies/TTLs) via Admin REST —
+    # never touches user entities (§4 of the design: preservation is a property of the mechanism)
+
+  gateway:
+    stop_grace_period: 30s # Gateway owns a25s drain deadline before Docker SIGKILL.
+    profiles: ["gateway"]
+    build:
+      context: .
+      dockerfile: packages/gateway/Dockerfile
+    restart: unless-stopped
+    user: "${UID:-1000}:0"
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully # the gateway's database user exists (SEC-P1-006)
+      vault-init:
+        condition: service_completed_successfully # secrets must be seeded + the scoped gateway token issued (plan §7)
+      vault-keys-init:
+        condition: service_completed_successfully # the ES256 context key must be converged in Vault (plan §5/§7)
+      # keycloak is a SOFT dependency by design (§7): the gateway boots and serves machine routes + live
+      # sessions while Keycloak warms; /session/login 503s until OIDC discovery lands (retry loop in main.ts).
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      GATEWAY_PORT: 6210 # OWNER port scheme (2026-07-07): gateway = 6210
+      API_TARGET: http://api:6501
+      KEYCLOAK_TARGET: http://keycloak:8080
+      OIDC_ISSUER: https://${API_DOMAIN:-${APP_DOMAIN}}/auth/realms/spot
+      OIDC_CLIENT_ID: spot-gateway
+      # Gateway secrets (SESSION_SECRET / CSRF_SECRET / OIDC_CLIENT_SECRET) are NOT here and NOT in .env —
+      # the gateway reads them from Vault at boot (secret/spot-gateway + secret/spot-oidc) via VAULT_ADDR +
+      # its SCOPED AppRole token (Wave V1 — design/VAULT-SENSITIVE-KEYS-PLAN.md §2/§4).
+      VAULT_ADDR: http://vault:8200
+      VAULT_CREDENTIALS_FILE: /vault-gateway/spot-gateway-token.txt
+      PUBLIC_ORIGIN: https://${API_DOMAIN:-${APP_DOMAIN}} # the GATEWAY's own origin (split-domain: api.<domain>)
+      WEB_ORIGIN: https://${APP_DOMAIN}
+      AZURE_INTERACTIVE_ENABLED: "true"
+      MONGO_URI: "mongodb://db:27017/${MONGO_DB:-spotctl}?directConnection=true"
+      MONGO_DB: ${MONGO_DB:-spotctl}
+      MONGO_USER: spot_gateway # SEC-P1-006: name only; MONGO_PASSWORD comes from Vault (secret/spot-gateway) at boot
+      REQUIRE_2FA: ${REQUIRE_2FA:-true}
+    volumes:
+      - vault-gateway-token:/vault-gateway:ro # SCOPED-ONLY: the gateway's AppRole token — never root/seal material
+    extra_hosts:
+      # The OIDC issuer lives BEHIND the public edge (host 443). dev-local domains resolve to 127.0.0.1, which
+      # inside a container is the container itself — map the app domain to the HOST so discovery reaches the
+      # real edge (and self-heals via the retry loop the moment the edge routes /auth).
+      - "${APP_DOMAIN}:host-gateway"
+      # split-domain: the api domain also resolves to the host edge; defaults to a harmless unused name when
+      # API_DOMAIN is unset (compose forbids duplicate entries, so it cannot default to APP_DOMAIN here).
+      - "${API_DOMAIN:-api-domain-unset.invalid}:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:$${GATEWAY_PORT:-6200}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # the ONLY public application entry (edge routes /api,/session,/auth here); api is reachable only via this
+    # Gateway OIDC/session/CSRF material is loaded through the scoped Vault consumer above.
+    # Acceptance and compatible-key rollback: docs/runbooks/gateway-session-encryption.md.
+
+volumes:
+  # gateway-keys volume RETIRED from the stack 2026-07-19 (the ES256 pair lives in Vault — plan §5). The
+  # physical docker volume is deliberately NOT deleted (out-of-band backup of the adopted key material).
+  keycloak-db-data: # Keycloak's own Postgres (appliance-internal — platform data stays in Mongo)
+  vault-data: # Vault's sealed file storage (survives restarts)
+  vault-credentials: # the root token + unseal keys the unsealer reads (keep off host / back up out-of-band) — api NEVER mounts this
+  vault-api-token: # ONLY the api's scoped AppRole token (+ role_id/secret_id) — the least-privilege mount the api reads (no root/seal material)
+  vault-gateway-token: # ONLY the gateway's scoped AppRole token (+ role_id/secret_id) — its single vault mount (no root/seal material, no api paths)
+  vault-keys-init-token: # ONLY the context-key job's scoped AppRole token — CRU on the two context-key paths, nothing else
+  vault-keycloak-token: # ONLY the keycloak env-render job's scoped AppRole token — reads spot-keycloak + spot-oidc, nothing else
+  vault-aws-adapter-token: # ONLY the aws-adapter's scoped token — reads secret/spot-aws-adapter, nothing else
+  vault-assistant-bridge-token: # ONLY the assistant bridge's scoped token — reads secret/spot-assistant-bridge, nothing else
+  vault-mongo-token: # ONLY the mongo-env job's scoped token — reads secret/spot-mongo, nothing else
+  mongo-keyfile: # the replica-set keyfile (from Vault) — mounted ONLY by db + the render job
+  mongo-init-secrets: # the three database passwords (from Vault) — mounted ONLY by db-init + the render job; never by db, api or gateway
+  kc-env-keycloak: # keycloak's Vault-rendered creds file (base64-encoded values) — mounted ONLY by keycloak + the render job
+  kc-env-postgres: # keycloak-db's Vault-rendered creds file — mounted ONLY by keycloak-db + the render job
+  kc-env-config: # keycloak-config-cli's Vault-rendered creds file — mounted ONLY by config-cli + the render job
+  db-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  # ASSIST-F-004: members api, vault, assistant-bridge only. Not `internal` — the bridge needs outbound HTTPS to Anthropic.
+  # An explicit small subnet: hosts whose Docker default address pools are used up cannot create a network otherwise
+  # (observed on Dev 2026-12-06: "all predefined address pools have been fully subnetted"). Override per host in .env.
+  assistant-bridge-net:
+    ipam:
+      config:
+        - subnet: ${ASSISTANT_BRIDGE_SUBNET:-10.213.90.0/28}

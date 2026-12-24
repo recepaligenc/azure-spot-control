@@ -1,0 +1,138 @@
+#cloud-config
+# VM self-configuration for project: ${PROJECT}
+# Brought up on first boot AND re-applied state on every start (systemd units +
+# fstab persist). Everything important lives on the managed data disk at /data,
+# which survives spot eviction (Deallocate policy). The local temp disk does NOT.
+
+package_update: true
+package_upgrade: false
+
+# The managed data disk (LUN0) is mounted at /data by devbox-data-disk.service below, NOT by cloud-init's
+# fs_setup/mounts: those run once, early in first boot, and the SaaS create attaches the data disk AFTER the VM
+# exists (mt-vm-provisioner.ts), so a disk that arrives later would never be formatted or mounted (review P-8,
+# 2026-10-27). The unit waits for the device, formats it only when it carries no filesystem, and mounts it with
+# nofail — so the data survives reboots, evictions and even a VM recreate (never an on-demand fallback), and a box
+# with no data disk at all still boots. create-vm.sh (disk created with the VM) takes the same path.
+
+write_files:
+  - path: /opt/devbox/data-disk.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -uo pipefail
+      DEV=/dev/disk/azure/scsi1/lun0
+      # wait up to 15 minutes for the data disk to be attached (the app attaches it after the VM is created)
+      for _ in $(seq 1 180); do [ -e "$DEV" ] && break; sleep 5; done
+      if [ ! -e "$DEV" ]; then logger -t devbox-data-disk "no data disk at $DEV after 15 min — /data not mounted"; exit 0; fi
+      # Format ONLY a disk that provably carries nothing: blkid must exist, must exit 2 ("nothing found"), and the
+      # whole device must have neither a filesystem (TYPE) nor a partition table (PTTYPE). Any other answer — an
+      # existing filesystem, a partitioned disk, a blkid error — is never formatted (data on a kept disk is sacred).
+      if ! command -v blkid >/dev/null; then logger -t devbox-data-disk "blkid missing — refusing to touch $DEV"; exit 1; fi
+      blkid -p "$DEV" >/dev/null 2>&1; probe=$?
+      fstype="$(blkid -p -o value -s TYPE "$DEV" 2>/dev/null)"
+      pttype="$(blkid -p -o value -s PTTYPE "$DEV" 2>/dev/null)"
+      if [ "$probe" -eq 2 ] && [ -z "$fstype" ] && [ -z "$pttype" ]; then
+        logger -t devbox-data-disk "formatting $DEV (no filesystem, no partition table)"
+        mkfs.ext4 -q -L devbox-data "$DEV" || { logger -t devbox-data-disk "mkfs failed"; exit 1; }
+        udevadm settle 2>/dev/null || true
+      elif [ "$fstype" != "ext4" ]; then
+        logger -t devbox-data-disk "$DEV carries '${fstype:-?}'/pt '${pttype:-?}' — not ext4, refusing to format or mount"; exit 1
+      fi
+      # Mount by the stable Azure LUN path (a disk formatted by create-vm.sh or by hand carries no label, so a
+      # LABEL= entry would never match it — review P-11); nofail + a short device timeout keep a later boot sane.
+      mkdir -p /data
+      grep -q " /data " /etc/fstab || echo "$DEV /data ext4 defaults,nofail,x-systemd.device-timeout=10 0 2" >> /etc/fstab
+      mountpoint -q /data || mount /data || { logger -t devbox-data-disk "mount /data failed"; exit 1; }
+      logger -t devbox-data-disk "/data mounted from $DEV"
+
+  - path: /etc/systemd/system/devbox-data-disk.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=devbox data disk (wait, format once, mount /data)
+      After=local-fs.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/opt/devbox/data-disk.sh
+      [Install]
+      WantedBy=multi-user.target
+
+  # Bring up any docker-compose project found under /data on boot.
+  - path: /opt/devbox/startup.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      # Wait for the data disk to be mounted (devbox-data-disk.service waits up to 15 min for a late attach).
+      for _ in $(seq 1 480); do mountpoint -q /data && break; sleep 2; done
+      shopt -s nullglob
+      for dir in /data/*/; do
+        for f in "$dir"compose.yaml "$dir"compose.yml "$dir"docker-compose.yaml "$dir"docker-compose.yml; do
+          [ -f "$f" ] || continue
+          (cd "$dir" && docker compose up -d) || logger -t devbox-startup "compose up failed in $dir"
+          break
+        done
+      done
+
+  # Catch the 30s spot-eviction warning (IMDS Scheduled Events) and check work in.
+  - path: /opt/devbox/evict-watch.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -uo pipefail
+      ENDPOINT="http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01"
+      while true; do
+        events="$(curl -s -H Metadata:true "$ENDPOINT" || echo '{}')"
+        # tolerate whitespace around the colon — IMDS has no fixed JSON formatting (full-text match was brittle)
+        if echo "$events" | grep -Eq '"EventType"[[:space:]]*:[[:space:]]*"Preempt"'; then
+          logger -t devbox-evict "Preempt detected — autosaving work"
+          for git_dir in /data/*/.git; do
+            repo="$(dirname "$git_dir")"
+            git -C "$repo" add -A 2>/dev/null || true
+            git -C "$repo" commit -m "WIP: spot eviction autosave $(date -u +%FT%TZ)" 2>/dev/null || true
+          done
+          docker ps -q | xargs -r docker stop -t 20 || true
+        fi
+        sleep 5
+      done
+
+  - path: /etc/systemd/system/devbox-startup.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=devbox startup (bring up /data compose projects)
+      After=docker.service network-online.target devbox-data-disk.service
+      Wants=docker.service network-online.target devbox-data-disk.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/opt/devbox/startup.sh
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/devbox-evict-watch.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=devbox spot-eviction watcher
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      ExecStart=/opt/devbox/evict-watch.sh
+      Restart=always
+      RestartSec=5
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  # The eviction watcher and the data-disk unit first — they need no network, and a slow docker install (or a private
+  # box with no egress) must not leave a running spot box without its 30 s eviction warning (review P-8).
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, devbox-evict-watch.service]
+  - [systemctl, enable, --now, --no-block, devbox-data-disk.service]
+  # Docker (CE + compose plugin). get.docker.com is Docker's documented installer.
+  - [bash, -c, "command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh"]
+  - [systemctl, enable, --now, docker]
+  - [bash, -c, "usermod -aG docker ${ADMIN_USER} || true"]
+  - [systemctl, enable, --now, --no-block, devbox-startup.service]

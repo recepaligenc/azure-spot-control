@@ -1,0 +1,310 @@
+# Azure Spot Control
+
+Self-hosted control plane and dashboard for scheduled Azure development boxes.
+Spot is the default; on-demand requires an explicit choice and is never an automatic
+capacity fallback. Azure VM tags hold power intent and schedules; MongoDB mirrors
+state for the UI. Running the control plane does not make disk, network or IP
+charges disappear when a VM is deallocated.
+
+> **Status: early, under active development.** Unit, mock and local integration tests
+> pass; that does not establish that every provider, delivery or real-VM path works in
+> your cloud account. This software can start, stop and create billable machines. It is
+> provided without warranty (see [LICENSE](LICENSE)); you are responsible for the cost
+> it causes in your account.
+
+Host names such as `dev-local.spotcontrol.example` in the configuration files are
+placeholders. Replace them with host names you control.
+
+## Architecture
+
+```text
+Browser ── HTTPS edge ── web (React/Mantine static assets)
+                 └──── gateway (session, OIDC, CSRF, org context)
+                          ├── Keycloak ── its own PostgreSQL
+                          └── API (NestJS, workers) ── Azure ARM/cost services
+                               ├── MongoDB (platform/tenant data)
+                               └── Vault (scoped credentials and keys)
+```
+
+The gateway owns the browser session and signs the internal organization context
+verified by the API. Keycloak owns application identity; connecting a Microsoft
+cloud account after login is a separate operation. Azure credentials are scoped to
+connected accounts and organizations, with secret material in Vault. The API does
+not inherit the operator's Azure CLI login or mount the host Azure credential cache.
+PostgreSQL belongs only to Keycloak; platform data uses MongoDB with replica-set
+transactions. There is no Prisma/PostgreSQL platform migration step.
+
+Workers reconcile tag intent while the API is running. Effective intent considers
+active manual overrides, schedule windows and the stopped default. Start/stop and
+recovery can mutate Azure; a newly managed VM without a schedule or run override
+can be deallocated. The cloud-init payload contains guest setup and eviction watcher
+wiring; guest-boot behavior on a real VM is not covered by the automated tests.
+
+More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and the [docs](docs) folder.
+
+## Prerequisites
+
+- Node.js 20 or newer, as declared in [package.json](package.json), and Corepack
+  providing the pinned Yarn 4.5.0. Check `corepack yarn --version`; a system Yarn 1
+  installation does not satisfy this repository's package manager.
+- For the preview below: a browser and access to download dependencies. Docker,
+  Azure credentials, TLS certificates and application secrets are unnecessary.
+- For the real stack: Docker Engine with Compose v2, trusted HTTPS hostnames and
+  a configured reverse proxy. Read the deployment section before starting it.
+
+## Quick start: local UI preview, no cloud resources
+
+From the repository root:
+
+```bash
+corepack yarn install --immutable
+VITE_MOCK=1 VITE_GATEWAY_ORIGIN= corepack yarn workspace @spot/web dev --host 127.0.0.1 --port 6510 --strictPort
+```
+
+Open **http://127.0.0.1:6510/**. The same application components use the development
+`@spot/web-mock` data layer; the visible mock toolbar lets you change the persona
+and scenario. This preview does not start the API, authenticate against Keycloak,
+connect an Azure account or validate real provider behavior. Stop it with Ctrl+C.
+If port 6510 is already used, stop that preview or choose another free local port
+and use that URL. An occupied port fails rather than silently choosing another.
+
+The mock flag is a build-time choice. Keep it unset for real builds; do not deploy
+preview artifacts as a real backend-connected application.
+
+## Real stack: configure the deployment first
+
+The checked-in local override targets an **existing operator workstation**. It
+uses the external `npm_default` network, fixed upstream addresses and trusted local
+HTTPS domains. Copying the environment example and running Compose on a clean
+machine is not a complete deployment procedure. The optional legacy Caddy profile
+routes directly to the API and does not supply the current gateway login routing.
+
+Before first startup, configure these together:
+
+1. Copy `.env.example` to a private `.env` without overwriting an existing one.
+   Set `NODE_ENV=production`, `API_PORT=6501` (the gateway targets `api:6501`;
+   `.env.example` already has it),
+   `MONGO_DB=spotctl`, and the actual `APP_DOMAIN` / `API_DOMAIN` hostnames.
+   `APP_BASE_URL` must match the app's HTTPS origin. For split domains,
+   `VITE_GATEWAY_ORIGIN` must be the HTTPS gateway origin at web image build time.
+2. Provide DNS/hosts entries and a trusted TLS edge. Route `/` and static assets
+   to web port 6200; route browser `/api`, `/session` and `/auth` through the
+   gateway's host port, which is `GATEWAY_HOST_PORT` (`.env.example` sets 6504; it is
+   6210 when the variable is unset). The table under "Ports" below is the one place
+   these numbers are stated. Do not expose the API or Keycloak admin paths as
+   public shortcuts.
+   Both browser trust and gateway OIDC discovery must trust the issuer's TLS chain.
+   The workstation override mounts the local mkcert CA; the gateway's issuer origin
+   must resolve to the edge from inside its container.
+3. Review [docker-compose.override.yml](docker-compose.override.yml) and
+   [infra/nginx/dev-local.spotcontrol.example.gateway.conf](infra/nginx/dev-local.spotcontrol.example.gateway.conf)
+   against the actual proxy/network allocation. A new host needs its own matching
+   network and edge setup; do not assume the workstation's static IPs are available.
+   The nginx example is one workstation's layout: it sends `/` to port 6500, a
+   development server run on the host, not to the Compose web port 6200.
+4. Use Vault initialization and scoped consumer credentials. The init jobs generate
+   absent API/session/CSRF/encryption, OIDC and Keycloak secret fields in Vault;
+   consumers get separate credential volumes. Existing values are preserved, so an
+   environment edit is not a secret-rotation procedure. Historical secret placeholders
+   in `.env.example` are not a reason to copy secret values into Compose or source.
+   Before the first Vault initialization, either set `ADMIN_PASSWORD` to a unique
+   private bootstrap password through the private environment configuration, or
+   leave it empty: the initializer then generates a random one and stores it only
+   in Vault (`secret/spot-api`, field `ADMIN_PASSWORD`), where an operator with
+   Vault access can read it. There is no built-in default password.
+   Changing `.env` after initialization does not rotate that stored password. Follow
+   [the authentication design](docs/AUTH-ARCHITECTURE.md) for user provisioning.
+   The platform bootstrap admin is not a Keycloak browser login.
+5. Only if you use the Microsoft connection ("Connect Microsoft"): give the API its
+   Microsoft application secret **before the first full start**. Skip this step
+   otherwise: with no client id in `.env` the API starts without the secret, and
+   "Connect Microsoft" answers that it is not configured until you come back to it.
+   Once a client id is set (`AUTH_SSO_CLIENT_ID`, or `EXPRESS_CLIENT_ID`), the API
+   refuses to start until the field `AUTH_SSO_CLIENT_SECRET` exists in Vault
+   (`secret/spot-api`). No job generates it: it is the client secret of an
+   application you register in your own Microsoft Entra tenant. Set that
+   application's client id in `.env` and register its redirect address as described in
+   [the Microsoft connection runbook](docs/AZURE-OAUTH-LIVE-RUNBOOK.md). Then start
+   Vault alone, wait until `docker compose logs vault-init` ends with `=== done ===`,
+   and add the secret. The commands below read it without showing it and pass it
+   through standard input, so it is neither on a command line nor in the shell history:
+
+   ```bash
+   docker compose up -d vault vault-permission-fix vault-unsealer vault-init
+   read -rsp 'Microsoft client secret: ' K; echo
+   printf %s "$K" | docker compose exec -T vault-unsealer sh -c '. /vault-credentials/spot-vault-keys.txt; VAULT_TOKEN=$ROOT_TOKEN vault kv patch secret/spot-api AUTH_SSO_CLIENT_SECRET=-'; unset K
+   ```
+
+   With a client id set and this step skipped, the API container restarts in a loop
+   and its log says `required secret field AUTH_SSO_CLIENT_SECRET … refusing to boot`.
+6. Keep `ALLOW_LIVE_VM_CREATE`, `ALLOW_LIVE_TAG_WRITES` and
+   `ALLOW_LIVE_ROLE_GRANT` false. Leave `SPOT_ALLOW_LIVE_CREATE` unset. Start with
+   no cloud connections: startup does not need a connected cloud account or any
+   cloud resource. The one Microsoft prerequisite is the application secret of
+   step 5.
+
+On a host whose configuration above is already prepared:
+
+```bash
+docker compose --profile gateway config --quiet
+docker compose --profile gateway up -d --build
+docker compose --profile gateway ps
+```
+
+Vault initialization/key convergence and Keycloak configuration jobs are expected
+to finish successfully; the long-running API, gateway and web must become healthy.
+Open the configured app HTTPS URL and verify a real Keycloak login through the
+edge. A healthy web container alone does not prove login or cloud access. Keep
+`REQUIRE_2FA=true` for the real authentication policy; a password-only development
+session is not evidence that OTP delivery or enforcement works. Production email
+OTP delivery has not been verified yet.
+
+### Ports
+
+This table is the single statement of the port scheme; `.env.example`,
+[docker-compose.override.yml](docker-compose.override.yml) and the nginx examples
+under [infra/nginx/](infra/nginx/) refer to it.
+
+| Service | Listens inside Compose | Host port in the local override | Note |
+|---|---|---|---|
+| web (built SPA) | `web:6200` | `127.0.0.1:6200` | the edge sends `/` here |
+| gateway | `gateway:6210` | `127.0.0.1:${GATEWAY_HOST_PORT}` — 6504 in `.env.example`, 6210 when unset | the edge sends `/api`, `/session`, `/auth` here; 6210 on the host is left free for a host-run gateway |
+| API | `api:6501` (`API_PORT`) | not published | reachable only through the gateway |
+| MongoDB | `db:27017` | `127.0.0.1:6502` | development only, needs a login |
+| Vault | `vault:8200` | `127.0.0.1:6503` (`VAULT_HOST_PORT`) | development only |
+| Keycloak | `keycloak:8080` | `127.0.0.1:6505` (`KEYCLOAK_HOST_PORT`) | admin console, development only |
+| development web server (Vite) | — | `127.0.0.1:6500` | host-run, or the `web-dev` container of `docker-compose.dev.yml`; NOT the built `web` container |
+| development API | — | `127.0.0.1:6501` | host-run, or the `api-dev` container |
+
+`docker-compose.yml` on its own publishes only the optional Caddy edge on 443.
+
+### Database access
+
+MongoDB requires a login. It starts with a keyfile, and the `db-init` job creates
+three users on every start: an administrator (`spot_root`), `spot_api` (read-write
+on the platform database only) and `spot_gateway` (the organization directory and
+its own session collections only). The job also checks that a connection without a
+login is refused and prints the result (`docker compose logs db-init`). API and
+gateway take the user name from Compose (`MONGO_USER`) and their own password from
+Vault at boot.
+
+- **Upgrading an installation that ran without a database login:** back up first,
+  then start with the command above, including `--build`. The stored documents are
+  not changed; the users are added beside them. Images built before this change
+  cannot log in: without `--build` the database is protected, and the API and the
+  gateway stop at boot with MongoDB's "requires authentication" error until they
+  are rebuilt.
+- **Going back** means reverting this change as a whole (Compose files and service
+  code together) and starting again with `--build`, keeping the data and Vault
+  volumes. The database then accepts connections without a login again. Removing
+  only `--keyFile` is not a way back: `db-init` fails its own check and the
+  services that wait for it do not start.
+- **Administrator shell** (the password is read from a mounted file, never typed):
+  `docker compose run --rm --entrypoint mongosh db-init "mongodb://127.0.0.1:27017/admin?directConnection=true" --shell --eval 'load("/init/as-root.js")'`
+- **Operator scripts** that take `MONGO_URI` (`scripts/migrate-*.mjs`,
+  `backfill-managed-usage.mjs`, `ownership-rollback.mjs` and similar) need an
+  address that carries a login. Keep that address in a file only you can read and
+  pass it as `MONGO_URI="$(cat <file>)"`, so the password is neither on a command
+  line nor in the shell history.
+- **Host ports.** `docker-compose.yml` publishes no database, Vault or Keycloak
+  port. The ports `6502` (MongoDB), `6503` (Vault) and `6505` (Keycloak admin
+  console) exist only in the local development override
+  ([docker-compose.override.yml](docker-compose.override.yml)) and are bound to
+  `127.0.0.1`. A server deployment does not load that file.
+- **Limits.** Traffic between the services and MongoDB is not encrypted (private
+  Compose network). The API's database right covers the whole platform database.
+  Tests and CI use their own throwaway MongoDB without a login.
+
+Do not publish resolved Compose configuration, environment files, Vault responses
+or credential volumes in logs or tickets. Protect and back up MongoDB, Keycloak
+state and Vault data/seal material before modifying an existing deployment. Do not
+use `down -v` on an installation whose data you want to keep.
+
+## Development and checks
+
+Use the preview for isolated frontend work. For backend-connected host development,
+[.vscode/launch.json](.vscode/launch.json) describes the current three processes
+(API, gateway, Vite), and [scripts/dev-prepare.sh](scripts/dev-prepare.sh) prepares
+Mongo/Vault and exports the scoped API token into gitignored `.vault/`.
+The three host-run processes start through
+[scripts/dev-host-run.sh](scripts/dev-host-run.sh) and listen on `127.0.0.1` only.
+Set `DEV_BIND_HOST=0.0.0.0` in the private `.env` when something outside this
+machine's loopback must reach them, for example an edge proxy that runs in a
+container. The host-run API and gateway keep the second sign-in step on unless that
+file sets `DEV_REQUIRE_2FA=false`. Containers are not affected by either variable.
+That preparation stops existing API/web containers. The launcher also expects
+operator-provisioned domain, gateway and context-key configuration; it is not a
+fresh-machine secret/bootstrap wizard. `yarn infras:up` likewise stops the running
+application services, so do not run it merely to inspect a deployed instance.
+
+```bash
+./scripts/verify.sh
+```
+
+This runs the repository lint, build and unit checks. For real-Mongo API
+integration checks use `./scripts/e2e.sh`; it allocates an isolated database per
+run and cleans it afterwards. Unit, mock and local integration results do not
+establish real Azure VM acceptance. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Repository layout
+
+| Path | Responsibility |
+|---|---|
+| `packages/api` | NestJS API, tenant services and reconcile workers |
+| `packages/gateway` | Browser session/OIDC BFF, organization context and proxy |
+| `packages/web` | React, Vite and Mantine application |
+| `packages/contracts` | Shared API data contracts |
+| `packages/web-mock` | Development-only fake data, personas and scenarios |
+| `packages/vault-boot` | Scoped runtime secret loading |
+| `services` | Separate helper services (AWS adapter, assistant bridge) |
+| `infra` | Vault, Keycloak, reverse proxy and container configuration |
+| `provision` | Guest bootstrap, watcher and operator provisioning scripts |
+
+## Security limits of the default setup
+
+Read these before running the stack anywhere other than a workstation you trust:
+
+- **MongoDB requires a login, but its traffic is not encrypted.** The database starts
+  with a keyfile and the `db-init` job creates least-privilege users from passwords
+  generated in Vault (see "Database access" above). Connections between the services
+  and MongoDB are not encrypted; they stay on the private Compose network. The local
+  override publishes the database on the host's loopback address: do not publish that
+  port more widely and do not share that network.
+- **Vault and the Keycloak admin port** are also published on loopback by the local
+  override. Keep them there.
+- **Host-run development servers listen on this machine only.** The Vite development
+  server ([packages/web/vite.config.ts](packages/web/vite.config.ts)) and the launch
+  configurations in [.vscode/launch.json](.vscode/launch.json) use `127.0.0.1` and keep
+  the second sign-in factor on. `DEV_BIND_HOST=0.0.0.0` and `DEV_REQUIRE_2FA=false` in
+  the private `.env` open them again (see "Development and checks"); set them only on
+  a network you trust.
+- The files under [infra/nginx/](infra/nginx/) are examples from one workstation, not
+  a hardened edge.
+
+Report a security problem as [SECURITY.md](SECURITY.md) describes.
+
+## Cloud access, cost and operating limits
+
+Connect Azure from the signed-in application's account flow. Supported credential
+paths and permissions are documented in [AUTH-ARCHITECTURE.md](docs/AUTH-ARCHITECTURE.md)
+and [AZURE-RBAC-CREATE.md](docs/AZURE-RBAC-CREATE.md). Connecting and discovering
+resources does not imply consent to create VMs, grant roles or change tags.
+Tests against a real cloud account create cost; they are switched off by default and
+should run only against resources you scoped for that purpose.
+
+The API/worker must remain running for control-plane reconciliation; a laptop that
+is asleep is not an always-on controller. Guest behavior and recovery have their
+own acceptance limits. Billed Cost Management data is delayed; retail/running-time
+estimates are estimates. Use the UI's freshness and coverage indicators rather
+than treating either as a real-time bill.
+
+## Licence
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party software
+is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); note that the Compose
+files start HashiCorp Vault and MongoDB, which are not under open-source licences.
+
+Security reports: see [SECURITY.md](SECURITY.md).
+
+This project is independent and is not affiliated with or endorsed by Microsoft,
+Amazon Web Services or Google.

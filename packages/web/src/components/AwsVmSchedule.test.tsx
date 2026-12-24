@@ -1,0 +1,14 @@
+import { render, screen } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { CloudConnectionV1, CloudVmDetailsV1 } from '@spot/contracts';
+import { AwsVmSchedule } from './AwsVmSchedule';
+const panel = vi.hoisted(() => vi.fn((props: unknown) => { void props; return <div>Schedule form</div>; }));
+vi.mock('./CloudSchedulePanel', () => ({ CloudSchedulePanel: panel }));
+const c = { id: 'cc', provider: 'aws', status: 'connected', generation: 1, awsControl: { status: 'verified' }, awsSchedule: { status: 'verified' } } as CloudConnectionV1;
+const v = { id: 'vm', connectionId: 'cc', provider: 'aws', generation: 1, provisioning: 'spot', rootStorage: 'persistent', localStorage: 'absent', awsPowerFacts: { spotRequestType: 'persistent' } } as CloudVmDetailsV1;
+const mount = (vm = v, connection = c, powerBusy = false) => render(<MantineProvider><AwsVmSchedule connection={connection} vm={vm} canOperate canResolve powerBusy={powerBusy} onBusyChange={vi.fn()} onSettled={vi.fn()} /></MantineProvider>);
+beforeEach(() => panel.mockClear());
+it('does not mount tag APIs for an OnDemand VM', () => { mount({ ...v, provisioning: 'regular' }); expect(screen.getByText(/Scheduling is unavailable/)).toBeVisible(); expect(panel).not.toHaveBeenCalled(); });
+it('requires separate verified roles before loading tags', () => { mount(v, { ...c, awsSchedule: undefined }); expect(screen.getByText(/separately verified power and schedule/)).toBeVisible(); expect(panel).not.toHaveBeenCalled(); });
+it('passes the exact scoped VM and blocks editing while power is pending', () => { mount(v, c, true); expect(screen.getByText('Schedule form')).toBeVisible(); expect(panel.mock.calls[0][0]).toMatchObject({ resourceId: 'vm', connection: c, canOperate: false }); });

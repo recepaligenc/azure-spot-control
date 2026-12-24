@@ -1,0 +1,84 @@
+# LOCAL DEV override: the GLOBAL edge is Nginx Proxy Manager (the `global-nginx` container, admin on :81). This
+# override (1) publishes web+api to localhost host ports (this project's reserved range 6500-6599) for direct
+# access, and (2) joins web+api to NPM's own network (npm_default) with STABLE aliases so NPM can reverse-proxy to
+# them by name — persistently, surviving restarts (a runtime `docker network connect` would not). The compose
+# `caddy` profile stays off (NPM is the edge). `docker compose up -d` brings up db+api+web.
+#
+# THE NPM PROXY HOSTS (verified against live NPM + a real external request, 2026-08-08):
+#   dev-local.spotcontrol.example  →  spot-web:6200   · custom location /api → spot-api:6210   (the UI)
+#   api-local.spotcontrol.example  →  spot-api:6210   · Let's Encrypt certificate              (Azure webhooks)
+#
+# THE PORTS ARE NOT NEGOTIABLE, and an earlier version of this comment got both of them wrong in the same way.
+# It said `spot-web:6500` and `/api → spot-api:6501` with the claim that the gateway takeover needed "ZERO NPM
+# changes" — while the very same file drops web's 6500 publish (web listens on 6200 ONLY) and gives the gateway a
+# single listener on 6210 (no legacy 6501). Both NPM rules therefore pointed at ports nothing was listening on, and
+# both hosts 502'd. A comment that contradicts the file it lives in is worse than no comment: it was believed.
+#
+# AND THE FIX BELONGS IN NPM'S DATABASE, NEVER IN ITS GENERATED CONF. Someone had hand-edited
+# `/data/nginx/proxy_host/25.conf` to 6210 to work around this. NPM regenerates that file from its DB on the next
+# save, which silently discarded the edit — so the correct port must be set through the NPM API/UI (§1.1: fix the
+# source, not the output).
+services:
+  # DEV-ONLY HOST PORTS (SEC-P1-006). This override file is the LOCAL DEVELOPMENT setup; docker-compose.yml itself
+  # publishes no database, Vault or Keycloak port. Every port below is bound to 127.0.0.1 (this machine only) and a
+  # kept test pins that. A server deployment does not use this file (run compose with an explicit `-f docker-compose.yml`).
+  #
+  # LOCAL-DEV: publish Mongo to a host port so the VS Code "Run All" (api on the HOST, not in a container) can reach
+  # it. Harmless for the full dockerized stack (the in-container api still talks to `db` over the compose network).
+  # directConnection=true is required from the host — the single-node rs advertises its container hostname `db`.
+  # The port needs a LOGIN like every other connection: the host-run api uses MONGO_USER + Vault (see .vscode/launch.json).
+  db:
+    ports:
+      - "127.0.0.1:6502:27017"
+  # LOCAL-DEV: publish Vault so the VS Code host-run API can read platform secrets from it (option B — prod-faithful).
+  # In-range host port (6500-6599). Harmless for the container stack (in-container api uses http://vault:8200).
+  vault:
+    ports:
+      - "127.0.0.1:${VAULT_HOST_PORT:-6503}:8200"
+  web:
+    ports:
+      # 6500 host publish DROPPED (2026-07-07): another host process holds 6500 and the edge reaches web via the
+      # npm-network alias anyway — the only host port is the owner's scheme, 6200.
+      - "127.0.0.1:6200:6200"
+    networks:
+      default: {}
+      npm:
+        aliases: ["spot-web"]
+        # STATIC IP (deploy-robustness): NPM (nginx) resolves the upstream at config-load + caches the IP, so a
+        # container recreate that changes the IP makes NPM 502 until a reload. A pinned IP survives recreates → NPM's
+        # cache stays valid, no manual `nginx -s reload` needed. Chosen high in the /16 (DHCP fills from .0.2 upward).
+        ipv4_address: 172.23.255.20
+  # GATEWAY CUT-OVER (2026-07-07, design/ARCH-GATEWAY-KEYCLOAK.md): the api is COMPOSE-INTERNAL only — the
+  # npm alias `spot-api` (and the 127.0.0.1:6501 host port) moved to the GATEWAY below, so NPM's existing
+  # `/api → spot-api:6501` rule now lands on the gateway with ZERO NPM changes. Host-run dev (VS Code api on
+  # the host) reaches Mongo/Vault as before; direct api HTTP from the host goes through the gateway now.
+
+  # LOCAL-DEV: Keycloak admin console/API on localhost ONLY (the public edge + gateway both BLOCK /auth/admin —
+  # this 127.0.0.1 publish is the owner's admin access + the migration tool's Admin-REST path; in-range port).
+  keycloak:
+    ports:
+      - "127.0.0.1:${KEYCLOAK_HOST_PORT:-6505}:8080"
+
+  # GATEWAY MODEL (design/ARCH-GATEWAY-KEYCLOAK.md): published for the host edge; at cut-over the edge routes
+  # /api,/session,/auth here (see infra/nginx/dev-local.spotcontrol.example.gateway.conf) and the api's host port/NPM
+  # alias can be dropped (api then reachable ONLY through the gateway).
+  gateway:
+    environment:
+      NODE_EXTRA_CA_CERTS: /mkcert-root-ca.pem # trust the local mkcert edge cert for OIDC discovery via https
+    volumes:
+      - ${HOME}/.local/share/mkcert/rootCA.pem:/mkcert-root-ca.pem:ro
+    ports:
+      # The gateway listens on 6210 INSIDE the container (single port — no legacy listener). Its HOST port is
+      # GATEWAY_HOST_PORT: 6504 in .env.example (keeps host 6210 free for a host-run gateway), 6210 when unset.
+      # The port scheme is stated once, in README "Ports".
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-6210}:6210"
+    networks:
+      default: {}
+      npm:
+        aliases: ["spot-api", "spot-gateway"]
+        ipv4_address: 172.23.255.21 # pinned — the ip NPM already targets for /api (survives recreates)
+
+networks:
+  npm:
+    external: true
+    name: npm_default

@@ -1,0 +1,37 @@
+{
+  "name": "@spot/vault-boot",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Boot-time HashiCorp Vault secret loader shared by @spot/api and @spot/gateway — per-consumer read specs (path + required/optional/map), fail-closed when VAULT_ADDR is set, AppRole self-heal, env-override precedence. Dependency-light: node-stdlib fetch/fs only (§1.4 one engine; design/VAULT-SENSITIVE-KEYS-PLAN.md §4).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint \"src/**/*.ts\" --max-warnings 0",
+    "test": "jest"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "testEnvironment": "node"
+  },
+  "devDependencies": {
+    "@types/jest": "29.5.13",
+    "@types/node": "22.7.4",
+    "jest": "29.7.0",
+    "ts-jest": "29.2.5",
+    "typescript": "5.6.2"
+  }
+}

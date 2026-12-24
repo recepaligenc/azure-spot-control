@@ -1,0 +1,45 @@
+/* Azure Spot Control brand skin (source of truth: packages/web/src/theme.ts + theme.contrast.ts — the `brand` blue
+ * ramp of the 2026-12 redesign: filled/buttons #3d5bd6 (white 5.73:1), hover #3049b8, link text #3049b8 (7.58:1 on
+ * white), radius md/lg, Nunito). Any change to the app's brand changes this file in the same wave (it is a consumer). Overrides PatternFly-v5 tokens + login chrome
+ * so every Keycloak-rendered screen (login · register · TOTP setup · update-password · errors) reads as the app. */
+:root {
+  --pf-v5-global--primary-color--100: #3d5bd6;
+  --pf-v5-global--primary-color--200: #3049b8;
+  --pf-v5-global--primary-color--dark-100: #3d5bd6;
+  --pf-v5-global--link--Color: #3049b8;
+  --pf-v5-global--link--Color--hover: #263b96;
+  --pf-v5-global--FontFamily--sans-serif: 'Nunito', -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pf-v5-global--BorderRadius--sm: 8px;
+}
+body, .pf-v5-c-login { background: #f6f7fb !important; font-family: var(--pf-v5-global--FontFamily--sans-serif); }
+.pf-v5-c-login__container { justify-items: center; }
+/* the card — mirror of the app's login Card (white, radius lg, subtle border+shadow, 380px) */
+.pf-v5-c-login__main {
+  background: #fff; border: 1px solid #e3e7ec; border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .08); width: 100%; max-width: 420px;
+}
+/* brand header: blue rounded tile + product title (the app's ThemeIcon + Title) */
+/* header: column layout — icon tile on top, centered title under it (mirror of the app's login card) */
+.pf-v5-c-login__main-header { display: block; }
+#kc-page-title, .pf-v5-c-login__main-header h1 { text-align: center; font-weight: 700; color: #1c2530; font-size: 1.25rem; margin-top: 2px; }
+.pf-v5-c-login__main-header::before {
+  content: ''; display: block; width: 46px; height: 46px; margin: 4px auto 10px;
+  border-radius: 10px;
+  /* LAYER ORDER: the FIRST background-image layer paints ON TOP — the icon must precede the (opaque) gradient,
+     else the tile renders as a plain blue square (the §4.4 finding this comment answers). */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><rect x='3' y='4' width='18' height='7' rx='2'/><rect x='3' y='13' width='18' height='7' rx='2'/><path d='M7 7.5h.01M7 16.5h.01'/></svg>"), linear-gradient(135deg, #3d5bd6, #263b96);
+  background-repeat: no-repeat; background-position: center;
+}
+/* buttons */
+.pf-v5-c-button.pf-m-primary { background: #3d5bd6; border-radius: 8px; font-weight: 600; }
+.pf-v5-c-button.pf-m-primary:hover, .pf-v5-c-button.pf-m-primary:focus { background: #3049b8; }
+/* inputs — Mantine-like */
+.pf-v5-c-form-control { border-radius: 8px; }
+.pf-v5-c-form-control:focus-within { --pf-v5-c-form-control--m-focus--BorderBottomColor: #3d5bd6; }
+/* strip everything that smells of Keycloak: logo band, page footer, locale switcher, realm-name header.
+   NOTE: .pf-v5-c-login__main-footer-band is NOT hidden — the "New user? Register" link lives there (§4.4 catch). */
+#kc-header, #kc-header-wrapper, .pf-v5-c-login__header, .pf-v5-c-login__footer,
+#kc-locale, .pf-v5-c-login__main-header-utilities { display: none !important; }
+.pf-v5-c-login__main-footer-band { padding-bottom: 8px; }
+/* links (register / forgot) in brand color, centered like the app's helper row */
+.pf-v5-c-login__main-footer, #kc-registration, #kc-info { text-align: center; }

@@ -1,0 +1,1 @@
+{"resources":[{"id":"arn:aws:ec2:eu-west-1:987654321098:instance/i-123abc","name":"one","location":"eu-west-1","state":"running","spot":true}],"complete":false,"errors":[{"scope":"us-east-1","code":"permission-denied"}],"asOf":"2026-11-26T12:00:00.000Z"}

@@ -1,0 +1,19 @@
+{
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "rootDir": "..",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "setupFiles": [
+    "<rootDir>/test/jest-e2e.setup.ts"
+  ],
+  "testEnvironment": "node",
+  "maxWorkers": 1,
+  "workerIdleMemoryLimit": "2048MB",
+  "testTimeout": 120000
+}
