@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Group, List, Modal, Stack, Text, Textarea } from '@mantine/core';
-import type { CompleteLandedAttemptResultV1, CreateAttemptStatusResolvedV1 } from '@spot/contracts';
+import type { CompleteLandedAttemptResultV1, CreateAttemptStatusResolvedV1 } from '@idlezero/contracts';
 import { api } from '../../api';
 import { ALERT_A11Y } from '../alert-a11y';
 

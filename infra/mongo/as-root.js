@@ -10,7 +10,7 @@
 (function asRoot() {
   const fs = require('node:fs');
   db.getSiblingDB('admin').auth(
-    'spot_root',
+    'idlezero_admin2',
     fs.readFileSync('/mongo-init-secrets/root-password', 'utf8').replace(/\r?\n$/, ''),
   );
 })();

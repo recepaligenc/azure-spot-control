@@ -1,4 +1,4 @@
-import { START_OPERATOR_ACTIONS } from '@spot/contracts';
+import { START_OPERATOR_ACTIONS } from '@idlezero/contracts';
 import { BoxActivityRegistry } from '../mt-vms/box-activity-registry';
 import { MtReconcileService } from './mt-reconcile.service';
 import { ACTION_COOLDOWN_MS } from '../../reconcile-shared/reconcile-backoff';

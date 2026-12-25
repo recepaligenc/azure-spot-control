@@ -8,14 +8,14 @@
  *   - mt-events/provider-event-adapter.ts (ProviderEventAdapter / NormalizedProviderEvent)   → EventSource seam
  *   - cost/cost-management.service.ts (subscriptionTotal / monthToDate → BilledResult)        → CostReaderV1
  *   - azure/azure-credential.ts (AccountRef / credentialFor → TokenCredential)                → IdentityModelV1
- *   - azure/azure-error.ts (AzureErrorCode taxonomy) + @spot/contracts SpotBlockClass/LifecycleKind
+ *   - azure/azure-error.ts (AzureErrorCode taxonomy) + @idlezero/contracts SpotBlockClass/LifecycleKind
  *
  * GLOBAL RULES THIS FILE OBEYS:
  *   §3.6 — narrow named seams; the pure domain stays free of I/O and the cloud SDK sits at the EDGE inside an
  *          adapter. These are INTERFACES + TYPES ONLY (no implementation, no SDK import, no cloud assumption leak).
  *   §3.8 — versioned contracts: every shape is `V1`; an additive change stays v1, a shape change is a new version.
  *   DOMAIN §4 — the spot failure taxonomy stays DISTINCT. `SpotBlockClass`/`LifecycleKind` are RE-EXPORTED from
- *          @spot/contracts (their single source of truth) — NOT redefined here, so no class can diverge/collapse.
+ *          @idlezero/contracts (their single source of truth) — NOT redefined here, so no class can diverge/collapse.
  *
  * CLOUD-AGNOSTIC: no Azure/AWS/GCP noun appears in any interface or canonical type — each cloud's native nouns
  * live ONLY inside that cloud's adapter (the per-cloud designs' §1 ubiquitous-language tables map them IN).
@@ -24,24 +24,24 @@
 import type { DelegatedUserCredential } from '../auth/obo/delegated-credential';
 
 // ── CANONICAL ENUMS — re-exported from their single source of truth (NOT redefined) ──────────────────────────
-// SpotBlockClass: 'capacity' | 'quota' | 'spot_price_too_low' | 'sku_region_unavailable' (@spot/contracts m6,
+// SpotBlockClass: 'capacity' | 'quota' | 'spot_price_too_low' | 'sku_region_unavailable' (@idlezero/contracts m6,
 //   maps verbatim from azure-error.ts AzureErrorCode). NEVER collapsed — each needs a DISTINCT operator action.
-// LifecycleKind:  the M5 lifecycle facts (@spot/contracts m5) — `evicted` requires POSITIVE preemption evidence,
+// LifecycleKind:  the M5 lifecycle facts (@idlezero/contracts m5) — `evicted` requires POSITIVE preemption evidence,
 //   a plain stop is `deallocated`/`unknown-platform-deallocate`, never guessed as evicted.
-export type { SpotBlockClass, LifecycleKind } from '@spot/contracts';
+export type { SpotBlockClass, LifecycleKind } from '@idlezero/contracts';
 
 // EventSource seam (= the EXISTING ProviderEventAdapter already declared in mt-events/provider-event-adapter.ts).
 // Re-exported here so a consumer reaches the WHOLE seam from one module — the type is NOT re-declared (single
 // source of truth; the AWS/GCP adapters fill its mocked body, they do not fork the interface).
 export type { ProviderEventAdapter, NormalizedProviderEvent } from '../mt-events/provider-event-adapter';
 
-/** Which cloud an adapter speaks for. Aliased to the existing @spot/contracts EventProvider — one source, no drift. */
+/** Which cloud an adapter speaks for. Aliased to the existing @idlezero/contracts EventProvider — one source, no drift. */
 /**
- * RE-EXPORTED from `@spot/contracts` (2026-08-31) — it was declared here AND there, identically. Two
+ * RE-EXPORTED from `@idlezero/contracts` (2026-08-31) — it was declared here AND there, identically. Two
  * declarations of one shape drift by construction, and this codebase paid for that twice in a week. The
  * name still imports from here, so no consumer moves; there is simply one definition.
  */
-import type { CloudProvider } from '@spot/contracts';
+import type { CloudProvider } from '@idlezero/contracts';
 export type { CloudProvider }; // 'azure' | 'aws' | 'gcp'
 
 /** A provider-agnostic tag/label bag (Azure tags ≡ AWS tags ≡ GCP labels). The isolation gate is read from here. */

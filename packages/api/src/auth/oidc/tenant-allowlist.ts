@@ -1,4 +1,4 @@
-import type { SsoTenantAllowEntryV1 } from '@spot/contracts';
+import type { SsoTenantAllowEntryV1 } from '@idlezero/contracts';
 import { OidcError } from './oidc-provider.port';
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 import { canRepairMicrosoftCost, matchesMicrosoftAccount, microsoftAccessChecks, microsoftAccessReady, microsoftAccountScope } from './microsoftWizard';
 

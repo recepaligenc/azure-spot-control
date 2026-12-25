@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ComputeManagementClient } from '@azure/arm-compute';
-import type { LiveVmSizeV1 } from '@spot/contracts';
+import type { LiveVmSizeV1 } from '@idlezero/contracts';
 // VALUE imports via the relative contract files (repo convention — runtime bare-specifier value require would fail).
 import { vmSizeCategory } from '../../../contracts/src/m16-vm-sizes';
 import { SIZE_CATALOG } from '../../../contracts/src/m15-size-pricing';

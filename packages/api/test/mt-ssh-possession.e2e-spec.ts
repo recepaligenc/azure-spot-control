@@ -79,9 +79,9 @@ describe('W2 SSH possession verification (e2e)', () => {
     // issue — the copyable command embeds the ONE shell-safe token + the pinned namespace
     const ch = (await a.agent.post(`/api/mt/ssh-keys/${key.id}/verify-challenge?scope=user`)
       .set('x-csrf-token', a.csrf).expect(201)).body;
-    expect(ch.payloadToken).toMatch(/^spotctl-possession-v1\.[A-Za-z0-9_-]+$/);
+    expect(ch.payloadToken).toMatch(/^idlezero-possession-v1\.[A-Za-z0-9_-]+$/);
     expect(ch.command).toContain(ch.payloadToken);
-    expect(ch.command).toContain('azure-spot-vm/key-possession/v1');
+    expect(ch.command).toContain('idlezero/key-possession/v1');
 
     // a signature by the WRONG key → 400 signature-mismatch, and the challenge is NOT consumed
     await a.agent.post(`/api/mt/ssh-keys/${key.id}/verify?scope=user`).set('x-csrf-token', a.csrf)

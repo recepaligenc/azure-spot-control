@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, Group, Stack, Text } from '@mantine/core';
-import type { CloudConnectionV1, CloudPowerPendingV1, CloudPowerResultV1, CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudPowerPendingV1, CloudPowerResultV1, CloudVmDetailsV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { awsPowerBlockedReason, awsSpotRequestSettling } from '../lib/awsPowerEligibility';
 

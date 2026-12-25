@@ -11,7 +11,7 @@
  * cannot tell you that, because a colour has no tense. The age is the part an operator needs and the only part the
  * current surface omits.
  */
-import { CAP_EVIDENCE_MAX_AGE_MS_DEFAULT } from '@spot/contracts';
+import { CAP_EVIDENCE_MAX_AGE_MS_DEFAULT } from '@idlezero/contracts';
 
 export type FreshnessTone = 'fresh' | 'ageing' | 'stale' | 'unknown';
 

@@ -1,5 +1,5 @@
 // GW1 — the API-GATEWAY ↔ api INTERNAL CONTEXT contract (design/ARCH-GATEWAY-KEYCLOAK.md §3.3) + the gateway BFF
-// session shapes the web app reads. The ONE definition both @spot/gateway (issuer) and @spot/api (verifier) agree
+// session shapes the web app reads. The ONE definition both @idlezero/gateway (issuer) and @idlezero/api (verifier) agree
 // on — neither imports the other (global §4.0 bidirectional isolation via this shared, dependency-light module).
 // Type-only + header/claim-name constants; NO runtime code, NO secrets in any shape.
 //
@@ -8,11 +8,11 @@
 
 /** The request header the gateway forwards its signed context in. The EDGE and the GATEWAY both STRIP this header
  *  from every INBOUND external request (spoof defense, §3.3) — only the gateway itself may set it. */
-export const INTERNAL_CONTEXT_HEADER = 'x-spot-internal-context' as const;
+export const INTERNAL_CONTEXT_HEADER = 'x-idlezero-internal-context' as const;
 
 /** JWS `iss`/`aud` pins for the internal context token (exact-match verified, never a prefix). */
-export const INTERNAL_CONTEXT_ISS = 'spot-gateway' as const;
-export const INTERNAL_CONTEXT_AUD = 'spot-api' as const;
+export const INTERNAL_CONTEXT_ISS = 'idlezero-gateway' as const;
+export const INTERNAL_CONTEXT_AUD = 'idlezero-api' as const;
 
 /** Max lifetime of one internal context token — it is PER-REQUEST (method+path bound), never a reusable bearer. */
 export const INTERNAL_CONTEXT_TTL_S = 60 as const;

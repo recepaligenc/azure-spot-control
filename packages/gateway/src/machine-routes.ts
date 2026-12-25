@@ -13,13 +13,13 @@ import { EXPRESS_GUEST_ROUTES, MACHINE_ROUTE_PREFIXES as MACHINE_ROUTE_PREFIXES_
 //   @Controller('v1/wake') → /api/v1/wake/*  (M6 wake activator — activator_keys token)
 //   @Controller('agent')   → /api/agent/*    (M9.1 devbox agent — agent_keys ≤15min token)
 // (The M7 Azure consent CALLBACK route does not exist yet — added here when it lands.)
-// GW-2 (2026-07-26): the list itself now lives in @spot/contracts so the api's CSRF exemption derives from the SAME
+// GW-2 (2026-07-26): the list itself now lives in @idlezero/contracts so the api's CSRF exemption derives from the SAME
 // source. Keeping a second copy here is what let the two diverge — see the module header there.
 const MACHINE_PREFIXES = MACHINE_ROUTE_PREFIXES_SHARED;
 
 /** Api-SELF-AUTHENTICATED surfaces: the gateway forwards them WITHOUT a BFF session because the API
  *  authenticates each one itself — either @Public() (login/register/csrf/OIDC/liveness) or by its OWN legacy
- *  spot.sid cookie + CSRF (me · logout — the legacy, non-Keycloak session flow the SPA still restores/ends
+ *  idlezero.sid cookie + CSRF (me · logout — the legacy, non-Keycloak session flow the SPA still restores/ends
  *  through the single edge; coexistence). The gateway adds nothing here and, as everywhere, STRIPS any inbound
  *  internal-context header.
  *  ENUMERATED EXACT PATHS, not the old blanket '/api/auth' prefix (2026-07-19 root-cause fix): the prefix

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { CloudConnectionV1, CloudCostCacheV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudCostCacheV1 } from '@idlezero/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import { CloudCostPanel } from './CloudCostPanel';

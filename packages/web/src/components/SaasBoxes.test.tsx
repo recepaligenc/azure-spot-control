@@ -1,4 +1,4 @@
-import { START_OPERATOR_ACTIONS } from '@spot/contracts';
+import { START_OPERATOR_ACTIONS } from '@idlezero/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

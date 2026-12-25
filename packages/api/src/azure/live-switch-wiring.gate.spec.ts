@@ -68,6 +68,6 @@ describe('live switches are wired to the api and default OFF', () => {
   });
 
   it('the deployment gate stays empty by default, so a fresh checkout never creates real boxes', () => {
-    expect(api).toMatch(/^\s+SPOT_ALLOW_LIVE_CREATE: \$\{SPOT_ALLOW_LIVE_CREATE:-\}$/m);
+    expect(api).toMatch(/^\s+IDLEZERO_ALLOW_LIVE_CREATE: \$\{IDLEZERO_ALLOW_LIVE_CREATE:-\}$/m);
   });
 });

@@ -20,7 +20,7 @@ import { MANAGED_BY_VALUE, TAG, type ManagedVm } from '../src/azure/vm-tags';
 // Live Mongo REPLICA SET — proves the MT reconcile WORKER physically isolates per org end-to-end (real per-org
 // o_<orgId>_vms collections + the spotOrg-nonce gate), not just with unit mocks. Azure + the credential factory are
 // mocked (no live Azure / no real cred decryption); Mongo is REAL. Skips cleanly if the replica set isn't reachable.
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_mt_test?replicaSet=rs0&directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_mt_test?replicaSet=rs0&directConnection=true';
 
 const managed = (nonce: string, extra: Record<string, string> = {}) => ({ [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: nonce, ...extra });
 // SEAM REWIRE (Step 5): the worker's fresh per-box read now routes through the Azure provider-seam adapter, which
@@ -49,7 +49,7 @@ describe('MtReconcileService — per-org PHYSICAL isolation (live replica set, A
     /**
      * A SEPARATE NAMESPACE, but not a SHARED one (2026-09-08).
      *
-     * This line used to read `= 'spotctl_mt_test'`, a fixed name — and that made this suite escape BOTH layers of
+     * This line used to read `= 'idlezero_mt_test'`, a fixed name — and that made this suite escape BOTH layers of
      * database isolation: `scripts/e2e.sh` gives each RUN its own database, and `jest-e2e.setup.ts` gives each
      * WORKER its own, and a hard-coded name ignores both. Since this suite calls `dropDatabase()` to prove
      * isolation from a clean slate, every other worker and every concurrent run sharing that fixed name could
@@ -59,7 +59,7 @@ describe('MtReconcileService — per-org PHYSICAL isolation (live replica set, A
      * Deriving from `MONGO_DB` keeps the intent (a namespace of this suite's own, separate from the main one)
      * without keeping the collision.
      */
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_mt`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_mt`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();
@@ -90,10 +90,10 @@ describe('MtReconcileService — per-org PHYSICAL isolation (live replica set, A
     const sharedSub = SHARED_SUB; // the ARM-id subscription (mkVm) MUST equal the account scope — else the seam's cross-account IDOR gate refuses the read
     const acctA = await accountsRepo.create({ userId: 'userA', orgId: orgA._id, role: 'org-admin', subtreeIds: [orgA._id] }, {
       name: 'a', subscriptionId: sharedSub, azureTenantId: 't', source: 'sp-secret', spClientId: 'c', spSecretEnc: 'enc', isDefault: true,
-    });
+    }, 1);
     const acctB = await accountsRepo.create({ userId: 'userB', orgId: orgB._id, role: 'org-admin', subtreeIds: [orgB._id] }, {
       name: 'b', subscriptionId: sharedSub, azureTenantId: 't', source: 'sp-secret', spClientId: 'c', spSecretEnc: 'enc', isDefault: true,
-    });
+    }, 1);
 
     // the SHARED subscription lists BOTH orgs' VMs (a-vm tagged with A's nonce, b-vm with B's) + a foreign one
     world = [

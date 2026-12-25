@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsISO8601, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
-import type { CapabilityStatusV1 } from '@spot/contracts';
+import type { CapabilityStatusV1 } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

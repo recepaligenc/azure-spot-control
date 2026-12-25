@@ -28,5 +28,5 @@ export function mongoAuthOptions(env: NodeJS.ProcessEnv = process.env): MongoAut
     );
   }
   // The service users are created in the platform database (infra/mongo/db-init.js), so that is where they log in.
-  return { auth: { username, password }, authSource: env.MONGO_AUTH_DB || env.MONGO_DB || 'spotctl' };
+  return { auth: { username, password }, authSource: env.MONGO_AUTH_DB || env.MONGO_DB || 'idlezero' };
 }

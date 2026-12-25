@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CreateBoxRequestV1 } from '@spot/contracts';
+import type { CreateBoxRequestV1 } from '@idlezero/contracts';
 import { ApiError } from '../api';
 import { clearJournal, journalStorageAvailable, journalVerdict, loadJournal, newRequestId, saveJournal, type CreateJournalV1 } from './createJournal';
 
@@ -22,10 +22,10 @@ describe('the create journal — written BEFORE the request, kept until a no-att
     expect(loadJournal({ orgId: 'o1', userId: 'bob' })).toBeNull();
   });
   it('corrupt, partial and wrong-version records are dropped, never thrown', () => {
-    localStorage.setItem('spotctl.create.journal.v1', '{not json');
+    localStorage.setItem('idlezero.create.journal.v1', '{not json');
     expect(loadJournal(scope)).toBeNull();
     for (const bad of [{ v: 2 }, { ...entry(), requestId: '' }, { ...entry(), payload: null }, { ...entry(), scope: undefined }, { ...entry(), templateId: 7 }]) {
-      localStorage.setItem('spotctl.create.journal.v1', JSON.stringify(bad));
+      localStorage.setItem('idlezero.create.journal.v1', JSON.stringify(bad));
       expect(loadJournal(scope)).toBeNull();
     }
   });

@@ -11,8 +11,8 @@ builder.Services.AddHttpClient("vault", c => c.Timeout = TimeSpan.FromSeconds(10
 builder.Services.AddSingleton<ISecretSource>(sp => new VaultSecretSource(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("vault"),
     builder.Configuration["VAULT_ADDR"] ?? "http://vault:8200",
-    builder.Configuration["VAULT_CREDENTIALS_FILE"] ?? "/vault-aws-adapter/spot-aws-adapter-token.txt",
-    builder.Configuration["VAULT_SECRET_PATH"] ?? "secret/data/spot-aws-adapter",
+    builder.Configuration["VAULT_CREDENTIALS_FILE"] ?? "/vault-aws-adapter/idlezero-aws-adapter-token.txt",
+    builder.Configuration["VAULT_SECRET_PATH"] ?? "secret/data/idlezero-aws-adapter",
     sp.GetRequiredService<ILogger<VaultSecretSource>>()));
 // Secrets are read once at start (plan §3.4). A failure leaves the adapter running in a refusing state, never open.
 builder.Services.AddSingleton(sp =>

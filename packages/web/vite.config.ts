@@ -23,7 +23,7 @@ const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET || 'http://localhost:
 export default defineConfig({
   plugins: [react()],
   // A STATIC boolean (not a runtime env lookup) so rollup constant-folds the
-  // `if (__MOCK__)` seams and dead-code-eliminates the @spot/web-mock dynamic
+  // `if (__MOCK__)` seams and dead-code-eliminates the @idlezero/web-mock dynamic
   // import from a production build (VITE_MOCK unset → false → mock chunk dropped).
   // Verified by grepping dist/ for mock markers (deploy-safety, §4.0).
   define: {
@@ -34,7 +34,7 @@ export default defineConfig({
   // Workspace packages ship raw TS (consumed as source) — don't pre-bundle them so
   // vite/esbuild transpiles them on the fly.
   optimizeDeps: {
-    exclude: ['@spot/web-mock', '@spot/contracts'],
+    exclude: ['@idlezero/web-mock', '@idlezero/contracts'],
     // Pre-bundle the heavy deps EAGERLY at startup so Vite never has to RE-optimize them mid-session
     // (a mid-session re-optimize mints a fresh `browserHash` and 502s/ERR_FAILs the stale chunk URLs an
     // already-loaded tab still holds). NOTE: @tabler/icons-react is deliberately NOT here — the app never
@@ -94,7 +94,7 @@ export default defineConfig({
     // collected by the default glob they fail with "No test suite found" (2026-10-28, caught by verify's web-unit step).
     exclude: [...configDefaults.exclude, 'visual/**'],
     // Inline the workspace TS packages so vitest transpiles them (not externalized).
-    server: { deps: { inline: ['@spot/web-mock', '@spot/contracts'] } },
+    server: { deps: { inline: ['@idlezero/web-mock', '@idlezero/contracts'] } },
     // (No `minWorkers`: it adds nothing over the cap here and was removed in Vitest 4 — leaving it
     // out keeps the upgrade clean. scripts/verify.sh passes --maxWorkers explicitly, which wins.)
     maxWorkers: TEST_WORKERS,

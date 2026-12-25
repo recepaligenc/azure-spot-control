@@ -1,4 +1,4 @@
-import type { RegionV1, SelectedSizePriceV1 } from '@spot/contracts';
+import type { RegionV1, SelectedSizePriceV1 } from '@idlezero/contracts';
 import type { MtEviction } from '../api';
 
 /** These rates are Azure major currency units, not Stripe minor units. Keep tiny nonzero prices visible. */

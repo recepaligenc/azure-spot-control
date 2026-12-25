@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Notifications, cleanNotifications } from '@mantine/notifications';
-import { VERIFIABLE_INGEST_AUTH_MODES, type EventDeliveryRowV1, type EventSourceView } from '@spot/contracts';
+import { VERIFIABLE_INGEST_AUTH_MODES, type EventDeliveryRowV1, type EventSourceView } from '@idlezero/contracts';
 
 vi.mock('../api', () => ({
   api: {

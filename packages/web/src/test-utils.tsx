@@ -6,7 +6,7 @@ import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import { AuthContext } from './auth';
-import { handle, resetMockState, setRole, setScenario, type Scenario } from '@spot/web-mock';
+import { handle, resetMockState, setRole, setScenario, type Scenario } from '@idlezero/web-mock';
 
 // Wire global.fetch to the real mock handlers so component tests exercise the same
 // data + RBAC + scenarios the running prototype does.

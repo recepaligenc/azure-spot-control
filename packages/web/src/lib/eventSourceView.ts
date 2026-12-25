@@ -1,4 +1,4 @@
-import type { EventSourceView, IngestAuthMode, DeliveryOutcomeV1 } from '@spot/contracts';
+import type { EventSourceView, IngestAuthMode, DeliveryOutcomeV1 } from '@idlezero/contracts';
 
 /**
  * How the event-source screen names a source's state (owner decision D4 = concept B, 2026-09-09).

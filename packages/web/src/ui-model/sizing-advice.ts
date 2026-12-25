@@ -1,4 +1,4 @@
-import type { BoxEnvironmentV1 } from '@spot/contracts';
+import type { BoxEnvironmentV1 } from '@idlezero/contracts';
 
 /**
  * SIZING ADVICE for the create wizard (UI-P1-003 wave 6, step 3 "Our recommendation") — PURE and RULE-BASED.

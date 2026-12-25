@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
-import type { ConfirmKeptDiskDeleteGoneResultV1, DeleteKeptDiskResultV1, KeptDiskStatusV1, KeptDisksViewV1, ReleaseKeptDiskHoldResultV1 } from '@spot/contracts';
+import type { ConfirmKeptDiskDeleteGoneResultV1, DeleteKeptDiskResultV1, KeptDiskStatusV1, KeptDisksViewV1, ReleaseKeptDiskHoldResultV1 } from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';

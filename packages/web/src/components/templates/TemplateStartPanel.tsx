@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Radio, Stack, Text } from '@mantine/core';
-import type { BoxTemplateV1, KeptDiskV1 } from '@spot/contracts';
+import type { BoxTemplateV1, KeptDiskV1 } from '@idlezero/contracts';
 import { OS_NOTE, knownValue } from '../../lib/boxTemplates';
 import { ALERT_A11Y } from '../alert-a11y';
 import { keptDiskEstimateLine } from '../lifecycle/DataDiskChoice';

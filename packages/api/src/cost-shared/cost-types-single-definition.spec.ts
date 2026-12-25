@@ -1,7 +1,7 @@
 /**
  * THE GATE THAT POLICED A DUPLICATION, AND THE DUPLICATION IT POLICED, ARE BOTH GONE (2026-08-31).
  *
- * `VmCostEstimate`, `CostSummary` and `CostTrend` were declared in `@spot/contracts` AND again in
+ * `VmCostEstimate`, `CostSummary` and `CostTrend` were declared in `@idlezero/contracts` AND again in
  * `cost-shared/cost-types.ts`. Both copies drifted within one week — `storageIncomplete` was added here and not
  * there, so a marker saying "this number is approximate" was computed, carried through the service, returned by
  * the endpoint, and dropped at the boundary; `estimatePartial` then went the other way. A compile-time parity
@@ -21,7 +21,7 @@ describe('the cost shapes have exactly ONE definition', () => {
 
   it('reads the file at all (a scan over nothing would pass vacuously)', () => {
     expect(text.length).toBeGreaterThan(200);
-    expect(text).toContain('@spot/contracts'); // the import that makes one definition possible
+    expect(text).toContain('@idlezero/contracts'); // the import that makes one definition possible
   });
 
   it.each(['VmCostEstimate', 'CostSummary', 'CostTrend'])(

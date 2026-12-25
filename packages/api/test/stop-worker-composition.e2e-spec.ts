@@ -41,7 +41,7 @@ describe('Trusted worker observation composition — actual worker and Mongo, fa
     const org = await orgs.createOrg({ name: 'Worker capture' }, fixtureUser);
     const ctx: OrgContext = { orgId: org._id, userId: fixtureUser, role: 'org-admin', subtreeIds: [org._id] };
     const account = await accounts.create(ctx, { name: 'shared', subscriptionId: 'shared', azureTenantId: 'tenant',
-      source: 'sp-secret', spClientId: 'fixture', spSecretEnc: 'fixture-not-used', isDefault: true });
+      source: 'sp-secret', spClientId: 'fixture', spSecretEnc: 'fixture-not-used', isDefault: true }, 1);
     const box: ManagedBoxV1 = { resourceId, name: 'worker', resourceGroup: 'rg', region: 'eastus', size: 'D2s_v5',
       priority: 'spot', powerState: 'running', rootDeviceType: 'managed-disk', instanceId: 'vm-one',
       tags: { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: account.spOrgNonce, [TAG.manualOverride]: 'run' },

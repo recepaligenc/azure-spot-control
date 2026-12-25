@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { handle, resetMockState, setRole } from '@spot/web-mock';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import { handle, resetMockState, setRole } from '@idlezero/web-mock';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { renderWithMock } from '../test-utils';
 import { ExpressReturnBanner } from './ExpressReturnBanner';
 

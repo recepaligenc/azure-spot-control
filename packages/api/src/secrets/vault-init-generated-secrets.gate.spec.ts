@@ -84,7 +84,7 @@ describe('vault-init.sh — generated secrets (SEC-P3-015)', () => {
     expect(writes.length).toBeGreaterThan(0);
     for (const line of writes) expect(line).toMatch(/=@|\\$/);
     // The one multi-line write (step 5): each of its five continuation lines is a file reference.
-    const start = script.indexOf('vault kv put -cas=0 secret/spot-api \\\n');
+    const start = script.indexOf('vault kv put -cas=0 secret/idlezero-api \\\n');
     const args = script.slice(start, script.indexOf('> /dev/null', start)).split('\n').slice(1);
     expect(args).toHaveLength(5);
     for (const line of args) expect(line.trim()).toMatch(/^[A-Z_]+=@"\$SEED_TMP\/a\d"/);

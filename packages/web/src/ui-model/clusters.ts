@@ -2,7 +2,7 @@
  * UI-CONSISTENCY canon — shared ordered field constants (global §4.0, design/UI-CONSISTENCY.md).
  * Forms DERIVE their field/step order from these; the contract is the SUBSEQUENCE rule: a
  * variant may render a SUBSET of a cluster, but never reorder the fields it renders. This is
- * presentation order, so it lives in the web app's ui-model — NOT in @spot/contracts.
+ * presentation order, so it lives in the web app's ui-model — NOT in @idlezero/contracts.
  */
 
 export interface ClusterField {

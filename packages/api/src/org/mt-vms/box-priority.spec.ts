@@ -1,4 +1,4 @@
-import { boxPriorityError, onDemandGuardrailDecision, SIZE_CATALOG } from '@spot/contracts';
+import { boxPriorityError, onDemandGuardrailDecision, SIZE_CATALOG } from '@idlezero/contracts';
 
 // BEYOND-SPOT wave C1 — the priority/size/maxPrice combination validator (pure).
 const known = (s: string) => SIZE_CATALOG.some((e) => e.size === s);

@@ -4,7 +4,7 @@
  * case and the instance id matched exactly, the order in which conditions are reported, and the second check
  * (`recheckBeforeWrite`) that runs under the per-VM mutex immediately before the send.
  */
-import type { ReadoptRefusalReasonV1 } from '@spot/contracts';
+import type { ReadoptRefusalReasonV1 } from '@idlezero/contracts';
 import { ClaimRefusedBeforeWriteError } from '../../azure/azure-error';
 import {
   CONDITION_OF, REFUSAL_WORDS, RecoveryRefusedBeforeWriteError, recheckBeforeWrite, recoveryPatch, recoveryProof, recoveryShape,
@@ -179,9 +179,9 @@ describe('the tag-value table of §14.3 — every row, for both tags', () => {
   });
 
   it('recoveryShape on its own: unrelated tags never matter', () => {
-    expect(recoveryShape({ managedBy: OURS, project: 'x', owner: 'y' }, 'spot')).toEqual({ ok: true, kind: 'recover-a' });
-    expect(recoveryShape({ project: 'x' }, 'ondemand')).toEqual({ ok: true, kind: 'recover-b' });
-    expect(recoveryShape({ project: 'x' }, 'spot')).toEqual({ ok: false, reason: 'shape-unsupported' });
+    expect(recoveryShape({ managedBy: OURS, project: 'x', owner: 'y' }, NONCE, 'spot')).toEqual({ ok: true, kind: 'recover-a' });
+    expect(recoveryShape({ project: 'x' }, NONCE, 'ondemand')).toEqual({ ok: true, kind: 'recover-b' });
+    expect(recoveryShape({ project: 'x' }, NONCE, 'spot')).toEqual({ ok: false, reason: 'shape-unsupported' });
   });
 });
 

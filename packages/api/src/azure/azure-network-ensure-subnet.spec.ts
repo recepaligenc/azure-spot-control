@@ -2,7 +2,7 @@ import { AzureNetworkService } from './azure-network.service';
 import { MANAGED_BY_VALUE, TAG } from './vm-tags';
 
 const account = { id: 'a1', subscriptionId: 's1', source: 'sp' } as never;
-const NONCE = 'norg1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 
 /** A fake NetworkManagementClient covering just the vnet/subnet surface ensureVnetSubnet touches. */
 function svcWith(opts: { vnet?: { tags?: Record<string, string> } | null; subnet?: { id: string } | null }) {
@@ -56,7 +56,7 @@ describe('AzureNetworkService.ensureVnetSubnet — create-box network plumbing (
   });
 
   it("REFUSES another org's vnet (cross-tenant isolation — nonce mismatch)", async () => {
-    const { svc } = svcWith({ vnet: { tags: { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: 'other-org' } }, subnet: null });
+    const { svc } = svcWith({ vnet: { tags: { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: 'nbbbbbbbbbbbbbbbbbbbbbbbb' } }, subnet: null });
     await expect(svc.ensureVnetSubnet(account, 'rg', 'eastus', NONCE)).rejects.toThrow(/another organization/i);
   });
 

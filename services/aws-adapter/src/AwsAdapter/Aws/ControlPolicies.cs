@@ -32,7 +32,6 @@ public static class ControlPolicies
     private static readonly HashSet<string> Envelope = ["ec2:DescribeInstances", "ec2:DescribeInstanceTypes", "ec2:DescribeSpotInstanceRequests",
         "ec2:DescribeInstanceAttribute", "ec2:StartInstances", "ec2:StopInstances"];
     private static readonly string[] ScheduleReads = ["ec2:DescribeInstances", "ec2:DescribeInstanceTypes", "ec2:DescribeSpotInstanceRequests"];
-    internal static readonly Regex Nonce = new("^n[a-f0-9]{24}$", RegexOptions.CultureInvariant);
 
     public static string Control(CustomerBinding b, string nonce, string resourceId)
     {
@@ -45,7 +44,7 @@ public static class ControlPolicies
         }).ToList();
         for (var i = 0; i < statements.Count; i++)
             if (!ControlBaseline[i].Unscoped)
-                statements[i]["Condition"] = new Dictionary<string, object> { ["StringEquals"] = Owned(nonce) };
+                statements[i]["Condition"] = Owned(nonce);
         return JsonSerializer.Serialize(new Dictionary<string, object> { ["Version"] = "2012-10-17", ["Statement"] = statements.Where(s => ((string[])s["Action"]).Length > 0) });
     }
 
@@ -61,9 +60,9 @@ public static class ControlPolicies
                 ["Effect"] = "Allow", ["Action"] = new[] { "ec2:CreateTags" }, ["Resource"] = new[] { resourceId },
                 ["Condition"] = new Dictionary<string, object>
                 {
-                    ["StringEquals"] = Owned(nonce),
+                    ["StringEquals"] = Owned(nonce)["StringEquals"],
                     ["ForAllValues:StringEquals"] = new Dictionary<string, object> { ["aws:TagKeys"] = IntentKeys },
-                    ["Null"] = new Dictionary<string, object> { ["aws:TagKeys"] = "false" },
+                    ["Null"] = NoOlderOwner(nonce, new() { ["aws:TagKeys"] = "false" }),
                 },
             },
         ];
@@ -86,11 +85,28 @@ public static class ControlPolicies
         return JsonSerializer.Serialize(new Dictionary<string, object> { ["Version"] = "2012-10-17", ["Statement"] = statements });
     }
 
-    private static Dictionary<string, object> Owned(string nonce) => new() { ["aws:ResourceTag/managedBy"] = "spot-gatekeeper", ["aws:ResourceTag/spotOrg"] = nonce };
+    /// <summary>awsOwnedCondition (ownership-names.ts): the two ownership tags in the code's own generation.</summary>
+    private static Dictionary<string, object> Owned(string nonce)
+    {
+        var names = OwnershipNames.For(nonce)!;
+        var condition = new Dictionary<string, object>
+        {
+            ["StringEquals"] = new Dictionary<string, object> { [$"aws:ResourceTag/{names.ManagedBy}"] = names.ManagedValue, [$"aws:ResourceTag/{names.Owner}"] = nonce },
+        };
+        if (names.Generation == 2) condition["Null"] = NoOlderOwner(nonce, []);
+        return condition;
+    }
+
+    /// <summary>A generation-2 rule also demands that the older owner tag is absent; generation-1 rules stay as customers installed them.</summary>
+    private static Dictionary<string, object> NoOlderOwner(string nonce, Dictionary<string, object> conditions)
+    {
+        if (OwnershipNames.For(nonce)!.Generation == 2) conditions[$"aws:ResourceTag/{OwnershipNames.First.Owner}"] = "true";
+        return conditions;
+    }
 
     private static void Check(CustomerBinding b, string nonce)
     {
-        if (nonce is null || !Nonce.IsMatch(nonce) || b.Regions is null || b.Regions.Length == 0 || b.Regions.Any(r => r is null || !IdentityChain.Region.IsMatch(r)))
+        if (OwnershipNames.For(nonce) is null || b.Regions is null || b.Regions.Length == 0 || b.Regions.Any(r => r is null || !IdentityChain.Region.IsMatch(r)))
             throw new AdapterException(400, "bad-request", "Invalid AWS control scope");
     }
 }

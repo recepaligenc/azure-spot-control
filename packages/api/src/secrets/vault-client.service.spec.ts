@@ -76,7 +76,7 @@ describe('VaultClient (KV-v2 read/write/destroy)', () => {
   // A real temp creds file (spying node:fs.readFileSync is non-configurable) with the api's scoped material.
   const credsFile = (body: string): string => {
     const dir = mkdtempSync(join(tmpdir(), 'vault-creds-'));
-    const f = join(dir, 'spot-api-token.txt');
+    const f = join(dir, 'idlezero-api-token.txt');
     writeFileSync(f, body);
     tmpFiles.push(dir);
     return f;

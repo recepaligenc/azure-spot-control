@@ -3,7 +3,7 @@ import { mergeProviderResult } from '../../../../contracts/src/express-provider-
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { ClientSession, Document } from 'mongodb';
-import type { ToggleableCapabilityKey } from '@spot/contracts';
+import type { ToggleableCapabilityKey } from '@idlezero/contracts';
 import { CAP_EVIDENCE_MAX_AGE_MS_DEFAULT, type CapabilityEvidenceMapV1, type CapabilityProofV1 } from '../../../../contracts/src/capability-intent';
 import { requiredCapability } from '../../../../contracts/src/azure-permission-model';
 import type { OrgContext } from '../org.service';
@@ -11,6 +11,7 @@ import { OrgScopedRepo } from './org-scoped-repo';
 import { OrgStore, type TenantCollection } from '../org-store';
 import { PENDING_CREATE_STATES } from '../mt-reconcile/pending-create-reap';
 import { newTombstoneDoc } from '../mt-box-templates/tombstone-doc';
+import { ownershipCodeFrom, type UsableNames } from '../../azure/ownership-names';
 
 /**
  * Per-org accounts repository — the MongoDB replacement for the Prisma `Account` store, scoped to ONE org's
@@ -105,7 +106,7 @@ export interface AccountDoc extends Document {
   wifConfig?: Record<string, unknown>;
   secretExpiresAt?: Date | null;
   isDefault: boolean;
-  spOrgNonce: string; // stamped into the Azure spotOrg tag (design §5, P0)
+  spOrgNonce: string; // stamped into the owner tag of the account's name generation (design §5, P0)
   createdAt: Date;
   // Credential-health markers written by `recheck` (the legacy `Account.lastTokenOkAt`/`lastError` twin). Absent
   // until the account has been probed at least once (→ health status `unchecked`). `lastError` is ALWAYS the
@@ -398,9 +399,9 @@ export class MongoAccountsRepo extends OrgScopedRepo<AccountDoc> {
     return { kind: 'removed', boxRecords: boxes.deletedCount, boxAzureIds };
   }
 
-  async create(ctx: OrgContext, data: Omit<AccountDoc, 'orgId' | 'createdAt' | 'spOrgNonce'> & { _id?: string }): Promise<AccountDoc> {
+  async create(ctx: OrgContext, data: Omit<AccountDoc, 'orgId' | 'createdAt' | 'spOrgNonce'> & { _id?: string }, names: UsableNames): Promise<AccountDoc> {
     const doc = this.orgStore.for(ctx.orgId).stamp({
-      spOrgNonce: 'n' + randomBytes(12).toString('hex'), // the per-account Azure-tag nonce (design §5)
+      spOrgNonce: ownershipCodeFrom(randomBytes(12).toString('hex'), names), // the per-account Azure-tag nonce (design §5)
       createdAt: new Date(),
       ...data,
       _id: data._id ?? newAccountId(),

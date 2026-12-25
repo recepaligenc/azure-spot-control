@@ -17,9 +17,9 @@ Proje kökünde, hedef konteynerleri açıkça belirterek çalıştırın:
 
 ```sh
 node scripts/cloud-release-preflight.mjs \
-  --api-container azure-spot-control-api-1 \
-  --gateway-container azure-spot-control-gateway-1 \
-  --web-container azure-spot-control-web-1
+  --api-container idlezero-api-1 \
+  --gateway-container idlezero-gateway-1 \
+  --web-container idlezero-web-1
 ```
 
 Adlar bu ortamın örneğidir; farklı projeye ait konteyner seçmeyin. Araç kendi canonical Git kökünü bulur, Compose working-directory ve service etiketlerini doğrular, sonra değişmez container ID üzerinden çalışır. Shared parent veya başka proje reddedilir. Docker hata metinleri ve ortam değerleri basılmaz. Mevcut scoped Vault token'ıyla yalnız KV GET yapılır; login/renew/root-token fallback, sağlayıcı çağrısı veya Mongo yazısı yoktur. Vault redirect takip edilmez. Mongo yalnız açık DB ve yerel Compose adresi için sınırlı süreli metadata okumaları yapar.

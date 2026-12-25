@@ -159,7 +159,7 @@ describe('the scope it is assigned at (owner answer SCOPE=RG)', () => {
     expect(isResourceGroupScope(RG)).toBe(true);
   });
   it('REFUSES a whole-subscription machine grant for manifest v2', () => {
-    expect(() => expressRoleDefinition(grantScope(SUB, null))).toThrow(ExpressScopeRefused);
+    expect(() => expressRoleDefinition(grantScope(SUB, null), 1)).toThrow(ExpressScopeRefused);
     expect(isResourceGroupScope(grantScope(SUB, null))).toBe(false);
     expect(isSubscriptionWide(grantScope(SUB, null))).toBe(true);
   });
@@ -170,12 +170,12 @@ describe('the scope it is assigned at (owner answer SCOPE=RG)', () => {
 
 describe('the definitions themselves', () => {
   it('are assignable ONLY where they are assigned', () => {
-    expect(expressRoleDefinition(RG).assignableScopes).toEqual([RG]);
-    expect(expressCostRoleDefinition(SUB).assignableScopes).toEqual([`/subscriptions/${SUB}`]);
+    expect(expressRoleDefinition(RG, 1).assignableScopes).toEqual([RG]);
+    expect(expressCostRoleDefinition(SUB, 1).assignableScopes).toEqual([`/subscriptions/${SUB}`]);
   });
 
   it('name the v2 machine role readably AND uniquely, and derive NEW ids so the v1 role is never edited', () => {
-    const v2 = expressRoleDefinition(RG).roleName;
+    const v2 = expressRoleDefinition(RG, 1).roleName;
     const v1 = expressRoleDefinitionV1(RG).roleName;
     expect(v2).toMatch(/^Spot Gatekeeper v2 \(rg-prod\) [0-9a-f]{8}$/);
     expect(assignmentIdFor(RG, 'role-definition', v2)).not.toBe(assignmentIdFor(RG, 'role-definition', v1));
@@ -183,8 +183,8 @@ describe('the definitions themselves', () => {
 
   it('name the subscription role v3, a new identity beside the cost reader v2 role', () => {
     const scope = `/subscriptions/${SUB}`;
-    expect(expressCostRoleDefinition(SUB).roleName).toMatch(/^Spot Gatekeeper reader v3 [0-9a-f]{8}$/);
-    expect(assignmentIdFor(scope, 'role-definition', expressCostRoleDefinition(SUB).roleName))
+    expect(expressCostRoleDefinition(SUB, 1).roleName).toMatch(/^Spot Gatekeeper reader v3 [0-9a-f]{8}$/);
+    expect(assignmentIdFor(scope, 'role-definition', expressCostRoleDefinition(SUB, 1).roleName))
       .not.toBe(assignmentIdFor(scope, 'role-definition', expressCostRoleDefinitionV1(SUB).roleName));
   });
 
@@ -208,15 +208,15 @@ describe('the definitions themselves', () => {
 
   it('gives DIFFERENT names to same-named groups in different subscriptions', () => {
     const other = 'ffffffff-9999-8888-7777-666666666666';
-    expect(expressRoleDefinition(RG).roleName).not.toBe(expressRoleDefinition(grantScope(other, 'rg-prod')).roleName);
+    expect(expressRoleDefinition(RG, 1).roleName).not.toBe(expressRoleDefinition(grantScope(other, 'rg-prod'), 1).roleName);
   });
 
   it('describe themselves in words an administrator can check the claim against', () => {
-    const d = expressRoleDefinition(RG).description;
+    const d = expressRoleDefinition(RG, 1).description;
     expect(d).toMatch(/create, start, stop, maintain and delete/i);
     expect(d).toMatch(/the app only deletes what it created/i);
     expect(d).toMatch(/grants no other access/i);
-    expect(expressCostRoleDefinition(SUB).description).toMatch(/cannot see, start, stop or change any machine/i);
+    expect(expressCostRoleDefinition(SUB, 1).description).toMatch(/cannot see, start, stop or change any machine/i);
   });
 });
 

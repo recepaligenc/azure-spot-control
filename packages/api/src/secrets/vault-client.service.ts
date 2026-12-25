@@ -25,7 +25,7 @@ export const accountSecretPath = (orgId: string, accountId: string): string => {
  * (§5.3). `configured` is false when VAULT_ADDR/token are absent (bare dev) — callers then fall back to their prior
  * at-rest path; when configured, a failed Vault op THROWS (fail-closed, never a silent weaker store).
  *
- * Token: a SCOPED AppRole token (policy `spot-api`) from the api's own least-privilege mount (never the root token,
+ * Token: a SCOPED AppRole token (policy `idlezero-api`) from the api's own least-privilege mount (never the root token,
  * which lives on a volume the api doesn't mount). The token is PERIODIC — this client RENEWS it on a timer so a
  * long-running process never hits expiry — and on a 403 it RE-LOGINS via the AppRole `role_id`/`secret_id` (self-heal),
  * so a lapsed/expired token recovers without a redeploy (codex: a static 32-day token would otherwise fail closed).

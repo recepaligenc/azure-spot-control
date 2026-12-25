@@ -11,7 +11,7 @@ import { connectionChip, rowAction } from '../ui-model/connectionState';
 import { awsChecks, awsRowHealth } from '../ui-model/accountHealth';
 import { debugLog } from '../lib/debug';
 import { api, type MtAccount } from '../api';
-import type { CloudConnectionV1, ExpressAvailabilityV1 } from '@spot/contracts';
+import type { CloudConnectionV1, ExpressAvailabilityV1 } from '@idlezero/contracts';
 import type { SaasRole } from './SaasSidebar';
 
 /**

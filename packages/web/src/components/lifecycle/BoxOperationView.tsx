@@ -1,7 +1,7 @@
 import { forwardRef, useId, useState } from 'react';
 import { Anchor, Button, Group, List, Loader, Modal, Paper, Stack, Table, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import type { BoxOperationV1 } from '@spot/contracts';
+import type { BoxOperationV1 } from '@idlezero/contracts';
 import { api } from '../../api';
 import { viewToPath } from '../../lib/routes';
 import {

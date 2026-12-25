@@ -13,7 +13,7 @@
  * PURE: reads the structured GCP Operation-error fields (`error.errors[].code`, `error.details[].reason`,
  * top-level gRPC `code`/`message`) — no SDK call, no I/O. Returns a canonical class or a non-spot category.
  */
-import type { SpotBlockClass } from '@spot/contracts';
+import type { SpotBlockClass } from '@idlezero/contracts';
 
 /**
  * The classifier's output: a DISTINCT spot block class, or a non-spot category. NEVER a generic `failed`.

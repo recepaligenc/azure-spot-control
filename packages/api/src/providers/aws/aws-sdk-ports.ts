@@ -113,7 +113,7 @@ export interface Ec2Filter {
 export interface DescribeInstancesCommandInput {
   /** A per-id read (PowerControl). Optional so the inventory listing can instead scope by `Filters`. */
   InstanceIds?: string[];
-  /** A tag/attribute filter (inventory listing: `[{ Name:'tag:managedBy', Values:['spot-gatekeeper'] }]`). */
+  /** A tag/attribute filter (inventory listing: `[{ Name:'tag:managedBy', Values:[<our managed values>] }]`). */
   Filters?: Ec2Filter[];
 }
 export interface DescribeInstanceTypesCommandInput {

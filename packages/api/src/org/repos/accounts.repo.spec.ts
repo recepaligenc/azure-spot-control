@@ -85,7 +85,7 @@ describe('MongoAccountsRepo — per-org physical isolation via OrgStore', () => 
   it('create writes into the CALLER org\'s collection, stamps orgId + a spOrgNonce', async () => {
     const { orgStore, store } = fakeStore();
     const repo = new MongoAccountsRepo(orgStore);
-    const out = await repo.create(ctx('oeng'), acct);
+    const out = await repo.create(ctx('oeng'), acct, 1);
     expect(out).toMatchObject({ name: 'orion-dev', orgId: 'oeng', source: 'sp-cert' });
     expect(out.spOrgNonce).toMatch(/^n[0-9a-f]+$/); // the Azure-tag nonce (design §5)
     expect(Object.keys(store).every((k) => k.startsWith('o_oeng_'))).toBe(true); // ONLY the caller org's namespaces
@@ -95,8 +95,8 @@ describe('MongoAccountsRepo — per-org physical isolation via OrgStore', () => 
   it('list/get return ONLY the caller org\'s accounts — a DIFFERENT org sees a separate collection (isolation)', async () => {
     const { orgStore, store } = fakeStore();
     const repo = new MongoAccountsRepo(orgStore);
-    const a = await repo.create(ctx('oeng'), acct);
-    await repo.create(ctx('osales'), { ...acct, name: 'sales-box' });
+    const a = await repo.create(ctx('oeng'), acct, 1);
+    await repo.create(ctx('osales'), { ...acct, name: 'sales-box' }, 1);
 
     expect((await repo.list(ctx('oeng'))).map((x) => x.name)).toEqual(['orion-dev']);
     expect((await repo.list(ctx('osales'))).map((x) => x.name)).toEqual(['sales-box']);
@@ -112,7 +112,7 @@ describe('MongoAccountsRepo — per-org physical isolation via OrgStore', () => 
   it('TRIPWIRE: a misfiled account doc (foreign orgId in this org\'s collection) is rejected LOUD by get + list — never drives a cross-org Vault secret path (§5.2)', async () => {
     const { orgStore, store } = fakeStore();
     const repo = new MongoAccountsRepo(orgStore);
-    await repo.create(ctx('oeng'), acct); // provisions o_oeng_accounts
+    await repo.create(ctx('oeng'), acct, 1); // provisions o_oeng_accounts
     // migration/import/restore bug: an account carrying orgId 'osales' lands in oeng's OWN physical collection. The
     // credential factory builds the Vault path from doc.orgId (→ orgs/osales/accounts/..) — this MUST fail before it
     // can resolve ANOTHER tenant's secret. The base tripwire fails loud on both read paths.
@@ -124,7 +124,7 @@ describe('MongoAccountsRepo — per-org physical isolation via OrgStore', () => 
   it('remove deletes only within the caller org', async () => {
     const { orgStore } = fakeStore();
     const repo = new MongoAccountsRepo(orgStore);
-    const a = await repo.create(ctx('oeng'), acct);
+    const a = await repo.create(ctx('oeng'), acct, 1);
     expect(await repo.remove(ctx('osales'), a._id)).toBe(false); // not in sales's collection
     expect(await repo.remove(ctx('oeng'), a._id)).toBe(true);
     expect(await repo.list(ctx('oeng'))).toEqual([]);

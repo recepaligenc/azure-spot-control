@@ -31,7 +31,7 @@ import { api } from '../api';
 import { SaasBoxDetail, daysLabel, whyLine, windowChange } from './SaasBoxDetail';
 import { boxStatus } from './SaasBoxes';
 import type { MtVm, VmIdleStatus, AccessViewV1, MtVmSchedule, WorkloadType, VmNetwork } from '../api';
-import type { VmCostEstimate } from '@spot/contracts';
+import type { VmCostEstimate } from '@idlezero/contracts';
 
 type Mt = {
   get: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>;
@@ -958,7 +958,7 @@ describe('SaasBoxDetail — the ownership operation panel and the re-adopt refus
   });
 
   it('every reason of the contract renders its own words in place', async () => {
-    const { REFUSAL_WORDS, READOPT_REFUSAL_REASONS } = await import('@spot/web-mock');
+    const { REFUSAL_WORDS, READOPT_REFUSAL_REASONS } = await import('@idlezero/web-mock');
     for (const reason of READOPT_REFUSAL_REASONS) {
       seedHappy({ vm: QUARANTINED });
       readopt.mockRejectedValue(refused({ statusCode: 409, message: REFUSAL_WORDS[reason], code: 'readopt-refused', reason }));

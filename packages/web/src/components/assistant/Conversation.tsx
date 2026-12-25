@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, Badge, Box, Button, CloseButton, Group, Stack, Text, Textarea, Tooltip } from '@mantine/core';
-import { ASSISTANT_QUESTION_MAX_CHARS, type AssistantMessageV1 } from '@spot/contracts';
+import { ASSISTANT_QUESTION_MAX_CHARS, type AssistantMessageV1 } from '@idlezero/contracts';
 import { useAssistant, type AssistantApi } from './AssistantProvider';
 import { sourceLine, starters, topicText } from './topics';
 

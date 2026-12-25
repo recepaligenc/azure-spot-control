@@ -1,5 +1,5 @@
 /** One configuration contract for URL construction, token exchange and runtime credentials. */
-export const EXPRESS_CREDENTIAL_REF = 'vault:spot-api:EXPRESS_CLIENT_SECRET';
+export const EXPRESS_CREDENTIAL_REF = 'vault:idlezero-api:EXPRESS_CLIENT_SECRET';
 export interface ExpressConfig {
   clientId: string;
   clientSecret: string;

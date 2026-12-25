@@ -5,7 +5,7 @@
  * stays READ-ONLY on intent: `casOverrideTag` is the activator/UI seam, never a worker tag write.
  *
  * GATE PLACEMENT (deliberate, matches the Azure reference — NOT an omission): the managed/spot/org ISOLATION re-gate
- * (`managedBy=spot-gatekeeper` + `spotOrg` nonce) is enforced by the M6 APPLICATION layer that consumes this seam
+ * (managed mark + owner code) is enforced by the M6 APPLICATION layer that consumes this seam
  * (a fresh `getManagedBox` + assertManagedSpot before it decides to act — design §threat-model A2/A3, seam doc
  * "PowerControlV1 is PURE OF DECISIONS"). The Azure reference `AzureComputeService.start/deallocate/casOverrideTag`
  * likewise call the SDK without re-gating `managedBy` (azure-compute.service.ts:186-196, 449-477) — re-gating inside
@@ -46,10 +46,10 @@ import {
   type DescribeInstancesOutput,
   type DescribeInstanceTypesOutput,
 } from './aws-sdk-ports';
+import { generationOfManagedValue, OWNERSHIP_NAMES } from '../../azure/ownership-names';
 
 /** The isolation gate tag key + value (design §1 — identical to the Azure gate; tags are first-class on EC2). */
-const MANAGED_BY_KEY = 'managedBy';
-const MANAGED_BY_VALUE = 'spot-gatekeeper';
+const MANAGED_BY_KEY = OWNERSHIP_NAMES[1].managedBy; // one key in both name generations
 /** The override-meta tag the CAS reads its `actionId` from (the AWS analog of Azure `manualOverrideMeta`). */
 const OVERRIDE_META_KEY = 'manualOverrideMeta';
 
@@ -167,7 +167,7 @@ export class AwsPowerControl implements PowerControlV1 {
     if (!inst || !inst.InstanceId) return null;
     const tags = tagsToMap(inst.Tags);
     // the isolation gate (design §1) — a box without our managedBy tag is NOT ours; never touched.
-    if (tags[MANAGED_BY_KEY] !== MANAGED_BY_VALUE) return null;
+    if (generationOfManagedValue(tags[MANAGED_BY_KEY]) === null) return null;
 
     const rootDeviceType: ManagedBoxV1['rootDeviceType'] =
       inst.RootDeviceType === 'ebs' ? 'ebs' : inst.RootDeviceType === 'instance-store' ? 'instance-store' : 'unknown';

@@ -64,22 +64,22 @@ describe('MtVmsService.createServer — saga branches', () => {
     expect(repo.remove).not.toHaveBeenCalled();
     // HONESTY (§6): a MOCK (dry-run) create mutates NOTHING in Azure, so it must NOT stamp provenAt — else `create`
     // would falsely show GRANTED off a dry run (the read≠write dishonesty the model forbids). Default here = mock
-    // (SPOT_ALLOW_LIVE_CREATE unset), so no stamp.
+    // (IDLEZERO_ALLOW_LIVE_CREATE unset), so no stamp.
     expect(accounts.stampCapability).not.toHaveBeenCalled();
   });
 
   it('a LIVE create (gate on + provisionMode live) STAMPS provenAt[create] — a REAL write is proven', async () => {
-    const prev = process.env.SPOT_ALLOW_LIVE_CREATE;
+    const prev = process.env.IDLEZERO_ALLOW_LIVE_CREATE;
     const prevConsent = process.env.ALLOW_LIVE_VM_CREATE;
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     process.env.ALLOW_LIVE_VM_CREATE = 'true'; // BOX-GATE-01: "live create on" means BOTH switches
     try {
       const { svc, accounts } = make();
       await svc.createServer(ctx, { ...spec, provisionMode: 'live' } as never);
       expect(accounts.stampCapability).toHaveBeenCalledWith(ctx, 'a1', 'provenAt', 'create', expect.any(Date), expect.objectContaining({ actions: ['Microsoft.Compute/virtualMachines/write'] }));
     } finally {
-      if (prev === undefined) delete process.env.SPOT_ALLOW_LIVE_CREATE;
-      else process.env.SPOT_ALLOW_LIVE_CREATE = prev;
+      if (prev === undefined) delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
+      else process.env.IDLEZERO_ALLOW_LIVE_CREATE = prev;
       if (prevConsent === undefined) delete process.env.ALLOW_LIVE_VM_CREATE;
       else process.env.ALLOW_LIVE_VM_CREATE = prevConsent;
     }
@@ -91,8 +91,8 @@ describe('MtVmsService.createServer — saga branches', () => {
    * nothing is stamped as proven.
    */
   it("deployment gate ON without money consent: 'live' → 400 before any reservation/provision; the wizard sees live as off", async () => {
-    const prev = process.env.SPOT_ALLOW_LIVE_CREATE;
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    const prev = process.env.IDLEZERO_ALLOW_LIVE_CREATE;
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     delete process.env.ALLOW_LIVE_VM_CREATE;
     try {
       const { svc, entitlement, provisioner, accounts } = make();
@@ -103,8 +103,8 @@ describe('MtVmsService.createServer — saga branches', () => {
       expect(provisioner.provision).not.toHaveBeenCalled();
       expect(accounts.stampCapability).not.toHaveBeenCalled();
     } finally {
-      if (prev === undefined) delete process.env.SPOT_ALLOW_LIVE_CREATE;
-      else process.env.SPOT_ALLOW_LIVE_CREATE = prev;
+      if (prev === undefined) delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
+      else process.env.IDLEZERO_ALLOW_LIVE_CREATE = prev;
     }
   });
 
@@ -210,10 +210,10 @@ describe('LIFE-1 P1 — the create flow reports its identity onto THIS reservati
 describe('LIFE-1 D5 — creating a box with a kept disk is checked before any spend', () => {
   const kept = '/subscriptions/sub1/resourceGroups/granted-rg/providers/Microsoft.Compute/disks/kept';
   const live = <T>(fn: () => Promise<T>) => async () => {
-    const prev = [process.env.SPOT_ALLOW_LIVE_CREATE, process.env.ALLOW_LIVE_VM_CREATE];
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
+    const prev = [process.env.IDLEZERO_ALLOW_LIVE_CREATE, process.env.ALLOW_LIVE_VM_CREATE];
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
     try { await fn(); } finally {
-      if (prev[0] === undefined) delete process.env.SPOT_ALLOW_LIVE_CREATE; else process.env.SPOT_ALLOW_LIVE_CREATE = prev[0];
+      if (prev[0] === undefined) delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; else process.env.IDLEZERO_ALLOW_LIVE_CREATE = prev[0];
       if (prev[1] === undefined) delete process.env.ALLOW_LIVE_VM_CREATE; else process.env.ALLOW_LIVE_VM_CREATE = prev[1];
     }
   };
@@ -321,8 +321,8 @@ describe('P-3 — the zone the worker will read the window in travels to the pro
 
 describe('W5-F1 — the instance the pre-spend check approved travels to the provisioner (server-set)', () => {
   it('the spec the provisioner gets carries existingDataDiskInstanceId from the check', async () => {
-    const prev = [process.env.SPOT_ALLOW_LIVE_CREATE, process.env.ALLOW_LIVE_VM_CREATE];
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
+    const prev = [process.env.IDLEZERO_ALLOW_LIVE_CREATE, process.env.ALLOW_LIVE_VM_CREATE];
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
     try {
       const m = make();
       const keptDisks = { assertUsableForNewBox: jest.fn(async () => ({ instanceId: 'uid-approved' })) };
@@ -333,7 +333,7 @@ describe('W5-F1 — the instance the pre-spend check approved travels to the pro
       const passed = (m.provisioner.provision.mock.calls[0] as unknown[] | undefined)?.[2] as Record<string, unknown> | undefined;
       expect(passed).toMatchObject({ existingDataDiskId: kept, existingDataDiskInstanceId: 'uid-approved' });
     } finally {
-      if (prev[0] === undefined) delete process.env.SPOT_ALLOW_LIVE_CREATE; else process.env.SPOT_ALLOW_LIVE_CREATE = prev[0];
+      if (prev[0] === undefined) delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; else process.env.IDLEZERO_ALLOW_LIVE_CREATE = prev[0];
       if (prev[1] === undefined) delete process.env.ALLOW_LIVE_VM_CREATE; else process.env.ALLOW_LIVE_VM_CREATE = prev[1];
     }
   });

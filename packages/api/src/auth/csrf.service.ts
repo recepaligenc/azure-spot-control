@@ -16,7 +16,7 @@ export class CsrfService {
     const isProd = process.env.NODE_ENV === 'production';
     const utils = doubleCsrf({
       getSecret: () => (process.env.CSRF_SECRET ?? process.env.SESSION_SECRET) as string,
-      cookieName: isProd ? '__Host-spot.csrf' : 'spot.csrf',
+      cookieName: isProd ? '__Host-idlezero.csrf' : 'idlezero.csrf',
       // httpOnly is forced on by csrf-csrf; the SPA reads the token from the
       // JSON body of GET /api/auth/csrf, not from the cookie.
       cookieOptions: { sameSite: 'lax', secure: isProd, path: '/' },

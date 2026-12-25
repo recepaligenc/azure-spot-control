@@ -92,11 +92,11 @@ describe('Auth (e2e)', () => {
     // cookie. With csrf-csrf's default overwrite=false, a cookie that no longer validates (e.g. after the
     // CSRF/SESSION secret rotates) made GET /auth/csrf 403 WITHOUT re-issuing a cookie → the SPA could never
     // self-heal → every login 403'd "invalid csrf token" until the user manually cleared cookies. In test env
-    // (NODE_ENV=test) the cookie is the non-prod name `spot.csrf`.
+    // (NODE_ENV=test) the cookie is the non-prod name `idlezero.csrf`.
     const agent = request.agent(server());
     const res = await agent
       .get('/api/auth/csrf')
-      .set('Cookie', 'spot.csrf=staletoken|hashthatwillnevervalidate')
+      .set('Cookie', 'idlezero.csrf=staletoken|hashthatwillnevervalidate')
       .expect(200); // must NOT 403 — it must mint a fresh pair
     const csrf = res.body.csrfToken as string;
     expect(csrf).toBeTruthy();

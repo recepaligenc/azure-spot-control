@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
-import type { MtDomainV1 } from '@spot/contracts';
+import type { MtDomainV1 } from '@idlezero/contracts';
 
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
@@ -10,9 +10,9 @@ vi.mock('../api', async (importOriginal) => ({
 import { api } from '../api';
 import { SaasDomains } from './SaasDomains';
 
-const dns = { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.spot-gatekeeper.net' } as const;
+const dns = { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.example.com' } as const;
 
-describe('SaasDomains — the real GET /mt/domains shape (UI-F-014)', () => {
+describe('SaasDomains — the real GET /v1/mt/domains shape (UI-F-014)', () => {
   it('renders a domain whose tls is an object, with its ownership and TLS status words', async () => {
     // Exactly what the server's toView returns: `tls` is { status }, never a string — the shape that used to crash the screen.
     const rows: MtDomainV1[] = [

@@ -9,7 +9,7 @@ import { MongoService } from '../src/mongo/mongo.service';
 import { AuthService } from '../src/auth/auth.service';
 import { MtVmsService } from '../src/org/mt-vms/mt-vms.service';
 import type { OrgContext } from '../src/org/org.service';
-import type { Alert } from '@spot/contracts';
+import type { Alert } from '@idlezero/contracts';
 
 // Route-level cross-org IDOR + happy-path for the org-scoped proactive alert banner (GET /api/mt/alerts). Alerts
 // are DERIVED live from the caller org's OWN VM mirror + reconcile-liveness + budget — so the banner must never

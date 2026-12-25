@@ -19,6 +19,10 @@ public static class AdapterRoutes
         app.MapGet("/v1/vendor", (HttpContext ctx, AdapterSecrets s) =>
             RequireVendor(s) ?? Results.Json(new { vendor = "configured" }));
 
+        // The name generations this build can check; the API asks before it makes a connection with one. A fact about the
+        // build, so it needs the service credential but no vendor key: an installation may use AWS without this adapter's key.
+        app.MapGet("/v1/names", () => Results.Json(new { namesTables = OwnershipNames.Generations }));
+
         // Slice 1 reads (plan §4). The API decides who may read which connection; the adapter re-checks the binding's shape.
         app.MapPost("/v1/read/inventory", (InventoryRequest r, ReadService read, CancellationToken ct) =>
             Run(() => read.Inventory(r.Binding, r.CheckTrust, ct)));

@@ -6,6 +6,7 @@ import session from 'express-session';
 import { ApiSessionStore } from './auth/api-session-store.service';
 import { CsrfService } from './auth/csrf.service';
 import { requestIdMiddleware } from './common/request-context';
+import { clearRetiredCookiesOn } from '../../vault-boot/src/index';
 import { EXPRESS_GUEST_ROUTES, isMachineRoutePath } from '../../contracts/src/machine-routes';
 
 /**
@@ -27,11 +28,13 @@ export function configureApp(app: INestApplication): void {
 
   app.use(helmet());
   app.use(cookieParser(process.env.COOKIE_SECRET ?? process.env.SESSION_SECRET));
+  // A browser that signed in before the rename still holds the old cookies; they are removed at sign-in and sign-out.
+  app.use(clearRetiredCookiesOn(/^\/api\/auth\/(?:login(?:\/2fa)?|logout)\/?$/i));
 
   // Sessions live in MongoDB (Postgres→Mongo cut-over) — TTL-expired by the store. Uses the same MONGO_URI as
   // the platform store; the collection is created on first write.
   const legacySession = session({
-      name: 'spot.sid',
+      name: 'idlezero.sid',
       store: app.get(ApiSessionStore).getStore(),
       secret: process.env.SESSION_SECRET as string,
       resave: false,
@@ -47,12 +50,12 @@ export function configureApp(app: INestApplication): void {
   app.use((req: Request, res: Response, next: NextFunction) => {
     // Local credential/CSRF endpoints do not accept gateway identity. @Public would otherwise skip
     // context verification while this middleware also skipped their cookie/session protection.
-    if (req.headers['x-spot-internal-context'] !== undefined && /^\/api\/auth\/(?:csrf|register|login(?:\/2fa)?)\/?$/i.test(req.path)) {
+    if (req.headers['x-idlezero-internal-context'] !== undefined && /^\/api\/auth\/(?:csrf|register|login(?:\/2fa)?)\/?$/i.test(req.path)) {
       return res.status(401).json({ message: 'Use the application login endpoint for this authentication mode' });
     }
     // The signed-context guard authenticates this path later. Do not load, touch or roll a co-present
     // legacy cookie: gateway identity and callback binding belong to the gateway session exclusively.
-    if (isExpressGuestRoute(req) || req.headers['x-spot-internal-context'] !== undefined) return next();
+    if (isExpressGuestRoute(req) || req.headers['x-idlezero-internal-context'] !== undefined) return next();
     legacySession(req, res, err => {
       if (err) return next(err);
       const s = req.session;
@@ -72,7 +75,7 @@ export function configureApp(app: INestApplication): void {
   // GW-2 (2026-07-26): this used to be a HAND-WRITTEN list of two paths, while the gateway kept its own list of four.
   // `POST /api/v1/wake` and `POST /api/agent/token` were machine routes to the gateway and browser routes to this
   // middleware, so they were 403'd before their token check — reproduced in `test/machine-route-csrf.e2e-spec.ts`.
-  // Both sides now derive from the ONE list in `@spot/contracts`, with a parity test.
+  // Both sides now derive from the ONE list in `@idlezero/contracts`, with a parity test.
   const csrf = app.get(CsrfService).protection;
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (isMachineRoutePath(req.path) || isExpressGuestRoute(req)) return next();
@@ -80,7 +83,7 @@ export function configureApp(app: INestApplication): void {
     // GATEWAY enforced its own CSRF on the browser leg; this leg is authenticated by the signed InternalContextV1,
     // which SessionAuthGuard verifies FAIL-CLOSED (a forged header → 401, never a session fallback). Legacy CSRF
     // would 403 these before the guard runs. Safe: a cross-site browser cannot set this custom header at all.
-    if (req.headers['x-spot-internal-context']) return next();
+    if (req.headers['x-idlezero-internal-context']) return next();
     return csrf(req, res, next);
   });
 

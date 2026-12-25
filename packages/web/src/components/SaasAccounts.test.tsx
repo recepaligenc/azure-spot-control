@@ -32,7 +32,7 @@ import { MicrosoftConnectionWizard } from './MicrosoftConnectionWizard';
 import { canonicalUrl } from '../lib/routes';
 import { maskExpiryText, parsePastedCredentials, removalBoxesLine } from './ConnectAccountWizard';
 import type { MtAccount } from '../api';
-import type { AzureInteractiveConnectionV1, ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { AzureInteractiveConnectionV1, ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { previewV3 } from '../test/expressPreview';
 
 describe('removalBoxesLine — what removing an account does to its boxes, stated before the customer confirms', () => {
@@ -418,7 +418,7 @@ describe.runIf(IS_MOCK)('ConnectAccountWizard — side-effect chain + mutation b
 
     // the ARN encodes the entered account id (A3 account-match) and the catalog role name the IaC creates — a
     // grammar-valid value the REAL `complete` accepts, NOT a fabricated placeholder it would reject (codex F1).
-    await waitFor(() => expect(mt.onboarding.complete).toHaveBeenCalledWith('bind1', { aws: { assumeRoleArn: `arn:aws:iam::${AWS_ID}:role/spot-gatekeeper-role` } }));
+    await waitFor(() => expect(mt.onboarding.complete).toHaveBeenCalledWith('bind1', { aws: { assumeRoleArn: `arn:aws:iam::${AWS_ID}:role/idlezero-role` } }));
     // MUTATION BOUNDARY: no grant/offboard ever fires from the connect flow (the live apply is owner-run/out-of-band).
     expect(mt.accountGrant).not.toHaveBeenCalled();
     // CASCADE: after a verified connect the list reloads (accounts called again) — the account appears in the list.
@@ -440,7 +440,7 @@ describe.runIf(IS_MOCK)('ConnectAccountWizard — side-effect chain + mutation b
     await userEvent.click(await within(dialog).findByRole('button', { name: /Register applied install/i }));
     // complete sends the grammar-valid WIF provider + the pre-filled SA email — the EXACT body the real API accepts.
     await waitFor(() => expect(mt.onboarding.complete).toHaveBeenCalledWith('bind1', {
-      gcp: { wifProvider: GCP_WIF, serviceAccountEmail: `spot-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com` },
+      gcp: { wifProvider: GCP_WIF, serviceAccountEmail: `idlezero-runtime@${GCP_PROJECT_ID}.iam.gserviceaccount.com` },
     }));
     expect(mt.accountGrant).not.toHaveBeenCalled(); // mutation boundary: no live grant from the connect flow
   });
@@ -822,7 +822,7 @@ describe('ConnectAccountWizard — Service Principal branch (credential-model re
     const dialog = await openSp();
     await walkToGrant(dialog); // → step 5 (Grant & register)
     // the isolation note is ACCURATE (codex High r2): Azure grants RG-wide VM perms; managedBy is an app-side filter
-    expect(within(dialog).getAllByText(/managedBy=spot-gatekeeper/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/managedBy=idlezero/).length).toBeGreaterThan(0);
     expect(within(dialog).getAllByText(/app-side filter, not an Azure limit/i).length).toBeGreaterThan(0);
   });
 

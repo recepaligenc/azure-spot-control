@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handle, resetMockState, setRole, setScenario } from '@spot/web-mock';
-import { isOpen, opGroup, type BoxOperationStateV1, type BoxOperationStepKindV1, type BoxOperationStepStatusV1, type BoxOperationStepV1, type BoxOperationV1, type KeptDiskV1 } from '@spot/contracts';
+import { handle, resetMockState, setRole, setScenario } from '@idlezero/web-mock';
+import { isOpen, opGroup, type BoxOperationStateV1, type BoxOperationStepKindV1, type BoxOperationStepStatusV1, type BoxOperationStepV1, type BoxOperationV1, type KeptDiskV1 } from '@idlezero/contracts';
 import type { MtVm } from '../../api';
 import {
   attachEmptyMessage, boxTakesDisk, groupCost, isOpenOp, isRunningNow, keptDiskAttachBlock, newBoxFits, opBadge, opPresentation, opsInView,

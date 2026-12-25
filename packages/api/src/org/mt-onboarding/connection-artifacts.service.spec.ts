@@ -53,9 +53,9 @@ describe('GCP rotation artifact',()=>{
     const keys=['old','next'].map(kid=>({kid,privateKeyPem:generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'pem',type:'pkcs8'}).toString()}));
     delete process.env.GCP_WIF_KEY_ID;delete process.env.GCP_WIF_SIGNING_KEY_PEM;
     process.env.GCP_WIF_ISSUER='https://issuer.test/gcp';process.env.GCP_WIF_SIGNING_KEYRING_JSON=JSON.stringify({v:1,defaultKid:'old',keys});
-    const doc={_id:'cc'+'a'.repeat(24),provider:'gcp',gcp:{projectId:'customer-project',projectNumber:'123456789012',poolId:'existing-pool',providerId:'inventory',serviceAccount:'existing@customer-project.iam.gserviceaccount.com',issuer:process.env.GCP_WIF_ISSUER,audience:'https://iam.googleapis.com/existing',subject:'o1:existing'}} as CloudConnectionDoc;
+    const doc={_id:'cc'+'a'.repeat(24),provider:'gcp',gcp:{projectId:'customer-project',projectNumber:'123456789012',poolId:'spot-0123456789abcdef',providerId:'inventory',serviceAccount:'spot-inv-0123456789abcdef@customer-project.iam.gserviceaccount.com',issuer:process.env.GCP_WIF_ISSUER,audience:'https://iam.googleapis.com/existing',subject:'o1:existing'}} as CloudConnectionDoc;
     const artifact=await new ConnectionArtifactsService(new GcpWorkloadAssertion()).artifact(doc);
-    expect(artifact.content).toContain('existing-pool');expect(artifact.content).toContain('o1:existing');
+    expect(artifact.content).toContain('spot-0123456789abcdef');expect(artifact.content).toContain('o1:existing');
     expect(artifact.content).toContain('\\"kid\\":\\"old\\"');expect(artifact.content).toContain('\\"kid\\":\\"next\\"');
     expect(artifact.content).not.toMatch(/PRIVATE KEY|\\"d\\"/);
     expect(artifact.instructions.join(' ')).toMatch(/replaces the previous set/);

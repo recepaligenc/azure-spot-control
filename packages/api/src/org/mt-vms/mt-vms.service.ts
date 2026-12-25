@@ -36,7 +36,7 @@ import { backoffWindowEndsAt, type FailureClass } from '../../reconcile-shared/r
 import { isStartPending } from '../../reconcile-shared/pending-start';
 // The CONTRACT's ScheduleInput — the request shape, with optional times and a tz. Aliased at the import so the
 // distinction from schedule-validate's NormalizedScheduleInput is visible at every use site.
-import type { VmPlan, ScheduleInput as CreateScheduleInput } from '@spot/contracts';
+import type { VmPlan, ScheduleInput as CreateScheduleInput } from '@idlezero/contracts';
 import { validateScheduleInput } from './schedule-validate';
 import { sshFingerprint } from '../mt-ssh-keys/ssh-fingerprint';
 import { MtSshKeysService } from '../mt-ssh-keys/mt-ssh-keys.service';
@@ -48,7 +48,7 @@ import { UserStore } from '../../users/user-store.service';
 import { actorLookupId } from '../actor-name';
 import { OwnershipRepo } from '../ownership/ownership.repo';
 import { operationView } from '../ownership/ownership-operations.service';
-import type { OwnershipOperationViewV1, CreateFromTemplateV1 } from '@spot/contracts';
+import type { OwnershipOperationViewV1, CreateFromTemplateV1 } from '@idlezero/contracts';
 import { CreateJourneyService, createPayloadHash, requestedManifestOf, type CreateProgressPort } from '../mt-box-templates/create-journey.service';
 import { MtIdleService } from '../mt-idle/mt-idle.service';
 import { BOX_ADDRESS_PORT, type BoxAddressPort } from '../mt-domains/box-address.port';
@@ -105,7 +105,7 @@ export interface CreateServerSpec {
   priority?: 'spot' | 'on-demand'; // BEYOND-SPOT C1 — default 'spot'; on-demand rejects maxPrice, allows B-series
   confirmOnDemand?: boolean; // §5.5 guardrail: acknowledges an over-threshold on-demand spend
   project?: string | null;
-  // Create-box live fields (design/CREATE-BOX-LIVE-DESIGN.md §3.1 — the @spot/contracts CreateBoxRequestV1 shape;
+  // Create-box live fields (design/CREATE-BOX-LIVE-DESIGN.md §3.1 — the @idlezero/contracts CreateBoxRequestV1 shape;
   // ALL optional = additive). Enforced by the DTO grammar + the provisioner's live-path gates.
   sshPublicKey?: string;
   osDiskGb?: number;
@@ -120,9 +120,9 @@ export interface CreateServerSpec {
    *  in — the box's own tz → the org default → SCHEDULE_TZ (`scheduleTzFor`). The provisioner uses it to bound the
    *  birth override at the schedule's next close; it is NOT written to the box's `scheduleTz` tag (the org default is
    *  resolved live by the worker, so a later change of it must still take effect). Set only when a schedule is enabled.
-   *  Lives on this service-owned type, not in @spot/contracts, so the wire contract is unchanged. */
+   *  Lives on this service-owned type, not in @idlezero/contracts, so the wire contract is unchanged. */
   scheduleTz?: string;
-  provisionMode?: 'mock' | 'live'; // DEV per-box mock-vs-real choice; 'live' honoured ONLY when SPOT_ALLOW_LIVE_CREATE
+  provisionMode?: 'mock' | 'live'; // DEV per-box mock-vs-real choice; 'live' honoured ONLY when IDLEZERO_ALLOW_LIVE_CREATE
   // is on (else 400), 'mock' always mocks, omitted follows the gate (see MtVmProvisioner.resolveLiveDecision).
   /** REQ-BOX-TEMPLATE: the journaled create id (UUID). Present ⇒ the attempt is recorded on the reservation row and a retry finds it. */
   requestId?: string;
@@ -468,7 +468,7 @@ export class MtVmsService {
     // on-demand LIVE create FAILS CLOSED (codex C1-blocker): the regular-VM ARM path (createRegularVm, priority=Regular,
     // no maxPrice) is NOT wired — the provisioner would call createSpotVm (a SPOT VM with maxPrice) for an on-demand
     // request. So whenever live create is on, an on-demand attempt is refused (the mock path still works). The distinct
-    // SPOT_ALLOW_LIVE_ON_DEMAND_CREATE flag only becomes meaningful once createRegularVm dispatches by priority.
+    // IDLEZERO_ALLOW_LIVE_ON_DEMAND_CREATE flag only becomes meaningful once createRegularVm dispatches by priority.
     if (priority === 'on-demand' && dec.live) {
       throw new BadRequestException('on-demand LIVE create is not wired yet (the regular-VM ARM path is a future GATE-D step) — the mock path still works');
     }
@@ -635,7 +635,7 @@ export class MtVmsService {
       throw err;
     }
 
-    // 2) provision Azure (LIVE only behind SPOT_ALLOW_LIVE_CREATE — GATE-D; else mock). On failure, compensate the
+    // 2) provision Azure (LIVE only behind IDLEZERO_ALLOW_LIVE_CREATE — GATE-D; else mock). On failure, compensate the
     //    reservation — EXCEPT on timeout (codex R2-B1): the LRO may still land, so the row is MARKED (keeps its cap
     //    slot honestly) and the worker-side reaper resolves it by the spotCreateId tag either way.
     let azureId: string;
@@ -846,7 +846,7 @@ export class MtVmsService {
 
   /**
    * The provisioning seam (design/CREATE-BOX-LIVE-DESIGN.md): delegates to MtVmProvisioner — MOCK unless
-   * SPOT_ALLOW_LIVE_CREATE=1 (GATE-D, owner-flipped). Kept as a protected method so tests can still override the seam.
+   * IDLEZERO_ALLOW_LIVE_CREATE=1 (GATE-D, owner-flipped). Kept as a protected method so tests can still override the seam.
    */
   protected async provisionSpotVm(ctx: OrgContext, account: AccountDoc, spec: CreateServerSpec, id: string, progress?: CreateProgressPort): Promise<string> {
     // LIFE-1 Part P1: the create flow reports the VM/OS-disk identity it made onto THIS reservation row
@@ -864,7 +864,7 @@ export class MtVmsService {
     return view ? { ...safe, ownershipOperation: view } : safe;
   }
 
-  /** DEV provision-mode config for the create wizard: can a live create run? BOTH SPOT_ALLOW_LIVE_CREATE and the
+  /** DEV provision-mode config for the create wizard: can a live create run? BOTH IDLEZERO_ALLOW_LIVE_CREATE and the
    *  per-run ALLOW_LIVE_VM_CREATE must be on — the wizard never offers "Live" on a server that would refuse it. */
   provisionConfig(): { liveCreateEnabled: boolean; spendEnabled: boolean } {
     // spendEnabled: the money switch alone — box actions that create or enlarge a billed resource need it (Part G)

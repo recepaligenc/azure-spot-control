@@ -1,7 +1,7 @@
 import {
   isOpen, opGroup, placementFits,
   type BoxOperationGroupV1, type BoxOperationStepV1, type BoxOperationV1, type KeptDiskV1, type VmDisk,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { MtVm } from '../../api';
 import { formatMoney } from '../../lib/money';
 

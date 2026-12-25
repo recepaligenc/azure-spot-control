@@ -5,13 +5,13 @@ import { MongoService } from '../src/mongo/mongo.service';
 import { OrgStore } from '../src/org/org-store';
 import { AzureDeleteOps, type NicInventory, type ResourceInventory, type VmInventory } from '../src/azure/azure-delete-ops.service';
 import { AzureLockService } from '../src/azure/azure-lock.service';
-import { MANAGED_BY_VALUE, TAG } from '../src/azure/vm-tags';
 import { MtVmProvisioner, CreateTimeoutError } from '../src/org/mt-vms/mt-vm-provisioner';
 import type { CreateProgressPort } from '../src/org/mt-box-templates/create-journey.service';
 import { BoxStorageReader, KeptDiskReader } from '../src/org/mt-box-templates/box-storage.reader';
 import type { CreateResourceKind } from '../src/org/mt-box-templates/box-template.types';
 import { assertMongoIfRequired } from './mongo-guard';
 import { FakeKept, FakeStorage, type Actor, type Booted } from './box-templates-harness';
+import { NAMES } from './connection-names';
 
 /**
  * Shared bootstrap for the WIRED box-template suites (REQ-BOX-TEMPLATE T4): the real `AppModule` — the template module is now
@@ -84,7 +84,7 @@ export class FakeAzure {
 
 /** A disk the app created and kept (unattached), as `isKept` reads it. */
 export const keptDiskInv = (name: string, nonce: string, over: Partial<ResourceInventory> = {}): ResourceInventory => ({
-  id: diskArm(name), name, instanceId: `uid-${name}`, tags: { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: nonce, [TAG.spotCreatedBy]: nonce },
+  id: diskArm(name), name, instanceId: `uid-${name}`, tags: { [NAMES.managedBy]: NAMES.managedValue, [NAMES.owner]: nonce, [NAMES.createdBy]: nonce },
   provisioningState: 'Succeeded', attachedTo: null, diskState: 'Unattached', sizeGiB: 64, sku: 'Premium_LRS', location: 'eastus', zones: [], ...over,
 });
 
@@ -198,7 +198,7 @@ export class FakeProvisioner {
 
   private materialize(w: { key: CreateResourceKind; resName: string; arm: string | null }, vmName: string, nonce: string): void {
     if (!w.arm) return;
-    const tags = { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: nonce };
+    const tags = { [NAMES.managedBy]: NAMES.managedValue, [NAMES.owner]: nonce };
     if (w.key === 'vm') {
       this.azure.put({ kind: 'vm', id: w.arm, inv: { id: w.arm, name: vmName, vmId: `vmguid-${vmName}`, location: 'eastus', zones: [], tags, provisioningState: 'Succeeded', osDisk: null, dataDisks: [], nics: [] } });
     } else if (w.key === 'nic') {
@@ -254,5 +254,5 @@ export async function addAccount(b: Wired, a: Actor): Promise<{ id: string; nonc
 
 let n = 0;
 export const uuid = (): string => `3f2b8c1e-4d5a-4b6c-8d7e-${String(Date.now() % 1e6).padStart(6, '0')}${String(++n).padStart(6, '0')}`;
-export const liveOn = () => { process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; };
-export const liveOff = () => { delete process.env.SPOT_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; };
+export const liveOn = () => { process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; };
+export const liveOff = () => { delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; };

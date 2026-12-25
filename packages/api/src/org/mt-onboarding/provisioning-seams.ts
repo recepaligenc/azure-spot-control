@@ -3,7 +3,7 @@
  * `ProvisionEventSource` and M6-owned `RegisterActivatorKey` contracts.
  *
  * Each service OWNS its data; M7 only REQUESTS provisioning across these narrow, versioned interfaces (defined in
- * `@spot/contracts`), so M7 never reaches into another bounded context's store shape (§3.6). M7's tests inject a
+ * `@idlezero/contracts`), so M7 never reaches into another bounded context's store shape (§3.6). M7's tests inject a
  * mock; the INTEGRATION STAGE binds the real M5/M6 adapters to these tokens. Until then the default bindings throw
  * a clear deferred-wiring error (honest — the cross-module write is a separate follow-up per the brief), so a
  * non-test caller never silently no-ops a provisioning request.

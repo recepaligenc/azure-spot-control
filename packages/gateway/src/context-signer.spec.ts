@@ -1,10 +1,10 @@
 import { importSPKI, jwtVerify } from 'jose';
-import { INTERNAL_CONTEXT_AUD, INTERNAL_CONTEXT_ISS } from '@spot/contracts';
+import { INTERNAL_CONTEXT_AUD, INTERNAL_CONTEXT_ISS } from '@idlezero/contracts';
 import { ContextSigner, bodyHash } from './context-signer';
 
 const CLAIMS = {
   userId: 'u1',
-  idp: { iss: 'https://kc/realms/spot', sub: 'abc' },
+  idp: { iss: 'https://kc/realms/idlezero', sub: 'abc' },
   orgId: 'oaaa111',
   role: 'org-admin',
   subtreeIds: ['oaaa111', 'obbb222'],

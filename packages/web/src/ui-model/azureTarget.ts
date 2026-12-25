@@ -1,4 +1,4 @@
-import type { AzureInteractiveConnectionV1 } from '@spot/contracts';
+import type { AzureInteractiveConnectionV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 
 /**

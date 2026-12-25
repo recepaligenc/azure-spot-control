@@ -64,7 +64,7 @@ describe('AzureComputeService — GATE-D covers EVERY live tag-write path (defau
 
   it('claimUnmanagedVm (the adoption path): gate OFF → throws + ZERO tag write', async () => {
     const { svc, tagFetch } = svcWith({ tags: {}, priority: 'Spot' });
-    await expect(svc.claimUnmanagedVm(account, 'rg', 'box', { managedBy: 'spot-gatekeeper', spotOrg: 'n' }, testOnlyLedgerToken())).rejects.toBeInstanceOf(LiveTagWriteGatedError);
+    await expect(svc.claimUnmanagedVm(account, 'rg', 'box', { managedBy: 'spot-gatekeeper', spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa' }, testOnlyLedgerToken())).rejects.toBeInstanceOf(LiveTagWriteGatedError);
     expect(tagFetch).not.toHaveBeenCalled();
   });
 
@@ -83,7 +83,7 @@ describe('AzureComputeService.mergeScheduleTags — Tags-API Merge (gate ON for 
   it('the Merge body carries ONLY the four schedule keys — a concurrent override/spotOrg/managedBy tag is untouchable by construction', async () => {
     const liveTags = {
       [TAG.managedBy]: 'spot-gatekeeper',
-      [TAG.spotOrg]: 'n-nonce',
+      [TAG.spotOrg]: 'naaaaaaaaaaaaaaaaaaaaaaaa',
       [TAG.manualOverride]: 'run', // a concurrent override the schedule write must NOT clobber
       [TAG.manualOverrideMeta]: JSON.stringify({ actionId: 'k-fresh' }),
     };
@@ -124,7 +124,7 @@ describe('AzureComputeService.removeTags — Tags-API selective Delete (gate ON)
   afterEach(() => { if (original === undefined) delete process.env.ALLOW_LIVE_TAG_WRITES; else process.env.ALLOW_LIVE_TAG_WRITES = original; });
 
   it('deletes ONLY the named keys via the Delete operation (unrelated keys are not in the request)', async () => {
-    const { svc, tagFetch } = svcWith({ tags: { managedBy: 'spot-gatekeeper', spotOrg: 'n', keep: 'me' } }, { ok: true }, { tags: { spotOrg: 'n', keep: 'me' } });
+    const { svc, tagFetch } = svcWith({ tags: { managedBy: 'spot-gatekeeper', spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa', keep: 'me' } }, { ok: true }, { tags: { spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa', keep: 'me' } });
     await svc.removeTags(account, 'rg', 'box', ['managedBy'], testOnlyLedgerToken());
     const body = bodyOf(tagFetch.mock.calls[0]);
     expect(body.operation).toBe('Delete');

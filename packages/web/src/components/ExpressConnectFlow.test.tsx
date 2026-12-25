@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { ExpressConnectFlow, AzureInteractiveConnectPanel, expressFailureMessage } from './ExpressConnectFlow';
 import { api } from '../api';
-import { providerResultLine, type DiscoveryResultV1, type ExpressConnectAttemptV1 } from '@spot/contracts';
+import { providerResultLine, type DiscoveryResultV1, type ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { previewV3 } from '../test/expressPreview';
 
 vi.mock('../api', () => ({
@@ -2094,13 +2094,17 @@ describe('round 5 (codex 5W1) — messages name an action the reader has; discov
   const REASONS: Record<NonNullable<ExpressConnectAttemptV1['failureReason']>, true> = {
     'azure-directory-required': true, 'consent-declined': true, 'no-role-assignment-right': true, 'role-definition-rejected': true,
     'assignment-refused': true, 'grant-identity-mismatch': true, 'provider-unavailable': true, expired: true, superseded: true,
-    'taken-over': true, 'timed-out': true, 'name-taken': true,
+    'taken-over': true, 'timed-out': true, 'name-taken': true, 'names-not-ready': true,
   };
   const OWNER_ONLY = /Finish setup|start (?:a new|the permission review|again)|Start again|Restart|Start a new|Choose the directory|reconnect|Create a link/i;
   it.each([...Object.keys(REASONS), 'admin-rights-missing', null])('5W1-B3: the guest wording for %s names only what the guest can do', reason => {
     const guest = (expressFailureMessage as (r: string | null, f?: boolean, a?: 'owner' | 'guest') => string)(reason, false, 'guest');
     expect(guest).not.toMatch(OWNER_ONLY);
     expect(guest).toMatch(/ask the person who sent you this link|nothing else is needed/i);
+  });
+  it('a setup stopped because an older version may still reach the database tells the owner to restart, then to finish', () => {
+    expect(expressFailureMessage('names-not-ready', true)).toBe('IdleZero could not check that every part of it is up to date, so this setup stopped before its next step. Restart IdleZero with its current version, then use Finish setup.');
+    expect(expressFailureMessage('names-not-ready')).toMatch(/Restart IdleZero with its current version, then start again\.$/);
   });
   it('5W1-B3: the owner wording is unchanged by the audience', () => {
     expect(expressFailureMessage('timed-out', true)).toBe('This setup ran out of time before its next Azure change; nothing further was started. Use Finish setup to complete it.');

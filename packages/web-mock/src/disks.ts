@@ -8,7 +8,7 @@
 // Ids are ARM-shaped (`/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Compute/disks/<name>`) exactly as
 // the real `listDisks` returns them, because the kept-disk routes refuse anything else (the real ID_SHAPE check), and a
 // disk's resource group is its account's — so a disk of one account can never be attached to another account's box.
-import type { VmDisk } from '@spot/contracts';
+import type { VmDisk } from '@idlezero/contracts';
 import { db, MOCK_SUBSCRIPTION_ID } from './data';
 import { getScenario } from './scenarios';
 

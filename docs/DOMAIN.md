@@ -214,7 +214,7 @@ whole region). Neither of the last two is a permission problem.
   no managed slice, which is correct — they are not ours. §3's standing disclosure is unchanged: the figures
   cover **compute + disk + public IP**, and **network/egress is still not measured**.
 
-- Isolation gates (must never touch unmanaged VMs): `managedBy=spot-gatekeeper` tag + optional `MANAGED_NAME_PREFIX`. ✅
+- Isolation gates (must never touch unmanaged VMs): `managedBy` tag with a value of ours (`spot-gatekeeper`; `idlezero` for connections with a generation-2 code; which set applies follows the connection for life, and a new connection gets the set named in `packages/contracts/src/connection-names.ts`) + optional `MANAGED_NAME_PREFIX`. ✅
   Under `PAYLAŞIMLI` this gained a second question the gate already answers: TWO MANAGED ORGS may now share one
   subscription. A VM carries ONE org nonce, `vmBelongsToOrgAccount` is applied on every rich op via `resolveLive`
   (fresh tag + DB row + resourceId, mismatch REFUSES rather than transfers), and adoption is decided by a DB
@@ -399,7 +399,8 @@ measured fact (reconciler stays read-only on intent).
   (`POST :id/verify`) — and **remove** it after the name is re-typed (`DELETE :id`, which also releases its machines' wake
   addresses). The live authoritative DNS check sits behind **`DOMAINS_LIVE_DNS`** (Part B, owner GATE D); without it the
   server reports `GET /mt/domains/capabilities` → `liveDnsCheck: false`, a domain stays `verifying`, and the screen says
-  so above the list.
+  so above the list. The address customers point their name at is the installation's own setting **`ACTIVATOR_DNS_TARGET`**;
+  without it registering a domain is refused and no address is shown (2026-12-25, OSS-P2-005 wave 4a).
 - **DEFERRED (repo-external):** wildcard DNS, ACME cert issuance/renewal, activator routing reconcile, SNI host routing
   — all **depend on the activator** (un-built, §11.1) and external systems (DNS provider, ACME CA → onboarding + possibly cost).
   Until then every TLS status stays `none` and a mapped address stays `pending`; the screen's footer says both.
@@ -442,7 +443,7 @@ safe/autonomous to build behind their guards; **connector + platform are read-on
 ## 12. Event ingestion — the vocabulary (2026-08-31)
 
 The words this part of the system uses, written down because they were being invented per-file. The UI-consistency
-canon's labels and the `@spot/contracts` types both cite this section; where the code and this list disagree, one
+canon's labels and the `@idlezero/contracts` types both cite this section; where the code and this list disagree, one
 of them is a defect rather than a synonym.
 
 **Every claim below is TAGGED**, because the row this section replaced went stale precisely by mixing kinds, and

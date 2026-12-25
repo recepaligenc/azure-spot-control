@@ -189,11 +189,11 @@ From the repository root:
 
 ```bash
 corepack yarn install --immutable
-VITE_MOCK=1 VITE_GATEWAY_ORIGIN= corepack yarn workspace @spot/web dev --host 127.0.0.1 --port 6510 --strictPort
+VITE_MOCK=1 VITE_GATEWAY_ORIGIN= corepack yarn workspace @idlezero/web dev --host 127.0.0.1 --port 6510 --strictPort
 ```
 
 Open **http://127.0.0.1:6510/**. The same application components use the development
-`@spot/web-mock` data layer; the visible mock toolbar lets you change the persona
+`@idlezero/web-mock` data layer; the visible mock toolbar lets you change the persona
 and scenario. This preview does not start the API, authenticate against Keycloak,
 connect an Azure account or validate real provider behavior. Stop it with Ctrl+C.
 If port 6510 is already used, stop that preview or choose another free local port
@@ -215,7 +215,7 @@ Before first startup, configure these together:
 1. Copy `.env.example` to a private `.env` without overwriting an existing one.
    Set `NODE_ENV=production`, `API_PORT=6501` (the gateway targets `api:6501`;
    `.env.example` already has it),
-   `MONGO_DB=spotctl`, and the actual `APP_DOMAIN` / `API_DOMAIN` hostnames.
+   `MONGO_DB=idlezero`, and the actual `APP_DOMAIN` / `API_DOMAIN` hostnames.
    `APP_BASE_URL` must match the app's HTTPS origin. For split domains,
    `VITE_GATEWAY_ORIGIN` must be the HTTPS gateway origin at web image build time.
 2. Provide DNS/hosts entries and a trusted TLS edge. Route `/` and static assets
@@ -238,10 +238,23 @@ Before first startup, configure these together:
    consumers get separate credential volumes. Existing values are preserved, so an
    environment edit is not a secret-rotation procedure. Historical secret placeholders
    in `.env.example` are not a reason to copy secret values into Compose or source.
+
+   **A new installation is authorised once, before its first start:**
+
+   ```bash
+   docker compose run --rm bootstrap
+   ```
+
+   It checks that the secret store, the database and the sign-in server's database of
+   this project are empty and then writes an installation ticket (an id, no secret).
+   Without a ticket the start stops with `no installation exists under this project
+   name`, and nothing is initialised. This is on purpose: an update of an existing
+   installation, or a lost data volume, can then never start as a new, empty
+   installation. On data that already exists `bootstrap` refuses and changes nothing.
    Before the first Vault initialization, either set `ADMIN_PASSWORD` to a unique
    private bootstrap password through the private environment configuration, or
    leave it empty: the initializer then generates a random one and stores it only
-   in Vault (`secret/spot-api`, field `ADMIN_PASSWORD`), where an operator with
+   in Vault (`secret/idlezero-api`, field `ADMIN_PASSWORD`), where an operator with
    Vault access can read it. There is no built-in default password.
    Changing `.env` after initialization does not rotate that stored password. Follow
    [the authentication design](docs/AUTH-ARCHITECTURE.md) for user provisioning.
@@ -252,7 +265,7 @@ Before first startup, configure these together:
    "Connect Microsoft" answers that it is not configured until you come back to it.
    Once a client id is set (`AUTH_SSO_CLIENT_ID`, or `EXPRESS_CLIENT_ID`), the API
    refuses to start until the field `AUTH_SSO_CLIENT_SECRET` exists in Vault
-   (`secret/spot-api`). No job generates it: it is the client secret of an
+   (`secret/idlezero-api`). No job generates it: it is the client secret of an
    application you register in your own Microsoft Entra tenant. Set that
    application's client id in `.env` and register its redirect address as described in
    [the Microsoft connection runbook](docs/AZURE-OAUTH-LIVE-RUNBOOK.md). Then start
@@ -263,13 +276,13 @@ Before first startup, configure these together:
    ```bash
    docker compose up -d vault vault-permission-fix vault-unsealer vault-init
    read -rsp 'Microsoft client secret: ' K; echo
-   printf %s "$K" | docker compose exec -T vault-unsealer sh -c '. /vault-credentials/spot-vault-keys.txt; VAULT_TOKEN=$ROOT_TOKEN vault kv patch secret/spot-api AUTH_SSO_CLIENT_SECRET=-'; unset K
+   printf %s "$K" | docker compose exec -T vault-unsealer sh -c '. /vault-credentials/idlezero-vault-keys.txt; VAULT_TOKEN=$ROOT_TOKEN vault kv patch secret/idlezero-api AUTH_SSO_CLIENT_SECRET=-'; unset K
    ```
 
    With a client id set and this step skipped, the API container restarts in a loop
    and its log says `required secret field AUTH_SSO_CLIENT_SECRET … refusing to boot`.
 6. Keep `ALLOW_LIVE_VM_CREATE`, `ALLOW_LIVE_TAG_WRITES` and
-   `ALLOW_LIVE_ROLE_GRANT` false. Leave `SPOT_ALLOW_LIVE_CREATE` unset. Start with
+   `ALLOW_LIVE_ROLE_GRANT` false. Leave `IDLEZERO_ALLOW_LIVE_CREATE` unset. Start with
    no cloud connections: startup does not need a connected cloud account or any
    cloud resource. The one Microsoft prerequisite is the application secret of
    step 5.
@@ -278,6 +291,7 @@ On a host whose configuration above is already prepared:
 
 ```bash
 docker compose --profile gateway config --quiet
+docker compose run --rm bootstrap   # only before the FIRST start of a new installation (step 4)
 docker compose --profile gateway up -d --build
 docker compose --profile gateway ps
 ```
@@ -289,6 +303,17 @@ edge. A healthy web container alone does not prove login or cloud access. Keep
 `REQUIRE_2FA=true` for the real authentication policy; a password-only development
 session is not evidence that OTP delivery or enforcement works. Production email
 OTP delivery has not been verified yet.
+
+### Updating
+
+An installation made before the rename (Compose project `azure-spot-control`) is not started by this <!-- rename-keep -->
+version: its secret-store entries, its database and its database users carry the old names, and a
+start on them stops with a sentence that says so. It is carried over by a tool that copies the old
+volumes to the new project name and renames what is inside the copy; the old volumes are only read.
+The steps, the checks and the way back are in
+[scripts/idlezero-move/README.md](scripts/idlezero-move/README.md). After the first start the tool
+compares the running installation with what it wrote (`verify`); `reverse` brings a moved installation
+back to the old names, with what was written since.
 
 ### Ports
 
@@ -312,12 +337,12 @@ under [infra/nginx/](infra/nginx/) refer to it.
 ### Database access
 
 MongoDB requires a login. It starts with a keyfile, and the `db-init` job creates
-three users on every start: an administrator (`spot_root`), `spot_api` (read-write
-on the platform database only) and `spot_gateway` (the organization directory and
+three users on every start: an administrator (`idlezero_admin2`), `idlezero_api2` (read-write
+on the platform database only) and `idlezero_gateway` (the organization directory and
 its own session collections only). The job also checks that a connection without a
 login is refused and prints the result (`docker compose logs db-init`). API and
-gateway take the user name from Compose (`MONGO_USER`) and their own password from
-Vault at boot.
+gateway take their own password from Vault at boot. The API's login name is part of the
+program; the gateway takes its name from Compose (`MONGO_USER`).
 
 - **Upgrading an installation that ran without a database login:** back up first,
   then start with the command above, including `--build`. The stored documents are
@@ -325,11 +350,20 @@ Vault at boot.
   cannot log in: without `--build` the database is protected, and the API and the
   gateway stop at boot with MongoDB's "requires authentication" error until they
   are rebuilt.
-- **Going back** means reverting this change as a whole (Compose files and service
+- **Going back to an installation without a login** means reverting that change as a whole (Compose files and service
   code together) and starting again with `--build`, keeping the data and Vault
   volumes. The database then accepts connections without a login again. Removing
   only `--keyFile` is not a way back: `db-init` fails its own check and the
   services that wait for it do not start.
+- **Updating from a version that used the logins `idlezero_root` and `idlezero_api`:** back up the database first, then
+  start with the command above, including `--build`. `db-init` moves the administrator and API logins to new names
+  (`idlezero_admin2`, `idlezero_api2`; same passwords, no stored document is changed) and takes the earlier ones away, so
+  an older API image can no longer read or write. An older API or `db-init` started afterwards stops by itself.
+  An interrupted update is repaired by the next start.
+- **Going back to such a version** needs the earlier logins:
+  stop `api` and `gateway`, then run `infra/mongo/logins-back.js` (the exact command is at the top of that file). It
+  refuses when a connection, setup or domain with the newer IdleZero names exists; this version is then the oldest one
+  you may run.
 - **Administrator shell** (the password is read from a mounted file, never typed):
   `docker compose run --rm --entrypoint mongosh db-init "mongodb://127.0.0.1:27017/admin?directConnection=true" --shell --eval 'load("/init/as-root.js")'`
 - **Operator scripts** that take `MONGO_URI` (`scripts/migrate-*.mjs`,

@@ -20,14 +20,14 @@ const plan: PrivateAccessPlanV1 = { infraKind: 'bastion', steps: ['provision bas
 
 describe('assertNoLiveNetworkMutation — the runtime GATE-D guard (§8.1, codex MAJOR #1)', () => {
   it('THROWS GateDRequiredError when the owner flag is OFF (default) — a live mutation can never silently fire', () => {
-    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { SPOT_ALLOW_LIVE_NETWORK_MUTATION: undefined })).toThrow(GateDRequiredError);
+    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION: undefined })).toThrow(GateDRequiredError);
   });
   it('THROWS when the flag is any non-"1" value (only an explicit owner opt-in passes)', () => {
-    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { SPOT_ALLOW_LIVE_NETWORK_MUTATION: 'true' })).toThrow(GateDRequiredError);
-    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { SPOT_ALLOW_LIVE_NETWORK_MUTATION: '0' })).toThrow(GateDRequiredError);
+    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION: 'true' })).toThrow(GateDRequiredError);
+    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION: '0' })).toThrow(GateDRequiredError);
   });
   it('does NOT throw when the owner explicitly set the flag to "1" (GATE-D opened by the owner)', () => {
-    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { SPOT_ALLOW_LIVE_NETWORK_MUTATION: '1' })).not.toThrow();
+    expect(() => assertNoLiveNetworkMutation('applyRuleSet', { IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION: '1' })).not.toThrow();
   });
 });
 

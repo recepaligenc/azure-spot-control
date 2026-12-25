@@ -10,6 +10,7 @@ import { ExpressGrantGatedError } from './express-grant-gate';
 import { bindExpressAccount, type ExpressAccountBinding } from './express-account-binding';
 import type { OrgContext } from '../org.service';
 import type { AccountDoc, MongoAccountsRepo } from '../repos/accounts.repo';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 const TENANT = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const SUB = '11111111-2222-3333-4444-555555555555';
@@ -107,13 +108,13 @@ function harness() {
   const oauth = { issue: jest.fn() };
   const reader = new ExpressTokenReader({ get: async () => entra.jwks } as never);
   const accounts = { findExpressCreateConflict: jest.fn<ReturnType<MongoAccountsRepo['findExpressCreateConflict']>, Parameters<MongoAccountsRepo['findExpressCreateConflict']>>(async () => null),
-    get: jest.fn(async () => ({ _id: 'existing', orgId: ctx.orgId, source: 'express-app', connectRoute: 'express',
+    get: jest.fn(async () => ({ _id: 'existing', spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa', orgId: ctx.orgId, source: 'express-app', connectRoute: 'express',
       azureTenantId: TENANT, subscriptionId: SUB, scopeRg: 'dev', credentialGeneration: 1,
       expressCredential: { v: 1, clientId: CLIENT, principalId: OID, credentialRef: 'vault:fixture' } } as AccountDoc)),
     expressProviderReadiness: jest.fn(async () => ({})) };
   const service = new ExpressConnectService(attempts as never, {} as never, accounts as never, oauth as never, {} as never,
     tenants as never, arm, tokens as never, crypto as never, operations as never, reader, broker as never,
-    audit as never, undefined, interactive, leases as never);
+    audit as never, undefined, interactive, leases as never, updatedInstallationGuard());
   return { service, attempts, docs, arm, tokens, crypto, operations, broker, tenants, oauth, accounts, leases, audit };
 }
 
@@ -176,7 +177,7 @@ describe('owned interactive connection starts a separate durable authorization',
     const source = await connect(), h = harness(); separateApplications();
     const result = await h.service.start(ctx, { interactiveConnection: source.id }, actor);
     const url = new URL(result.authorizationUrl!), doc = h.docs.get(result.attemptId)!;
-    expect(h.attempts.create).toHaveBeenCalledWith(ctx, { pendingAccount: { name: 'My development' } });
+    expect(h.attempts.create).toHaveBeenCalledWith(ctx, { nameGeneration: expect.objectContaining({ generation: 2 }), pendingAccount: { name: 'My development' } });
     expect(result).toMatchObject({ suggestedScope: SCOPE, pendingAccount: { name: 'My development' }, scope: null, preview: null });
     expect(doc.codeRequest).toMatchObject({ expectedTenantId: TENANT, expectedOid: OID, purpose: 'arm' });
     expect(url.pathname).toBe(`/${TENANT}/oauth2/v2.0/authorize`);

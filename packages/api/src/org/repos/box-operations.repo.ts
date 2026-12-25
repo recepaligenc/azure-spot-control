@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type { Document } from 'mongodb';
 import type {
   BoxOperationDecisionV1, BoxOperationStateV1, BoxOperationStepKindV1, BoxOperationStepStatusV1, DataDiskChoiceV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { isOpen } from '../../../../contracts/src/box-operations';
 import { MongoService } from '../../mongo/mongo.service';
 import type { OrgContext } from '../org.service';

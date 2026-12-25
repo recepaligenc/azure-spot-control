@@ -1,4 +1,4 @@
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 import { costVerifiedNow, roleVerifiedNow, signInOkNow } from './connectionState';
 

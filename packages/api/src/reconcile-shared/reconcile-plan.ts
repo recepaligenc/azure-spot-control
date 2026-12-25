@@ -1,4 +1,4 @@
-import type { VmPlan } from '@spot/contracts';
+import type { VmPlan } from '@idlezero/contracts';
 import { TAG, type PowerState, type DesiredState } from '../azure/vm-tags';
 import { decideAction, effectiveOverride } from './desired-state';
 import { onDemandStartBlockReason, startBlockReason } from '../azure/azure-error';

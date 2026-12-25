@@ -71,6 +71,8 @@ export type ExpressFailureReason =
   | 'grant-identity-mismatch'
   /** Azure did not answer, or answered unusably. NOT the same as a refusal — a refusal is a decision. */
   | 'provider-unavailable'
+  /** OSS-P2-005: this installation can no longer prove that the IdleZero names are safe to use here. Resumable. */
+  | 'names-not-ready'
   /** The customer abandoned the flow, or the resumable link expired. */
   | 'expired'
   /**

@@ -64,6 +64,6 @@ describe('host-run development defaults (SEC-P2-013)', () => {
   });
 
   it('leaves the container path alone: the web-dev container still asks for every interface itself', () => {
-    expect(read('docker-compose.dev.yml')).toContain('yarn workspace @spot/web dev --host 0.0.0.0 --port 6500');
+    expect(read('docker-compose.dev.yml')).toContain('yarn workspace @idlezero/web dev --host 0.0.0.0 --port 6500');
   });
 });

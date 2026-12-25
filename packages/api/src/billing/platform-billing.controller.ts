@@ -2,7 +2,7 @@ import { stripeCurrencyInfo } from '../../../contracts/src/stripe-currency';
 import { BadRequestException, Body, ConflictException, Controller, Get, Logger, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
-import type { RefundLocalDecisionV1, RefundDecisionPreviewV1, RefundOutsideAttestationV1, RefundHoldReviewV1 } from '@spot/contracts';
+import type { RefundLocalDecisionV1, RefundDecisionPreviewV1, RefundOutsideAttestationV1, RefundHoldReviewV1 } from '@idlezero/contracts';
 import { currentRequestId } from '../common/request-context';
 import { IsBoolean, IsOptional, IsString, Length, IsArray, IsInt, Min, Max, Matches, Allow } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -839,7 +839,7 @@ export class PlatformBillingController {
     const basis = rec.basisAt ? new Date(rec.basisAt) : null;
     if (!basis || !Number.isFinite(basis.getTime())) throw new ConflictException('the cancellation instant is unavailable; this refund remains held');
     let plan: RefundPlan;
-    try { plan = reviewPlan(await this.stripe.refreshHeldRefundPlan(dto.subscriptionId, basis)); }
+    try { plan = reviewPlan(await this.stripe.refreshHeldRefundPlan(dto.subscriptionId, basis, rec.plan.metadataGeneration)); }
     catch { throw new ConflictException('Stripe refund details could not be read completely; still held, nothing refunded'); }
     const changed = await this.refunds().updateOne(
       { _id: rec._id, rootOrgId, status: 'held', ...atReviewRevision(rec.reviewRevision ?? 0), ...atCheckpointRev(rec.checkpointsRev ?? 0) } as never,
@@ -861,7 +861,7 @@ export class PlatformBillingController {
     const basis = rec.basisAt ? new Date(rec.basisAt) : null;
     if (!basis || !Number.isFinite(basis.getTime())) throw new ConflictException('the cancellation instant is unavailable; still held');
     let current: RefundPlan; let decided: RefundPlan;
-    try { ({ current, decided } = await this.stripe.previewRefundDecision(dto.subscriptionId, basis, dto.decisions)); }
+    try { ({ current, decided } = await this.stripe.previewRefundDecision(dto.subscriptionId, basis, dto.decisions, rec.plan.metadataGeneration)); }
     catch { throw new ConflictException('Stripe refund facts or choices could not be verified; still held, nothing refunded'); }
     const fresh = reviewPlan(current);
     if (holdSnapshot({ ...rec, plan: fresh }) !== dto.snapshotDigest || decided.hold || !current.inputs || !decided.inputs || !sameRefundInputs(current.inputs, decided.inputs)) {
@@ -1176,7 +1176,7 @@ export class PlatformBillingController {
     const endedAt = new Date(endedAtUnix * 1000);
     let rebased: RefundPlan;
     try {
-      rebased = await this.stripe.computeRefundPlan(subscriptionId, endedAt);
+      rebased = await this.stripe.computeRefundPlan(subscriptionId, endedAt, { metadataGeneration: current.plan.metadataGeneration ?? 1 });
     } catch (err) {
       return { ok: false, error: `the refund could not be re-computed for the actual cancellation instant — not executed; retry (${(err as Error).message})` };
     }
@@ -1220,7 +1220,7 @@ export class PlatformBillingController {
       if (before?.holdDecision?.decisions) {
         // A confirmed amount cannot authorize a different automatic re-plan after the confirming CAS.
         let review = reviewPlan(plan);
-        try { if (before.basisAt) review = reviewPlan(await this.stripe.refreshHeldRefundPlan(subscriptionId, new Date(before.basisAt))); }
+        try { if (before.basisAt) review = reviewPlan(await this.stripe.refreshHeldRefundPlan(subscriptionId, new Date(before.basisAt), before.plan.metadataGeneration)); }
         catch { /* Old facts remain stale until an explicit complete refresh succeeds. */ }
         const dead = (before.executed ?? []).filter(e => ['failed', 'canceled'].includes(e.status));
         const held = await this.refunds().updateOne(

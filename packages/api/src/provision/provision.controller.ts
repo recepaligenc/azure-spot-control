@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import type { ProvisionPolicy } from '@spot/contracts';
+import type { ProvisionPolicy } from '@idlezero/contracts';
 import { parseHolidays } from '../reconcile-shared/now';
 
 /**

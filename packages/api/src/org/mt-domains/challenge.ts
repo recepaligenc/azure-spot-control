@@ -7,17 +7,30 @@
  * there is no DNS/HTTP here, so the whole decision is unit-testable with no infra.
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { NameGeneration } from '../../azure/ownership-names';
 import { canonicalizeDomain } from './host-canonical';
 
+/**
+ * The names a customer publishes in their DNS, per name generation. A domain keeps the generation it was registered with
+ * for every later re-proof, because the customer has already created those records.
+ */
+export const DNS_NAMES = {
+  1: { verify: '_spot-verify', reverify: '_spot-reverify', value: 'spot-verify=' },
+  2: { verify: '_idlezero-verify', reverify: '_idlezero-reverify', value: 'idlezero-verify=' },
+} as const satisfies Record<NameGeneration, { verify: string; reverify: string; value: string }>;
+
+/** The generation a newly registered domain gets. Records without a stored generation are generation 1. */
+export { NEW_DOMAIN_GENERATION } from '../../../../contracts/src/connection-names';
+
 /** The install-time ownership record name. */
-export function verifyRecordName(domain: string): string {
-  return `_spot-verify.${canonicalizeDomain(domain)}`;
+export function verifyRecordName(domain: string, names: NameGeneration = 1): string {
+  return `${DNS_NAMES[names].verify}.${canonicalizeDomain(domain)}`;
 }
 
 /** The ROTATING re-verify record name — DISTINCT from the install-time TXT, so a stale install TXT can never satisfy
  *  a re-verify cycle (design §4.3). */
-export function reverifyRecordName(domain: string): string {
-  return `_spot-reverify.${canonicalizeDomain(domain)}`;
+export function reverifyRecordName(domain: string, names: NameGeneration = 1): string {
+  return `${DNS_NAMES[names].reverify}.${canonicalizeDomain(domain)}`;
 }
 
 /** Keyed HMAC (hex) — the only proof material persisted. Constant-time-comparable; never reversible to the nonce. */
@@ -43,6 +56,8 @@ export interface IssueChallengeInput {
   hmacKey: string;
   /** Bumped each re-verify cycle so a value from a prior cycle can't satisfy the new one (design §4.3). 0 = install. */
   reverifyEpoch?: number;
+  /** The domain's stored name generation; missing = 1. */
+  names?: NameGeneration;
   /** Test-only: pin the random nonce so tenant/epoch binding is observable deterministically. */
   fixedNonce?: string;
 }
@@ -64,12 +79,13 @@ export interface IssuedChallenge {
 export function issueChallenge(input: IssueChallengeInput): IssuedChallenge {
   const domain = canonicalizeDomain(input.domain);
   const epoch = input.reverifyEpoch ?? 0;
+  const names = input.names ?? 1;
   const nonce = input.fixedNonce ?? randomBytes(24).toString('base64url');
   // bind the nonce to (orgId, domain, epoch) — a verbatim copy under a different tenant/epoch yields a different value
   const bound = `${input.orgId}:${domain}:${epoch}:${nonce}`;
-  const recordValue = `spot-verify=${hmacOf(bound, input.hmacKey).slice(0, 43)}`; // a derived, unguessable token
+  const recordValue = `${DNS_NAMES[names].value}${hmacOf(bound, input.hmacKey).slice(0, 43)}`; // a derived, unguessable token
   return {
-    recordName: epoch > 0 ? reverifyRecordName(domain) : verifyRecordName(domain),
+    recordName: epoch > 0 ? reverifyRecordName(domain, names) : verifyRecordName(domain, names),
     recordValue,
     recordValueHmac: hmacOf(recordValue, input.hmacKey),
     expiresAtMs: input.nowMs + input.ttlMs,

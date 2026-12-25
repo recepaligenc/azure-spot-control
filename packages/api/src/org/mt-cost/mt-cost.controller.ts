@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsIn, IsInt, IsOptional, Matches, Max, Min, Validate, ValidatorConstraint, type ValidatorConstraintInterface } from 'class-validator';
-// VALUE imports via the relative contract files (repo convention — @spot/contracts is raw-TS ESM; a runtime
+// VALUE imports via the relative contract files (repo convention — @idlezero/contracts is raw-TS ESM; a runtime
 // bare-specifier require of a VALUE fails native resolution. Types are erased at compile, so they stay bare).
 import { DATA_DISK_GB, OS_DISK_GB, BOX_PRIORITIES, VM_SIZE_NAME_RE } from '../../../../contracts/src/m12-create-box';
 
@@ -8,7 +8,7 @@ import { DATA_DISK_GB, OS_DISK_GB, BOX_PRIORITIES, VM_SIZE_NAME_RE } from '../..
 // whitelist: the deployable regions are now the subscription's LIVE list. An unknown region prices to null (honest);
 // create validates it authoritatively against the live region catalog in the service.
 const REGION_RE = /^[a-z0-9]{1,32}$/;
-import type { CostEstimateRequestV1, CostEstimateResultV1, CostForecast, CostHistory, SizePriceListV1 } from '@spot/contracts';
+import type { CostEstimateRequestV1, CostEstimateResultV1, CostForecast, CostHistory, SizePriceListV1 } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';
@@ -16,7 +16,7 @@ import type { OrgContext } from '../org.service';
 import { MtCostService, type CostView, type MtCost } from './mt-cost.service';
 import { VmSizeCatalogService } from '../../pricing/vm-size-catalog.service';
 import { RegionCatalogService } from '../../pricing/region-catalog.service';
-import type { VmSizeCatalogV1, SelectedSizePriceV1, RegionListV1 } from '@spot/contracts';
+import type { VmSizeCatalogV1, SelectedSizePriceV1, RegionListV1 } from '@idlezero/contracts';
 import type { VmCostEstimate, CostSummary } from '../../cost-shared/cost-types';
 import type { CostTrend } from '../../cost-shared/cost-types';
 

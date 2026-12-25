@@ -13,7 +13,7 @@ import type { OrgContext } from '../org.service';
 import { KeptDisksService } from './kept-disks.service';
 
 const ctx = { orgId: 'o1', userId: 'u1', role: 'org-admin' } as OrgContext;
-const NONCE = 'n-org-1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 const RG = 'spot-rg';
 const SUB = 'sub-1';
 const diskId = (name: string) => `/subscriptions/${SUB}/resourceGroups/${RG}/providers/Microsoft.Compute/disks/${name}`;

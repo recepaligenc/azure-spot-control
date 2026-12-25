@@ -1,11 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { BoxOperationV1, DataDiskChoiceV1 } from '@spot/contracts';
+import type { BoxOperationV1, DataDiskChoiceV1 } from '@idlezero/contracts';
 import type { AccountRef } from '../../azure/azure-credential';
 import { AzureDeleteOps, rgAndName } from '../../azure/azure-delete-ops.service';
-import { isAppDataDisk, provenCreatedByApp } from '../../azure/creation-provenance';
-import { tagHoldsExactly } from '../../azure/spot-org-gate';
-import { TAG } from '../../azure/vm-tags';
+import { markedCreateId } from '../../azure/spot-org-gate';
+import { provenCreatedByApp, isAppDataDisk } from '../../azure/creation-provenance';
 import { MtAzureCredentialFactory } from '../mt-reconcile/mt-azure-credential.factory';
 import type { OrgContext } from '../org.service';
 import { MongoAccountsRepo, type AccountDoc } from '../repos/accounts.repo';
@@ -96,7 +95,7 @@ export class BoxOperationsService {
     const vmSeenAt = new Date(); // the LATEST moment that read could have happened (see MongoVmsRepo.recordInstanceId)
     if (!live) throw new NotFoundException('the VM is no longer in Azure — refresh the box list');
     const createId = createIdOf(vm);
-    if (!createId || !tagHoldsExactly(live.tags, TAG.spotCreateId, createId) || !provenCreatedByApp(live.tags, nonce, createId).createdByApp) {
+    if (!createId || markedCreateId(live.tags) !== createId || !provenCreatedByApp(live.tags, nonce, createId).createdByApp) {
       throw new ConflictException('this box was not created by the app, so the app does not delete it — delete it in Azure if you want it gone');
     }
     if (!live.vmId) throw new ConflictException('Azure did not report this VM\'s instance id, so the delete cannot be tracked safely — try again');

@@ -37,7 +37,7 @@ jest.mock('@azure/arm-network', () => ({
 
 const SUB = 'sub-1';
 const RG = 'spot-rg';
-const NONCE = 'n-org-1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 const CREATE = 'v-create-1';
 const fullId = (type: string, name: string, rg = RG) => `/subscriptions/${SUB}/resourceGroups/${rg}/providers/${type}/${name}`;
 const VM_ID = fullId('Microsoft.Compute/virtualMachines', 'box');

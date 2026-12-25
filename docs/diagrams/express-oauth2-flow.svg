@@ -39,7 +39,7 @@
 <rect x="84" y="508" width="5" height="118" rx="2" fill="#3267ce" stroke="none"/>
 <text x="103" y="536" font-size="20" font-weight="700" fill="#172b46" text-anchor="start">Uygulama oturumu</text>
 <text x="103" y="559" font-size="12" font-weight="700" fill="#3267ce" text-anchor="start">API → TARAYICI</text>
-<text x="103" y="586" font-size="16" font-weight="400" fill="#4c607a" text-anchor="start">HttpOnly spot.sid + CSRF belirteci</text>
+<text x="103" y="586" font-size="16" font-weight="400" fill="#4c607a" text-anchor="start">HttpOnly idlezero.sid + CSRF belirteci</text>
 <text x="103" y="610" font-size="16" font-weight="400" fill="#4c607a" text-anchor="start">Kullanıcı ve çalışma alanı yüklenir</text>
 <path d="M330,630 L330,656" fill="none" stroke="#71859e" stroke-width="2.5" marker-end="url(#arrow)"/>
 <rect x="84" y="664" width="492" height="118" rx="12" fill="#fffaf0" stroke="#e6d2a8" stroke-dasharray="6 4"/>

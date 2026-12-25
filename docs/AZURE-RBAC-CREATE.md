@@ -116,7 +116,7 @@ following it produced a create that failed at its last step, after building bill
    `scopeRg` (Manage → scope).
 2. Turn on BOTH server switches on the **api** container — the wizard offers "Live" only when both are on, and the
    server refuses a live create before any Azure write otherwise (BOX-GATE-01):
-   a. `SPOT_ALLOW_LIVE_CREATE=1` — the deployment gate (may live in your local `.env`);
+   a. `IDLEZERO_ALLOW_LIVE_CREATE=1` — the deployment gate (may live in your local `.env`);
    b. `ALLOW_LIVE_VM_CREATE=true` — the owner's per-run consent to spend money. Set it in the SHELL for this run
       only, never in `.env`, by RECREATING the api container:
       `ALLOW_LIVE_VM_CREATE=true ALLOW_LIVE_TAG_WRITES=true docker compose up -d --no-deps --force-recreate api`.

@@ -14,12 +14,13 @@ import { InProcessDomainEvents } from './domain-events';
 import { CLAIM_LEASE_MS } from './domains-store';
 import { issueChallenge } from './challenge';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 const HMAC_KEY = 'a-server-side-hmac-key-at-least-32-bytes-long-xx';
 const ctxA: OrgContext = { userId: 'uA', orgId: 'oA', role: 'org-admin', subtreeIds: ['oA'] };
 const ctxB: OrgContext = { userId: 'uB', orgId: 'oB', role: 'org-admin', subtreeIds: ['oB'] };
 
-function harness() {
+function harness(activatorTarget: string | null = 'activator.example.net') {
   const store = new FakeDomainsStore();
   const registry = new FakeDomainRegistry();
   const hosts = new FakeHostRegistryGlobal();
@@ -46,8 +47,9 @@ function harness() {
     audit as never,
     accounts as never,
     vms as never,
-    { hmacKey: HMAC_KEY, ourCa: 'letsencrypt.org', now: () => now, newId: () => 'id' + Math.random().toString(36).slice(2, 10) },
+    { hmacKey: HMAC_KEY, ourCa: 'letsencrypt.org', activatorTarget, now: () => now, newId: () => 'id' + Math.random().toString(36).slice(2, 10) },
     routes as never,
+    undefined, updatedInstallationGuard(),
   );
   return { svc, store, registry, hosts, resolver, events, audit, accounts, vms, bindings, setNow: (n: number) => (now = n) };
 }
@@ -155,7 +157,7 @@ describe('MtDomainsService.issueChallenge — raw nonce ONCE, only the HMAC pers
     const h = harness();
     const d = await h.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' });
     const ch = await h.svc.issueChallenge(ctxA, d.id);
-    expect(ch.recordName).toBe('_spot-verify.acme.dev');
+    expect(ch.recordName).toBe('_idlezero-verify.acme.dev');
     const stored = [...h.store.repo('oA')._challenges.docs.values()];
     expect(stored.length).toBeGreaterThan(0);
     for (const doc of stored) {
@@ -218,7 +220,7 @@ describe('MtDomainsService.verify — proven control claims the GLOBAL slot at v
     const h = harness();
     const d = await h.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' });
     const ch = await h.svc.issueChallenge(ctxA, d.id);
-    h.resolver.txtByName[ch.recordName] = { txt: ['spot-verify=ATTACKER-GUESS'], ok: true };
+    h.resolver.txtByName[ch.recordName] = { txt: ['idlezero-verify=ATTACKER-GUESS'], ok: true };
     const r = await h.svc.verify(ctxA, d.id, 'c');
     expect(r.ownership).toBe('verifying');
     expect(h.registry.rows.size).toBe(0);
@@ -493,7 +495,7 @@ describe('MtDomainsService.dnsCredential — the scoped delegation instruction (
     const d = (await h.svc.list(ctxA))[0];
     const cred = await h.svc.dnsCredential(ctxA, d.id);
     expect(cred.scopeA.acmeChallengeRecord).toBe('_acme-challenge.acme.dev');
-    expect(cred.scopeA.reverifyRecord).toBe('_spot-reverify.acme.dev');
+    expect(cred.scopeA.reverifyRecord).toBe('_idlezero-reverify.acme.dev');
     expect(cred.scopeB.routingRecord).toBe('acme.dev'); // apex routing record (ALIAS)
     const blob = JSON.stringify(cred).toLowerCase();
     for (const forbidden of ['secret', 'token=', 'privatekey', 'private_key', 'apikey']) {
@@ -929,3 +931,48 @@ describe('U6-r7 — compensation and publish-after-commit (codex round 7)', () =
 void BadRequestException;
 void ConflictException;
 void issueChallenge;
+
+describe('MtDomainsService — name generations and the configured address (OSS-P2-005 wave 4a, W4a-9, W4a-12)', () => {
+  type Stored = { nameGeneration?: 1 | 2; dns: { target: string } };
+  const stored = (h: ReturnType<typeof harness>, id: string) => h.store.repo('oA')._domains.docs.get(id) as unknown as Stored;
+
+  it('without a configured address registering is refused and nothing is stored', async () => {
+    const h = harness(null);
+    await expect(h.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' })).rejects.toMatchObject({ category: 'activator_target_unset' });
+    expect(h.store.repo('oA')._domains.docs.size).toBe(0);
+  });
+
+  it('an address stored earlier is never shown: the configured one is, or none', async () => {
+    for (const target of ['activator.example.net', null]) {
+      const h = harness(target);
+      const source = harness();
+      const d = await source.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' });
+      const doc = { ...stored(source, d.id), dns: { ...stored(source, d.id).dns, target: 'activator.earlier.example' } };
+      h.store.repo('oA')._domains.docs.set(d.id, doc as never);
+      expect((await h.svc.list(ctxA)).map((x) => x.dns.target)).toEqual([target]);
+      expect(JSON.stringify(await h.svc.dnsCredential(ctxA, d.id))).not.toContain('activator.earlier.example');
+    }
+  });
+
+  it('a new domain is generation 2', async () => {
+    const h = harness();
+    const d = await h.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' });
+    expect(stored(h, d.id).nameGeneration).toBe(2);
+  });
+
+  it.each([
+    ['no stored generation', undefined, 'spot'],
+    ['generation 1', 1 as const, 'spot'],
+    ['generation 2', 2 as const, 'idlezero'],
+  ])('a domain with %s is proved, and proved again, under its own names', async (_label, generation, prefix) => {
+    const h = harness();
+    const d = await h.svc.register(ctxA, { domain: 'acme.dev', accountId: 'acctA' });
+    if (generation === undefined) delete stored(h, d.id).nameGeneration;
+    else stored(h, d.id).nameGeneration = generation;
+    const ch = await h.svc.issueChallenge(ctxA, d.id);
+    expect(ch.recordName).toBe(`_${prefix}-verify.acme.dev`);
+    h.resolver.txtByName[ch.recordName] = { txt: [ch.recordValue], ok: true };
+    expect((await h.svc.verify(ctxA, d.id, 'corr-1')).ownership).toBe('verified');
+    expect((await h.svc.dnsCredential(ctxA, d.id)).scopeA.reverifyRecord).toBe(`_${prefix}-reverify.acme.dev`);
+  });
+});

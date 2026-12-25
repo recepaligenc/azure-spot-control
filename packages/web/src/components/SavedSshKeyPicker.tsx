@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Anchor, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
-import { sshKeyLabelError, sshPublicKeyError, type SavedSshKeyV1, type SshKeyListV1 } from '@spot/contracts';
+import { sshKeyLabelError, sshPublicKeyError, type SavedSshKeyV1, type SshKeyListV1 } from '@idlezero/contracts';
 import { api, ApiError } from '../api';
 
 /**

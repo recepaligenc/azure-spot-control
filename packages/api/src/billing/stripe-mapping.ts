@@ -1,4 +1,4 @@
-import type { RefundLocalDecisionV1, RefundSourceV1 } from '@spot/contracts';
+import type { RefundLocalDecisionV1, RefundSourceV1 } from '@idlezero/contracts';
 /**
  * PURE mapping between Stripe objects and our billing model (§3.6 — no SDK, no I/O). Kept separate from the
  * Stripe I/O service so the price↔tier + status mapping is unit-testable without the SDK or live calls.
@@ -120,8 +120,52 @@ export function unusedAmountForRefund(args: { periodStart: Date; periodEnd: Date
  */
 export type PriorRefundKind = 'service' | 'goodwill' | 'unlabelled';
 
-/** The metadata key a refund's purpose is recorded under — on the refunds we issue, and by hand in the dashboard. */
-export const REFUND_TYPE_METADATA_KEY = 'spotctlRefundType';
+/**
+ * The names our labels carry on Stripe objects. Two generations exist and BOTH stay readable for good: nothing already
+ * at Stripe is ever rewritten. A refund's purpose is also typed by hand in the dashboard, under either name.
+ */
+const STRIPE_LABELS = {
+  1: { subscription: 'spotctlSubscription', refundType: 'spotctlRefundType' },
+  2: { subscription: 'idlezeroSubscription', refundType: 'idlezeroRefundType' },
+} as const;
+export type StripeLabelGeneration = keyof typeof STRIPE_LABELS;
+type StripeLabel = keyof (typeof STRIPE_LABELS)[1];
+
+/** The label generation a NEW refund plan writes. A stored plan keeps its own; missing = 1. */
+export const NEW_PLAN_LABEL_GENERATION: StripeLabelGeneration = 1;
+
+/** One label read from both names: absent, one value, or two different values, which nobody may guess between. */
+export type DecodedLabel = { state: 'none' } | { state: 'value'; value: string } | { state: 'conflict' };
+
+/** THE reader of our Stripe labels. A blank value counts as absent; the purpose is typed by people, so case and spaces are ignored. */
+export function decodeStripeLabel(metadata: Record<string, string> | null | undefined, label: StripeLabel): DecodedLabel {
+  const read = (key: string): string => {
+    const raw = metadata?.[key];
+    if (typeof raw !== 'string') return '';
+    return label === 'refundType' ? raw.trim().toLowerCase() : raw;
+  };
+  const found = [...new Set([read(STRIPE_LABELS[1][label]), read(STRIPE_LABELS[2][label])].filter((v) => v.trim() !== ''))];
+  if (found.length === 0) return { state: 'none' };
+  return found.length === 1 ? { state: 'value', value: found[0] } : { state: 'conflict' };
+}
+
+/** Whether a refund carries two different answers to "which cancellation" or "what for". Asked for a refund of ANY status. */
+export function hasConflictingLabels(metadata: Record<string, string> | null | undefined): boolean {
+  return decodeStripeLabel(metadata, 'subscription').state === 'conflict' || decodeStripeLabel(metadata, 'refundType').state === 'conflict';
+}
+
+/** Whether a refund, live or not, was made by the cancellation of `subscriptionId`. A conflicting label is never ours. */
+export function isRefundOfCancellation(metadata: Record<string, string> | null | undefined, subscriptionId: string): boolean {
+  if (metadata?.kind !== 'immediate-cancel-unused' || hasConflictingLabels(metadata)) return false;
+  const owner = decodeStripeLabel(metadata, 'subscription');
+  return owner.state === 'value' && owner.value === subscriptionId;
+}
+
+/** What a cancellation refund is labelled with. `service` (D1): it pays back unused time. */
+export function refundMetadata(generation: StripeLabelGeneration, subscriptionId: string): Record<string, string> {
+  const names = STRIPE_LABELS[generation];
+  return { [names.subscription]: subscriptionId, kind: 'immediate-cancel-unused', [names.refundType]: 'service' };
+}
 
 /**
  * Classify one refund found on a funding payment, for the cancellation of `subscriptionId`.
@@ -131,16 +175,18 @@ export const REFUND_TYPE_METADATA_KEY = 'spotctlRefundType';
  * payment, as every live refund always has. `not-live` (failed or canceled) returned no money and is ignored.
  * A label is read case- and space-insensitively (people type it by hand); anything that is not exactly one of the two
  * known labels is `unlabelled`, which holds — the safe direction for a value nobody can interpret.
+ * `conflict` is a live refund whose old and new label names disagree: it holds too, and no amount is offered.
  */
 export function classifyPriorRefund(
   refund: { status?: string | null; metadata?: Record<string, string> | null },
   subscriptionId: string,
-): PriorRefundKind | 'this-cancel' | 'not-live' {
+): PriorRefundKind | 'this-cancel' | 'not-live' | 'conflict' {
   if (refund.status === 'failed' || refund.status === 'canceled') return 'not-live';
   const m = refund.metadata ?? {};
-  if (m.kind === 'immediate-cancel-unused' && m.spotctlSubscription === subscriptionId) return 'this-cancel';
-  const label = typeof m[REFUND_TYPE_METADATA_KEY] === 'string' ? m[REFUND_TYPE_METADATA_KEY].trim().toLowerCase() : '';
-  if (label === 'service' || label === 'goodwill') return label;
+  if (hasConflictingLabels(m)) return 'conflict';
+  if (isRefundOfCancellation(m, subscriptionId)) return 'this-cancel';
+  const purpose = decodeStripeLabel(m, 'refundType');
+  if (purpose.state === 'value' && (purpose.value === 'service' || purpose.value === 'goodwill')) return purpose.value;
   // Our own cancellation refunds predate the label; they paid back unused time, which is what `service` means.
   if (m.kind === 'immediate-cancel-unused') return 'service';
   return 'unlabelled';
@@ -247,6 +293,8 @@ export interface RefundPlan {
   currency: string | null;
   allocations: Array<{ paymentIntent: string; amount: number; invoiceId: string }>;
   reason?: string;
+  /** The label names this plan's refunds carry, fixed when it is made so a retry sends identical labels. Missing = 1. */
+  metadataGeneration?: StripeLabelGeneration;
   /** Earlier SERVICE refunds subtracted from this refund (D1). Absent when there were none. */
   deductedServiceRefunds?: number;
   /**

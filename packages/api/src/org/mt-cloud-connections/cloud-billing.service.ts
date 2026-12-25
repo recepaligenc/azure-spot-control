@@ -7,6 +7,7 @@ import { ConnectionArtifactsService } from '../mt-onboarding/connection-artifact
 import { MongoAuditRepo } from '../repos/audit.repo';
 import { CloudConnectionsRepo, type CloudConnectionDoc } from './cloud-connections.repo';
 import { knownAwsOwnershipNonce } from './cloud-ownership-scope';
+import { awsRoleArn, ownershipCodeFrom } from '../../azure/ownership-names';
 @Injectable()
 export class CloudBillingService {
   private readonly busy = new Set<string>();
@@ -36,8 +37,10 @@ export class CloudBillingService {
     if (doc.aws?.billing?.status === 'trust-verified') throw new ConflictException('Revoke existing billing access before replacing its trust');
     let saved = doc;
     if (doc.aws?.billing?.status !== 'prepared') {
-      const binding = { status: 'prepared' as const, roleArn: `arn:aws:iam::${doc.scopeId}:role/spot-billing-${doc._id}`,
-        externalId: randomBytes(32).toString('hex'), ownershipNonce: knownAwsOwnershipNonce(doc) ?? 'n' + randomBytes(12).toString('hex'), preparedAt: new Date(), preparedBy: ctx.userId, trustVerifiedAt: null };
+      // A connection without a stored code was made before the second generation existed, so it is generation 1.
+      const ownershipNonce = knownAwsOwnershipNonce(doc) ?? ownershipCodeFrom(randomBytes(12).toString('hex'), 1);
+      const binding = { status: 'prepared' as const, roleArn: awsRoleArn('billing', ownershipNonce, doc.scopeId, doc._id),
+        externalId: randomBytes(32).toString('hex'), ownershipNonce, preparedAt: new Date(), preparedBy: ctx.userId, trustVerifiedAt: null };
       const result = await this.repo.prepareAwsBilling(ctx, doc, binding);
       if (!result) throw new ConflictException('Connection changed during billing preparation');
       saved = result; await this.event(ctx, saved, 'cloud.billing.prepared');

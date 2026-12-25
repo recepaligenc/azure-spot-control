@@ -2,9 +2,9 @@
 import { loadVaultSecretsIntoEnv as sharedLoad } from '../../../vault-boot/src/index';
 
 /**
- * Boot-time secret loader — now a CONSUMER SPEC over the SHARED @spot/vault-boot engine (§1.4 one engine —
+ * Boot-time secret loader — now a CONSUMER SPEC over the SHARED @idlezero/vault-boot engine (§1.4 one engine —
  * extracted 2026-07-19, design/VAULT-SENSITIVE-KEYS-PLAN.md §4). Pulls the api's platform secrets from Vault
- * (KV-v2 `secret/spot-api`) into `process.env` BEFORE the app reads them (validateEnv, app.setup, ConfigModule).
+ * (KV-v2 `secret/idlezero-api`) into `process.env` BEFORE the app reads them (validateEnv, app.setup, ConfigModule).
  *
  * Semantics (aligned across api + gateway in the same wave):
  * - "Configured" = VAULT_ADDR is set. No VAULT_ADDR → env-only dev no-op.
@@ -21,7 +21,7 @@ export async function loadVaultSecretsIntoEnv(
     {
       reads: [
         {
-          path: 'spot-api',
+          path: 'idlezero-api',
           required: ['SESSION_SECRET', 'CSRF_SECRET', 'COOKIE_SECRET', 'SECRETS_KEY', 'ADMIN_PASSWORD',
             // The Microsoft client secret is required only when the Microsoft connection is on AND a client id is
             // configured (PRD-P3-006, owner decision MS-SECRET=OPTIONAL): an installation that never registered a
@@ -36,8 +36,8 @@ export async function loadVaultSecretsIntoEnv(
           // authorization 2026-07-19, process/collisions.md hand-off resolution: stripe lane applies).
           optional: [
             // SEC-P1-006: the api's own database password, copied here by vault-init (step 7f). Optional in the spec — a
-            // deployment without a database login has none; with MONGO_USER set, a missing password stops the boot in
-            // mongoAuthOptions with a clear message.
+            // deployment without a database login has none; the login name is in the program
+            // (mongo/api-login.ts), and without a password no login is attempted.
             'MONGO_PASSWORD',
             'AUTH_SSO_CLIENT_SECRET',
             'EXPRESS_CLIENT_SECRET',
@@ -65,7 +65,7 @@ export async function loadVaultSecretsIntoEnv(
         // *_KEY_FILE mount because GatewayContextService reads the env PEM first. optionalPath + optional:
         // an api without gateway mode stays bootable; when absent, context verification stays fail-closed
         // (a presented header is refused), exactly as with a missing file today.
-        { path: 'spot-context-public', map: { publicPem: 'GATEWAY_CONTEXT_PUBLIC_KEY' }, optional: ['publicPem'], validate: { publicPem: 'pem' }, optionalPath: true },
+        { path: 'idlezero-context-public', map: { publicPem: 'GATEWAY_CONTEXT_PUBLIC_KEY' }, optional: ['publicPem'], validate: { publicPem: 'pem' }, optionalPath: true },
       ],
       allowRootFallback: true, // legacy api creds files may predate the scoped AppRole token
     },

@@ -36,7 +36,7 @@ describe('Stop effect owner — actual Mongo command/audit/marker atomicity, loc
   async function seed() {
     const ctx = context();
     const account = await new MongoAccountsRepo(store).create(ctx, { name: 'fixture', subscriptionId: 's', azureTenantId: 'tenant',
-      source: 'sp-secret', spClientId: 'fixture', spSecretEnc: 'not-used', isDefault: true });
+      source: 'sp-secret', spClientId: 'fixture', spSecretEnc: 'not-used', isDefault: true }, 1);
     await causes.observe(ctx, { accountId: account._id, resourceId, observationId: 'owned', vmId: 'vm-one',
       at: new Date('2026-11-01T10:00:00Z'), ownership: 'owned', priority: 'spot' });
     const saved = await causes.capture(ctx, { accountId: account._id, resourceId, sourceId: 'fixture', providerEventId: 'stop',

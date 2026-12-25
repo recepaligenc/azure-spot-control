@@ -3,7 +3,7 @@ import { ConflictException, HttpException, Injectable, NotFoundException } from 
 import type { ClientSession } from 'mongodb';
 import { MongoService } from '../../mongo/mongo.service';
 import { BillingAdmissionService } from '../../billing/billing-admission.service';
-import type { CreateAttemptLeftoverV1, CreateAttemptStatusResolvedV1, MarkAttemptCheckedResultV1 } from '@spot/contracts';
+import type { CreateAttemptLeftoverV1, CreateAttemptStatusResolvedV1, MarkAttemptCheckedResultV1 } from '@idlezero/contracts';
 import { OrgStore } from '../org-store';
 import type { OrgContext } from '../org.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
@@ -74,7 +74,7 @@ export class CreateAttemptsService {
       createLeftovers: Array.isArray(raw.createLeftovers) ? (raw.createLeftovers as CreateAttemptLeftoverV1[]) : [],
       createProgress: (raw.createProgress as CreateProgress | undefined) ?? null,
       ...(raw.createState === 'landed-incomplete' ? { completionRevision: landedCompletionRevision(raw) } : {}),
-      ...(raw.createCompletion ? { completion: raw.createCompletion as import('@spot/contracts').CreateAttemptCompletionV1 } : {}),
+      ...(raw.createCompletion ? { completion: raw.createCompletion as import('@idlezero/contracts').CreateAttemptCompletionV1 } : {}),
       fromTemplate: (raw.fromTemplate as AttemptRowView['fromTemplate'] | undefined) ?? null,
     };
   }

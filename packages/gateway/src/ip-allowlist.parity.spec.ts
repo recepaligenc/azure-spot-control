@@ -2,7 +2,7 @@
  * GW-5 — the gateway's IP-allowlist check is a FAITHFUL COPY of the api's, and nothing kept the two in step.
  *
  * Same shape as GW-2 (one security rule, two implementations, no gate) — caught here BEFORE it drifted: the shared
- * part is byte-identical today. The GW-2 fix (lift into `@spot/contracts`, both derive) does NOT transfer, because
+ * part is byte-identical today. The GW-2 fix (lift into `@idlezero/contracts`, both derive) does NOT transfer, because
  * `contracts` has **zero dependencies** by deliberate design (§4.0 "dependency-light") and this rule needs
  * `ipaddr.js`. Moving it there would trade a drift risk for a design property that exists for a reason, and a new
  * shared runtime package is disproportionate for one 20-line function.

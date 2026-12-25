@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Group, Stack, Text, Tooltip } from '@mantine/core';
-import type { RegionV1, SelectedSizePriceV1 } from '@spot/contracts';
+import type { RegionV1, SelectedSizePriceV1 } from '@idlezero/contracts';
 import { api, type MtAccount, type MtEviction, type PlacementAdvice } from '../api';
 import { EXPRESS_NEW_CONNECTION_TEXT } from './ExpressAccountMarks';
 import { placementEvictions, placementGeography, placementSpotPrice } from '../lib/placement-context';

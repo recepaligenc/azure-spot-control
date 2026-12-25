@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { ExpressReturnBanner } from './ExpressReturnBanner';
 import { api } from '../api';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { previewV3 } from '../test/expressPreview';
 
 vi.mock('../api', () => ({ api: { mt: { accounts: vi.fn(), express: { availability: vi.fn(), get: vi.fn(), start: vi.fn(), discover: vi.fn(), chooseScope: vi.fn(), grant: vi.fn(), handoff: vi.fn(), abandon: vi.fn() } } } }));

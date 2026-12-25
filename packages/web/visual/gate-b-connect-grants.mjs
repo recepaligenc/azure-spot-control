@@ -3,7 +3,7 @@
 // accounts-screen marks and the create wizard's reason. Same fail-loud contract as gate-b-box-lifecycle.mjs: drives the
 // REAL app on mock data, measures real bounding boxes, emits badge-annotated SVGs + manifest + index, renders every SVG
 // back to PNG (§1.3).
-// Run: CHROME_BIN=/usr/bin/google-chrome yarn workspace @spot/web exec node visual/gate-b-connect-grants.mjs
+// Run: CHROME_BIN=/usr/bin/google-chrome yarn workspace @idlezero/web exec node visual/gate-b-connect-grants.mjs
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';

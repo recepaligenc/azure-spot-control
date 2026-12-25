@@ -1,24 +1,24 @@
 # Local development broker; does not start or recreate application services.
-name: azure-spot-control-events
+name: idlezero-events
 services:
   event-broker:
     image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
-    hostname: spot-event-broker
+    hostname: idlezero-event-broker
     restart: unless-stopped
     mem_limit: 1536m
     cpus: 1.0
     stop_grace_period: 30s
     labels:
-      io.spot.purpose: local-kafka-foundation
+      io.idlezero.purpose: local-kafka-foundation
     ports:
       - "127.0.0.1:29094:19092"
     environment:
       CLUSTER_ID: LBAChllNQdmqr6oY7h7v8Q
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@spot-event-broker:9093
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@idlezero-event-broker:9093
       KAFKA_LISTENERS: INTERNAL://:9092,HOST://:19092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://spot-event-broker:9092,HOST://127.0.0.1:29094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://idlezero-event-broker:9092,HOST://127.0.0.1:29094
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -40,7 +40,7 @@ services:
       - event-kafka-data:/var/lib/kafka/data
     networks:
       application:
-        aliases: [spot-event-broker]
+        aliases: [idlezero-event-broker]
     healthcheck:
       test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
       interval: 15s
@@ -57,4 +57,4 @@ volumes:
 networks:
   application:
     external: true
-    name: ${KAFKA_DOCKER_NETWORK:-azure-spot-control_default}
+    name: ${KAFKA_DOCKER_NETWORK:-idlezero_default}

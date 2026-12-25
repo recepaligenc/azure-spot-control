@@ -6,8 +6,8 @@ import { MongoService } from '../mongo/mongo.service';
 import { DomainProjectionService } from './domain-projection.service';
 import { PermanentProjectionError } from './domain-binding-materializer';
 
-const TOPIC = 'spot.domain-events.v1';
-const GROUP = 'spot.m6.domain-projection.v1';
+const TOPIC = 'idlezero.domain-events.v1';
+const GROUP = 'idlezero.m6.domain-projection.v1';
 
 /** Default-off local Kafka consumer. Kafka acknowledgement follows durable effects/quarantine; duplicates are expected. */
 @Injectable()
@@ -23,7 +23,7 @@ export class DomainProjectionConsumer implements OnApplicationBootstrap, OnModul
     if (process.env.DOMAIN_CONSUMER_ENABLED !== 'true') return;
     const brokers = (process.env.DOMAIN_KAFKA_BROKERS ?? '').split(',').map(s => s.trim()).filter(Boolean);
     if (!brokers.length || brokers.some(s => !/^[a-zA-Z0-9.-]+:\d{1,5}$/.test(s) || Number(s.split(':')[1]) > 65535)) throw new Error('Explicit Kafka broker addresses required');
-    this.consumer = new Kafka({ clientId: 'spot-m6-domain-projection', brokers, connectionTimeout: 3000, requestTimeout: 5000,
+    this.consumer = new Kafka({ clientId: 'idlezero-m6-domain-projection', brokers, connectionTimeout: 3000, requestTimeout: 5000,
       enforceRequestTimeout: true, retry: { retries: 0 } }).consumer({ groupId: GROUP, allowAutoTopicCreation: false, sessionTimeout: 30000 });
     this.consumer.on(this.consumer.events.CRASH, () => { this.connected = false; });
     this.timer = setInterval(() => { void this.tick(); }, 2000);

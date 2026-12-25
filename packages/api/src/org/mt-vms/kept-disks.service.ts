@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AzureDiskService } from '../../azure/azure-disk.service';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import type { ConfirmKeptDiskDeleteGoneResultV1, DeleteKeptDiskResultV1, KeptDiskStatusV1, KeptDiskV1, KeptDisksViewV1, ReleaseKeptDiskHoldResultV1 } from '@spot/contracts';
+import type { ConfirmKeptDiskDeleteGoneResultV1, DeleteKeptDiskResultV1, KeptDiskStatusV1, KeptDiskV1, KeptDisksViewV1, ReleaseKeptDiskHoldResultV1 } from '@idlezero/contracts';
 import type { AccountRef } from '../../azure/azure-credential';
 import { AzureDeleteOps, type DeletePhase, type ResourceInventory } from '../../azure/azure-delete-ops.service';
 import { AzureOperationError, safeAzureMessage } from '../../azure/azure-error';

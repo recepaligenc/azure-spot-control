@@ -146,6 +146,20 @@ public class CostServiceTests
             Json(a.Response));
     }
 
+    [Fact]
+    public async Task A_second_generation_connection_is_billed_under_its_own_role_and_tag_names()
+    {
+        var (svc, _, w, cost, _) = Service();
+        var nonce = "i" + new string('a', 24);
+        w.CustomerRole = $"idlezero-billing-{Id}";
+        var bind = Bind() with { RoleArn = $"arn:aws:iam::{Customer}:role/idlezero-billing-{Id}" };
+        var p = await svc.Prepare(bind, nonce, Window, CostId, "2", default);
+        Assert.Equal("accepted", (await svc.Dispatch(bind, nonce, Window, CostId, "2", p.Token, default)).Outcome);
+        var q = Assert.Single(cost.Requests).request;
+        Assert.Equal(("managedBy", "idlezero"), (q.Filter.And[1].Tags.Key, Assert.Single(q.Filter.And[1].Tags.Values)));
+        Assert.Equal(("idlezeroOrg", nonce), (q.Filter.And[2].Tags.Key, Assert.Single(q.Filter.And[2].Tags.Values)));
+    }
+
     // ───────────────────────────── every fact changed alone ─────────────────────────────
 
     public sealed record Call(CustomerBinding B, string Nonce, CostWindow Window, DispatchIdentity Id, string? Generation);
@@ -330,6 +344,8 @@ public class CostServiceTests
         { "another connection's billing role", c => c with { B = c.B with { RoleArn = $"arn:aws:iam::{Customer}:role/spot-billing-cc{new string('9', 24)}" } }, 403, "billing-trust-unverified" },
         { "a short ExternalId", c => c with { B = c.B with { ExternalId = "abc" } }, 403, "billing-trust-unverified" },
         { "an upper-case ExternalId", c => c with { B = c.B with { ExternalId = new string('F', 64) } }, 403, "billing-trust-unverified" },
+        { "a billing role of the other generation", c => c with { B = c.B with { RoleArn = $"arn:aws:iam::{Customer}:role/idlezero-billing-{Id}" } }, 403, "billing-trust-unverified" },
+        { "a nonce of the other generation", c => c with { Nonce = "i" + new string('a', 24) }, 403, "billing-trust-unverified" },
         { "a malformed nonce", c => c with { Nonce = "nXYZ" }, 403, "billing-trust-unverified" },
         { "a window not yet elapsed", c => c with { Window = new CostWindow("2026-11-01", "2026-11-27") }, 400, "bad-request" },
         { "a window across two months", c => c with { Window = new CostWindow("2026-10-15", "2026-11-02") }, 400, "bad-request" },

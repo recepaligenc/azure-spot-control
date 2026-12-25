@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Checkbox, Group, MultiSelect, Stack, Text, TextInput, Textarea, Title } from '@mantine/core';
-import type { CloudConnectionV1, CloudIntentResultV1, CloudScheduleViewV1, CloudScheduleWindowV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudIntentResultV1, CloudScheduleViewV1, CloudScheduleWindowV1 } from '@idlezero/contracts';
 import { api, ApiError } from '../api';
 const terminal = (status: string) => ['observed', 'failed', 'operator-closed'].includes(status);
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((label, i) => ({ label, value: String(i + 1) }));

@@ -1,4 +1,4 @@
-import type { BoxTemplateV1, CostEstimateRequestV1, TemplateSettingV1 } from '@spot/contracts';
+import type { BoxTemplateV1, CostEstimateRequestV1, TemplateSettingV1 } from '@idlezero/contracts';
 import type { SaasRole } from '../components/SaasSidebar';
 
 /**

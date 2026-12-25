@@ -1,4 +1,4 @@
-import { ASSISTANT_SOURCE_LABEL, type AssistantPageTopicV1, type AssistantSourceReadV1, type AssistantTopicV1 } from '@spot/contracts';
+import { ASSISTANT_SOURCE_LABEL, type AssistantPageTopicV1, type AssistantSourceReadV1, type AssistantTopicV1 } from '@idlezero/contracts';
 import type { SaasView, Workspace } from '../SaasSidebar';
 
 /**

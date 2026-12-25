@@ -1,7 +1,7 @@
 /**
  * Per-org IP allowlist check — a FAITHFUL COPY of the api's pure `auth/ip-allowlist.ts` semantics (empty =
  * unrestricted; non-empty fails closed; kind-aware IPv4/IPv6 matching; IPv4-mapped tolerance). Copied, not
- * imported: the gateway must not import api internals (§4.0 bidirectional isolation) and @spot/contracts is
+ * imported: the gateway must not import api internals (§4.0 bidirectional isolation) and @idlezero/contracts is
  * type-only. Recorded as PLAN debt: lift into a shared runtime util package if a third consumer appears (§1.4).
  */
 import ipaddr from 'ipaddr.js';

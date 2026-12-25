@@ -40,10 +40,10 @@ export default tseslint.config(
   },
   {
     /**
-     * API PRODUCTION CODE MAY NOT *VALUE*-IMPORT `@spot/contracts` — the same failure class, one package over.
+     * API PRODUCTION CODE MAY NOT *VALUE*-IMPORT `@idlezero/contracts` — the same failure class, one package over.
      *
      * The api's build emits the sibling packages' sources into its OWN dist and the runtime image copies only
-     * `packages/api`; `/app/node_modules/@spot/contracts` is a symlink to a `packages/contracts` that is not
+     * `packages/api`; `/app/node_modules/@idlezero/contracts` is a symlink to a `packages/contracts` that is not
      * there. A TYPE import is erased and harmless — which is why this held for months: ten `.spec.js` files in
      * the dist required it and none of them is ever loaded in production. The first production value import
      * (2026-09-24, the billing-period rule) passed every test, passed `verify.sh`, BUILT a clean image, and then
@@ -63,10 +63,10 @@ export default tseslint.config(
         {
           paths: [
             {
-              name: '@spot/contracts',
+              name: '@idlezero/contracts',
               allowTypeImports: true,
               message:
-                "a VALUE import of @spot/contracts is not resolvable in the api's runtime image — import the file by relative path (e.g. '../../../contracts/src/billing-interval'), the way vault-secrets.ts imports vault-boot. `import type` is fine.",
+                "a VALUE import of @idlezero/contracts is not resolvable in the api's runtime image — import the file by relative path (e.g. '../../../contracts/src/billing-interval'), the way vault-secrets.ts imports vault-boot. `import type` is fine.",
             },
           ],
         },

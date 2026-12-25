@@ -37,7 +37,7 @@ import type { OrgContext } from '../src/org/org.service';
  *   - AZURE_REGIONS     (the live `locations` read behind the region catalog; stub returns [])
  * `beforeAll` asserts every one of those overrides is the object the app actually resolves, and that the two live-create
  * env flags are UNSET before the suite starts, and it fails loudly otherwise. The create flow needs the "live" branch of
- * the provisioner to build the Azure TAGS at all (the mock branch writes none), so SPOT_ALLOW_LIVE_CREATE /
+ * the provisioner to build the Azure TAGS at all (the mock branch writes none), so IDLEZERO_ALLOW_LIVE_CREATE /
  * ALLOW_LIVE_VM_CREATE are set ONLY around the create request, against the fake compute service — never against Azure —
  * and the prior (unset) values are restored in `afterAll`.
  *
@@ -102,7 +102,7 @@ describe('SCH-1 schedule time zone (e2e, real Mongo, faked Azure seams)', () => 
   // inert catalog ports: an empty live list makes each catalog fall back to its STATIC list (no Azure client is built)
   const skuInventory = { listVmSizes: jest.fn(async () => []) };
   const regions = { listRegions: jest.fn(async () => []) };
-  const LIVE_CREATE_FLAGS = ['SPOT_ALLOW_LIVE_CREATE', 'ALLOW_LIVE_VM_CREATE'] as const;
+  const LIVE_CREATE_FLAGS = ['IDLEZERO_ALLOW_LIVE_CREATE', 'ALLOW_LIVE_VM_CREATE'] as const;
   const priorFlags: Record<string, string | undefined> = {};
 
   beforeAll(async () => {
@@ -152,7 +152,7 @@ describe('SCH-1 schedule time zone (e2e, real Mongo, faked Azure seams)', () => 
   });
   afterEach(() => {
     jest.useRealTimers();
-    delete process.env.SPOT_ALLOW_LIVE_CREATE;
+    delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
     delete process.env.ALLOW_LIVE_VM_CREATE;
   });
 
@@ -203,7 +203,7 @@ describe('SCH-1 schedule time zone (e2e, real Mongo, faked Azure seams)', () => 
   /** POST /api/mt/vms through the "live" provisioner branch (against the FAKE compute service only). Returns the HTTP
    *  response and the tags the provisioner handed to createSpotVm for THIS request. */
   async function createBox(s: Sess, name: string, schedule: Record<string, unknown> | undefined, opts: { frozenIso?: string } = {}) {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     process.env.ALLOW_LIVE_VM_CREATE = 'true';
     const before = createdTags.length;
     try {
@@ -211,7 +211,7 @@ describe('SCH-1 schedule time zone (e2e, real Mongo, faked Azure seams)', () => 
       const res = opts.frozenIso ? await atFrozen(s, opts.frozenIso, send) : await send(s);
       return { res, tags: createdTags.length > before ? createdTags[createdTags.length - 1] : null };
     } finally {
-      delete process.env.SPOT_ALLOW_LIVE_CREATE;
+      delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
       delete process.env.ALLOW_LIVE_VM_CREATE;
     }
   }

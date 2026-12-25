@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { CloudConnectionInput, CloudConnectionV1, CloudReadinessV1, CloudInventoryV1, CloudVmDetailsV1, GcpSigningKeyVerifyV1 } from '../../../../contracts/src/cloud-connections';
 import { OrgService, type OrgContext } from '../org.service';
@@ -6,9 +6,12 @@ import { CloudConnectionsRepo, type CloudConnectionDoc } from './cloud-connectio
 import { CloudConnectionFactory } from '../../providers/cloud-connection-factory';
 import { awsVmTarget, gcpVmTarget } from '../../providers/cloud-vm-details';
 import { AwsLiveSdk } from '../../providers/aws/aws-live-sdk';
+import { awsCertificateExpiresAt } from '../../providers/aws/aws-identity-certificate';
 import { GcpSigningKeyUnavailable, GcpWorkloadAssertion } from '../../providers/gcp/gcp-workload-assertion.port';
 import { ConnectionArtifactsService } from '../mt-onboarding/connection-artifacts.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
+import { awsRoleArn, INSTALLED_NAMES, namesFor, NEW_CONNECTION_GENERATION, ownershipCodeFrom, usableGeneration } from '../../azure/ownership-names';
+import { allowNames, NewNamesGuard } from '../new-names/new-names.guard';
 
 @Injectable()
 export class CloudConnectionsService {
@@ -23,11 +26,12 @@ export class CloudConnectionsService {
   constructor(private readonly repo: CloudConnectionsRepo, private readonly factory: CloudConnectionFactory,
     private readonly aws: AwsLiveSdk, private readonly assertion: GcpWorkloadAssertion,
     private readonly artifacts: ConnectionArtifactsService, private readonly audit: MongoAuditRepo,
-    private readonly orgs: OrgService) {}
+    private readonly orgs: OrgService, @Optional() private readonly newNames?: NewNamesGuard) {}
   readiness(): CloudReadinessV1 {
     let gcp = this.assertion.configured();
     if (gcp) { try { this.assertion.publicJwks(); } catch { gcp = false; } }
-    return { aws: { configured: this.aws.configured(), reason: this.aws.configured() ? null : 'vendor-unconfigured' }, gcp: { configured: gcp, reason: gcp ? null : 'issuer-unconfigured' } };
+    const awsEnd = this.aws.configured() ? awsCertificateExpiresAt() : null;
+    return { aws: { configured: this.aws.configured(), reason: this.aws.configured() ? null : 'vendor-unconfigured', ...(awsEnd ? { certificateExpiresAt: awsEnd.toISOString() } : {}) }, gcp: { configured: gcp, reason: gcp ? null : 'issuer-unconfigured' } };
   }
   private safe(d: CloudConnectionDoc): CloudConnectionV1 {
     return { id: d._id, provider: d.provider, name: d.name, scopeId: d.scopeId, regions: d.regions, status: d.status, generation: d.generation,
@@ -40,11 +44,11 @@ export class CloudConnectionsService {
           && d.aws.control.verifiedAt instanceof Date && Number.isFinite(d.aws.control.verifiedAt.getTime())
           && d.aws.schedule.verifiedAt instanceof Date && Number.isFinite(d.aws.schedule.verifiedAt.getTime())
           && d.aws.ownershipNonce === d.aws.control.nonce && d.aws.schedule.nonce === d.aws.control.nonce },
-      ...(d.aws?.control ? { awsControl: { status: d.aws.control.status, ownershipTag: { key: 'spotOrg' as const, value: d.aws.control.nonce },
+      ...(d.aws?.control ? { awsControl: { status: d.aws.control.status, ownershipTag: { key: namesFor(d.aws.control.nonce).owner, value: d.aws.control.nonce },
         verifiedAt: d.aws.control.verifiedAt?.toISOString() ?? null } } : {}),
-      ...(d.aws?.billing ? { awsBilling: { status: d.aws.billing.status, ownershipTag: { key: 'spotOrg' as const, value: d.aws.billing.ownershipNonce },
+      ...(d.aws?.billing ? { awsBilling: { status: d.aws.billing.status, ownershipTag: { key: namesFor(d.aws.billing.ownershipNonce).owner, value: d.aws.billing.ownershipNonce },
         trustVerifiedAt: d.aws.billing.trustVerifiedAt instanceof Date && Number.isFinite(d.aws.billing.trustVerifiedAt.getTime()) ? d.aws.billing.trustVerifiedAt.toISOString() : null, verification: 'trust-only' as const } } : {}),
-      ...(d.aws?.schedule ? { awsSchedule: { status: d.aws.schedule.status, ownershipTag: { key: 'spotOrg' as const, value: d.aws.schedule.nonce },
+      ...(d.aws?.schedule ? { awsSchedule: { status: d.aws.schedule.status, ownershipTag: { key: namesFor(d.aws.schedule.nonce).owner, value: d.aws.schedule.nonce },
         verifiedAt: d.aws.schedule.verifiedAt instanceof Date && Number.isFinite(d.aws.schedule.verifiedAt.getTime()) ? d.aws.schedule.verifiedAt.toISOString() : null } } : {}),
       ...(d.gcp ? { signingKey: { kid: d.gcp.signingKey?.kid ?? null,
         status: !d.gcp.signingKey ? 'legacy-unbound' as const : this.assertion.bindingAvailable(d.gcp.signingKey) ? 'available' as const : 'unavailable' as const,
@@ -61,13 +65,14 @@ export class CloudConnectionsService {
     if (input.provider === 'aws') {
       if (!/^[0-9]{12}$/.test(input.accountId ?? '') || !Array.isArray(input.regions) || input.regions.length < 1 || input.regions.length > 20 || input.regions.some(r => typeof r !== 'string' || !/^(?!cn-|us-gov-)[a-z]{2}-[a-z]+-[1-9][0-9]?$/.test(r)) || input.projectId || input.projectNumber) throw new BadRequestException('Provide an AWS commercial account and 1–20 valid regions');
       doc.scopeId = input.accountId!; doc.regions = [...new Set(input.regions)].sort();
-      doc.aws = { ownershipNonce: 'n' + randomBytes(12).toString('hex'), roleArn: `arn:aws:iam::${input.accountId}:role/spot-inventory-${id}`, externalId: randomBytes(32).toString('hex'), vendorPrincipal: this.aws.vendorPrincipal() };
+      const ownershipNonce = ownershipCodeFrom(randomBytes(12).toString('hex'), await allowNames(this.newNames, NEW_CONNECTION_GENERATION, 'aws'));
+      doc.aws = { ownershipNonce, roleArn: awsRoleArn('inventory', ownershipNonce, input.accountId!, id), externalId: randomBytes(32).toString('hex'), vendorPrincipal: this.aws.vendorPrincipal() };
     } else {
       if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(input.projectId ?? '') || !/^[1-9][0-9]{5,29}$/.test(input.projectNumber ?? '') || input.accountId || input.regions?.length) throw new BadRequestException('Provide a Google Cloud project ID and its project number');
       const issuer = this.assertion.issuer(); this.assertion.publicJwks();
-      const poolId = `spot-${id.slice(2, 18)}`, providerId = 'inventory';
+      const names = INSTALLED_NAMES[usableGeneration(await allowNames(this.newNames, NEW_CONNECTION_GENERATION))], poolId = `${names.gcpPool}${id.slice(2, 18)}`, providerId = 'inventory';
       doc.scopeId = input.projectId!;
-      doc.gcp = { projectId: input.projectId!, projectNumber: input.projectNumber!, serviceAccount: `spot-inv-${id.slice(2, 18)}@${input.projectId}.iam.gserviceaccount.com`, poolId, providerId, issuer, subject: `${ctx.orgId}:${id}`, audience: `https://iam.googleapis.com/projects/${input.projectNumber}/locations/global/workloadIdentityPools/${poolId}/providers/${providerId}`, signingKey: this.assertion.defaultBinding() };
+      doc.gcp = { projectId: input.projectId!, projectNumber: input.projectNumber!, serviceAccount: `${names.gcpServiceAccount}${id.slice(2, 18)}@${input.projectId}.iam.gserviceaccount.com`, poolId, providerId, issuer, subject: `${ctx.orgId}:${id}`, audience: `https://iam.googleapis.com/projects/${input.projectNumber}/locations/global/workloadIdentityPools/${poolId}/providers/${providerId}`, signingKey: this.assertion.defaultBinding() };
     }
     await this.repo.insert(ctx, doc);
     await this.event(ctx, 'cloud.connection.started', doc, 'started');
@@ -108,6 +113,8 @@ export class CloudConnectionsService {
     } catch (err) {
       if (err instanceof ConflictException) throw err;
       const refused = err instanceof ForbiddenException;
+      const awsEnd = doc.provider === 'aws' ? awsCertificateExpiresAt() : null;
+      if (awsEnd && awsEnd.getTime() <= Date.now()) this.logger.warn(`AWS check failed and the app's AWS client certificate ended at ${awsEnd.toISOString()}; renew it with scripts/aws-identity/renew-certificate.mjs`);
       await this.repo.recordResult(ctx, doc, false, err instanceof GcpSigningKeyUnavailable ? 'signing-key-unavailable' : refused ? 'provider-refused' : 'provider-unavailable');
       try { await this.audit.append(ctx, { actorUserId: ctx.userId, action: 'cloud.connection.check-failed', detail: `${id} ${doc.provider} ${refused ? 'provider-refused' : 'provider-unavailable'}` }); }
       catch { this.logger.warn('Cloud connection failure audit delivery failed'); }

@@ -9,7 +9,7 @@ import { createHash, createPublicKey, verify as cryptoVerify, type KeyObject } f
  *  - ed25519 raw · ecdsa nistp256/384/521 (curve must match the type, SHA-256/384/512) ·
  *    rsa-sha2-256/512 only (legacy ssh-rsa/SHA-1 REJECTED), RSA modulus ≥ 2048;
  *  - canonical lengths, every read bounded, COMPLETE consumption — trailing bytes reject.
- * Error codes are the user-actionable taxonomy from @spot/contracts (no internals leak).
+ * Error codes are the user-actionable taxonomy from @idlezero/contracts (no internals leak).
  */
 export type SshSigCode = 'malformed-signature' | 'unsupported-key-type' | 'signature-mismatch';
 /** `detail` (when present) is a user-actionable, NON-secret elaboration — e.g. both public-key fingerprints
@@ -19,7 +19,7 @@ export type SshSigResult = { ok: true } | { ok: false; code: SshSigCode; detail?
 const ARMOR_BEGIN = '-----BEGIN SSH SIGNATURE-----';
 const ARMOR_END = '-----END SSH SIGNATURE-----';
 const MAGIC = Buffer.from('SSHSIG');
-const MAX_ARMORED_LEN = 16 * 1024; // matches SSH_SIGNATURE_MAX_LEN in @spot/contracts
+const MAX_ARMORED_LEN = 16 * 1024; // matches SSH_SIGNATURE_MAX_LEN in @idlezero/contracts
 
 class Malformed extends Error {}
 

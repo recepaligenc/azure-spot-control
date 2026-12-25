@@ -1,8 +1,8 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-// VALUE import via the relative contract file (repo convention — @spot/contracts is raw-TS ESM, so a runtime
+// VALUE import via the relative contract file (repo convention — @idlezero/contracts is raw-TS ESM, so a runtime
 // bare-specifier require of a VALUE would fail native module resolution; types are erased, so they stay bare).
 import { OBSERVED_COST_DISCLOSURE } from '../../../../contracts/src/m14-observe';
-import type { AttachedResourceV1, DiscoveredVmV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1 } from '@spot/contracts';
+import type { AttachedResourceV1, DiscoveredVmV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1 } from '@idlezero/contracts';
 import type { OrgContext } from '../org.service';
 import { MongoAccountsRepo } from '../repos/accounts.repo';
 import { MongoAuditRepo } from '../repos/audit.repo';

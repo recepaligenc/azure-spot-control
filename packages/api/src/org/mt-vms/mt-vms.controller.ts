@@ -1,5 +1,5 @@
 import { OwnershipRetryDto } from '../ownership/ownership-retry.dto';
-import type { OwnershipReceiptV1 } from '@spot/contracts';
+import type { OwnershipReceiptV1 } from '@idlezero/contracts';
 import { Body, Controller, Get, HttpStatus, Param, Post, Query, Req, Res, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, Validate, ValidateNested, ValidatorConstraint, type ValidatorConstraintInterface, type ValidationArguments } from 'class-validator';
@@ -11,7 +11,7 @@ import type { OrgContext } from '../org.service';
 import { MtVmsService, type SafeVm, type MtVmSchedule, type MtVmAuditEntry } from './mt-vms.service';
 import { MtVmOpsService } from './mt-vmops.service';
 import { MtGovernanceService } from '../mt-governance/mt-governance.service';
-import type { VmPlan, PlacementAdvice } from '@spot/contracts';
+import type { VmPlan, PlacementAdvice } from '@idlezero/contracts';
 import { CreateAttemptFieldsDto } from '../mt-box-templates/box-template.dtos';
 import { CreateNoAttemptInterceptor, markCreateHandlerEntered } from '../mt-box-templates/create-no-attempt.interceptor';
 import { UnsafeJsonGuard } from '../mt-box-templates/unsafe-json.guard';
@@ -24,7 +24,7 @@ import {
 import { WORKLOAD_TYPES, type WorkloadType } from '../../../../contracts/src/m9-idle-autostop';
 import { DOMAIN_ID_RE } from '../mt-domains/box-address.port';
 
-/** DTO bridges for the SHARED §4.8 grammars (@spot/contracts/m12-create-box) — the server re-validates with the
+/** DTO bridges for the SHARED §4.8 grammars (@idlezero/contracts/m12-create-box) — the server re-validates with the
  *  SAME functions the wizard assists with; the class-validator wrapper only carries the message through. */
 @ValidatorConstraint({ name: 'sshPublicKey' })
 class SshPublicKeyRule implements ValidatorConstraintInterface {
@@ -87,7 +87,7 @@ export class CreateServerDto extends CreateAttemptFieldsDto {
   @IsOptional() @IsBoolean() publicIp?: boolean;
   @IsOptional() @Validate(SshSourceCidrRule) sshSourceCidr?: string;
   @IsOptional() @IsObject() @ValidateNested() @Type(() => CreateScheduleDto) schedule?: CreateScheduleDto;
-  // DEV per-box provision mode: 'live' is honoured only when SPOT_ALLOW_LIVE_CREATE is on (service enforces), else 400.
+  // DEV per-box provision mode: 'live' is honoured only when IDLEZERO_ALLOW_LIVE_CREATE is on (service enforces), else 400.
   @IsOptional() @IsIn(PROVISION_MODES as readonly string[], { message: 'provisionMode must be mock or live' }) provisionMode?: 'mock' | 'live';
   // UI-P1-003 wave 6 (additive): the wizard's purpose and the workload its answers describe. Each is one of its shared
   // contract list or a 400 — the same lists the web and the mock read, so no side accepts a value the others refuse.
@@ -137,7 +137,7 @@ export class MtVmsController {
     return this.vms.list(ctx);
   }
 
-  /** DEV provision-mode config: whether the server's live-create gate (SPOT_ALLOW_LIVE_CREATE) is on, so the create
+  /** DEV provision-mode config: whether the server's live-create gate (IDLEZERO_ALLOW_LIVE_CREATE) is on, so the create
    *  wizard can enable/disable the per-box "live" option. Read; any org member. Declared BEFORE `:id` (route order). */
   @Get('provision-config')
   provisionConfig(): { liveCreateEnabled: boolean; spendEnabled: boolean } {

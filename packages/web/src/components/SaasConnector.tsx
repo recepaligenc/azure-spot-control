@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Card, Group, Loader, Stack, Text } from '@mantine/core';
-import type { ConnectorComponentKind, MtConnectorHealthV1 } from '@spot/contracts';
+import type { ConnectorComponentKind, MtConnectorHealthV1 } from '@idlezero/contracts';
 import { StatusBadge } from './StatusBadge';
 import { api } from '../api';
 

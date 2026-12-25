@@ -4,6 +4,7 @@ import { FakeDomainsStore, FakeDomainRegistry, FakeHostRegistryGlobal, FakeResol
 import { InProcessDomainEvents } from './domain-events';
 import { DOMAIN_ID_RE } from './box-address.port';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 /**
  * UI-F-008 — `ensureBoxAddress`, the one idempotent rule a create maps its wake address through: an existing mapping of THIS box
@@ -20,8 +21,9 @@ function domainsHarness(boxes: Array<{ azureId: string; accountId: string }>, or
     store as never, new FakeDomainRegistry() as never, hosts as never, resolver as never, new InProcessDomainEvents() as never,
     audit as never, fakeAccounts({ [orgId]: [accountId] }) as never, fakeVms({ [orgId]: boxes }) as never,
     // the production id format (mt-domains.module.ts makeDomainsConfig), so the create DTO's grammar is what these ids meet
-    { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
+    { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', activatorTarget: 'activator.example.net', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
     { getByHost: jest.fn(async () => null) } as never,
+    undefined, updatedInstallationGuard(),
   );
   /** Register, publish the TXT and verify a domain bound to the account — the verified, bound domain a create maps under. */
   const verifiedDomain = async (c: OrgContext, domain = 'acme.dev') => {

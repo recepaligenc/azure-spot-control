@@ -14,11 +14,11 @@ import { AzureNetworkService } from '../src/azure/azure-network.service';
 import { ClaimRefusedBeforeWriteError, SafeAzureError } from '../src/azure/azure-error';
 import { OwnershipWriteAnswerError, assertLedgerToken, touchesOwnershipKey } from '../src/azure/ownership-write-token';
 import { LedgerSendRefusedError, tagIntent, type IntentTicket, type LedgerToken, type WriteAnswer } from '../src/org/ownership/ownership-ledger';
-import { MANAGED_BY_VALUE, TAG } from '../src/azure/vm-tags';
 import { claimedByOrg, isBlankTagValue, tagValues } from '../src/azure/spot-org-gate';
 import { RecoveryRefusedBeforeWriteError, recheckBeforeWrite, type RecoveryExpect } from '../src/org/ownership/recovery-proof';
 import { assertMongoIfRequired } from './mongo-guard';
 import { seedUser } from './seed-user';
+import { NAMES } from './connection-names';
 
 /**
  * Shared bootstrap for the ownership-operation e2e suites (design/MULTI-TENANT-DESIGN.md §13, build step 4).
@@ -114,13 +114,13 @@ export class FakeAzure {
     checkSession: async () => ({ ok: this.revokedStatus === null }),
     listUnmanagedVms: async () => {
       this.guardAccount();
-      return [...this.vms.values()].filter((v) => v.exists && tagValues(v.tags, TAG.managedBy).every(isBlankTagValue) && tagValues(v.tags, TAG.spotOrg).every(isBlankTagValue))
+      return [...this.vms.values()].filter((v) => v.exists && tagValues(v.tags, NAMES.managedBy).every(isBlankTagValue) && tagValues(v.tags, NAMES.owner).every(isBlankTagValue))
         .map((v) => ({ azureId: v.id, name: v.name, resourceGroup: RG, region: 'eastus', size: 'Standard_F4s_v2', priority: v.priority === 'spot' ? 'Spot' : 'Regular', isSpot: v.priority === 'spot', powerState: 'running' }));
     },
     getManagedVm: async (_a: unknown, rg: string, name: string) => {
       this.guardAccount();
       const v = this.find(rg, name);
-      if (!v || tagValues(v.tags, TAG.managedBy).every(isBlankTagValue)) return null;
+      if (!v || tagValues(v.tags, NAMES.managedBy).every(isBlankTagValue)) return null;
       return { azureId: v.id, name: v.name, tags: { ...v.tags }, priority: v.priority, powerState: 'running' };
     },
     getVmIdentityTags: async (_a: unknown, rg: string, name: string) => {
@@ -135,10 +135,10 @@ export class FakeAzure {
       this.guardAccount();
       const vm = this.find(rg, name);
       if (!vm) throw new SafeAzureError('VM not found');
-      if (tagValues(vm.tags, TAG.managedBy).length) throw new ClaimRefusedBeforeWriteError('VM is already managed — adoption refused (it was claimed concurrently)');
+      if (tagValues(vm.tags, NAMES.managedBy).length) throw new ClaimRefusedBeforeWriteError('VM is already managed — adoption refused (it was claimed concurrently)');
       if (vm.priority !== 'spot') throw new ClaimRefusedBeforeWriteError('spot-only — a non-spot VM cannot be adopted');
       await this.write(token, 'vm-tags-merge', vm.id, claimTags, 'claim', this.next('claim'), () => Object.assign(vm.tags, claimTags), { rule: 'claimedByOrg', claimedByUs: true, tagNames: Object.keys(claimTags) });
-      if (!claimedByOrg(vm.tags, claimTags[TAG.spotOrg])) throw new SafeAzureError('VM changed during adoption (concurrent claim) — adoption refused');
+      if (!claimedByOrg(vm.tags, claimTags[NAMES.owner])) throw new SafeAzureError('VM changed during adoption (concurrent claim) — adoption refused');
     },
     /**
      * Tag-drift recovery (design §14): the SECOND check of the proof runs on the read taken here (the REAL pure
@@ -174,7 +174,7 @@ export class FakeAzure {
       if (this.beforeDisk) await this.beforeDisk();
       for (const diskId of this.diskIds) {
         if (this.diskTagged.has(diskId)) continue;
-        const tags = { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: nonce };
+        const tags = { [NAMES.managedBy]: NAMES.managedValue, [NAMES.owner]: nonce };
         await this.write(token, 'disk-tags', diskId, tags, 'disk', this.next('disk'), () => { this.diskTagged.add(diskId); }, { rule: 'carriesOrgClaim', claimedByUs: true, tagNames: Object.keys(tags) });
       }
       void vmName;

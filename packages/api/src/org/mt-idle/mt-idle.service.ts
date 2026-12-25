@@ -54,12 +54,12 @@ function hasDangerousKeys(value: unknown, depth = 0): boolean {
 
 /** The verified agent claims the gateway derives from the cert/token (NEVER taken from the body — finding #3). */
 /**
- * RE-EXPORTED from `@spot/contracts` (2026-08-31). It was declared here AND there, byte-identically —
+ * RE-EXPORTED from `@idlezero/contracts` (2026-08-31). It was declared here AND there, byte-identically —
  * two declarations of one shape drift by construction, and this codebase has already paid for that twice
  * in one week. The name stays importable from here so no consumer moves; there is simply only one
  * definition now.
  */
-import type { VerifiedAgentClaim } from '@spot/contracts';
+import type { VerifiedAgentClaim } from '@idlezero/contracts';
 export type { VerifiedAgentClaim };
 
 /** "compute stops; disk + public IP still bill" — the DOMAIN §3 honesty string (never "$0", never "free"). */

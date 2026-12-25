@@ -10,7 +10,7 @@ import { AuthService } from '../src/auth/auth.service';
 import { MtVmsService } from '../src/org/mt-vms/mt-vms.service';
 import { MongoAuditRepo } from '../src/org/repos/audit.repo';
 import type { OrgContext } from '../src/org/org.service';
-import type { EvictionHistory } from '@spot/contracts';
+import type { EvictionHistory } from '@idlezero/contracts';
 
 // Route-level cross-org IDOR + happy-path + auth for GET /api/mt/eviction-history — the org-scoped twin of the
 // legacy single-tenant GET /eviction-history (BLOCKER-2). The EvictionHistory contract has two parts, both derived

@@ -3,13 +3,13 @@ import { parseCostQuery, buildQueryBody, monthWindow, CostManagementService } fr
 describe('buildQueryBody — managedBy + per-org spotOrg filter (multi-tenant billed isolation)', () => {
   const filterOf = (b: ReturnType<typeof buildQueryBody>) => (b.dataset as { filter?: unknown }).filter;
   it('managed-only (no org nonce) filters by managedBy alone — single-tenant behavior preserved', () => {
-    expect(filterOf(buildQueryBody(true))).toEqual({ tags: { name: 'managedBy', operator: 'In', values: ['spot-gatekeeper'] } });
+    expect(filterOf(buildQueryBody(true))).toEqual({ tags: { name: 'managedBy', operator: 'In', values: ['spot-gatekeeper', 'idlezero'] } });
   });
   it('with an org nonce, ANDs managedBy + spotOrg so a shared subscription is restricted to this org', () => {
-    const f = filterOf(buildQueryBody(true, 'nABC')) as { and: unknown[] };
+    const f = filterOf(buildQueryBody(true, 'naaaaaaaaaaaaaaaaaaaaaaaa')) as { and: unknown[] };
     expect(f.and).toEqual([
       { tags: { name: 'managedBy', operator: 'In', values: ['spot-gatekeeper'] } },
-      { tags: { name: 'spotOrg', operator: 'In', values: ['nABC'] } },
+      { tags: { name: 'spotOrg', operator: 'In', values: ['naaaaaaaaaaaaaaaaaaaaaaaa'] } },
     ]);
   });
   it('whole-subscription total (managedOnly=false, no nonce) has no tag filter', () => {
@@ -21,7 +21,7 @@ describe('buildQueryBody — managedBy + per-org spotOrg filter (multi-tenant bi
     expect(b.timePeriod).toBeUndefined();
   });
   it('a month switches to a Custom timeframe bounded to that COMPLETE month (the closed-month finalizer path)', () => {
-    const b = buildQueryBody(true, 'nABC', '2026-06') as { timeframe: string; timePeriod: { from: string; to: string } };
+    const b = buildQueryBody(true, 'naaaaaaaaaaaaaaaaaaaaaaaa', '2026-06') as { timeframe: string; timePeriod: { from: string; to: string } };
     expect(b.timeframe).toBe('Custom');
     expect(b.timePeriod).toEqual({ from: '2026-06-01T00:00:00.000Z', to: '2026-06-30T23:59:59.999Z' });
     // isolation is preserved: the managedBy + spotOrg filter still applies to the custom-window query
@@ -117,19 +117,19 @@ describe('CostManagementService', () => {
     const fetchMock = jest.fn(async () => okRes) as jest.Mock;
     const { svc } = svcWith(async () => 'tok', fetchMock);
 
-    expect(await svc.billedForMonth(ref, '2026-06', 'nZ')).toEqual({ status: 'ok', actual: 321, currency: 'USD' });
+    expect(await svc.billedForMonth(ref, '2026-06', 'n0123456789abcdef01234567')).toEqual({ status: 'ok', actual: 321, currency: 'USD' });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.timeframe).toBe('Custom');
     expect(body.timePeriod).toEqual({ from: '2026-06-01T00:00:00.000Z', to: '2026-06-30T23:59:59.999Z' });
-    expect(fetchMock.mock.calls[0][1].body).toContain('nZ'); // org-isolated
+    expect(fetchMock.mock.calls[0][1].body).toContain('n0123456789abcdef01234567'); // org-isolated
 
     // a MonthToDate read of the SAME month must NOT be served from the finalizer cache entry (distinct key → refetch)
-    await svc.monthToDate(ref, 'nZ');
+    await svc.monthToDate(ref, 'n0123456789abcdef01234567');
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).timeframe).toBe('MonthToDate');
 
     // fresh:true bypasses the cache (a finalization must reflect the live truth)
-    await svc.billedForMonth(ref, '2026-06', 'nZ', { fresh: true });
+    await svc.billedForMonth(ref, '2026-06', 'n0123456789abcdef01234567', { fresh: true });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -369,14 +369,14 @@ describe('CostManagementService', () => {
       const fetchMock = jest.fn().mockResolvedValueOnce(throttledResponse({ 'retry-after': '600' })).mockResolvedValue(okBody);
       const { svc, azure } = svcWith(async () => 'tok', fetchMock);
       const expected = { status: 'unavailable', retryAt: '2026-07-04T10:10:00.000Z' };
-      expect(await svc.monthToDate(ref, 'nonce', { fresh: true })).toEqual(expected);
-      expect(await svc.subscriptionTotal(ref, 'nonce', { fresh: true })).toEqual(expected);
-      expect(await svc.billedForMonth(ref, '2026-06', 'other-nonce', { fresh: true })).toEqual(expected);
+      expect(await svc.monthToDate(ref, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true })).toEqual(expected);
+      expect(await svc.subscriptionTotal(ref, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true })).toEqual(expected);
+      expect(await svc.billedForMonth(ref, '2026-06', 'nbbbbbbbbbbbbbbbbbbbbbbbb', { fresh: true })).toEqual(expected);
       expect(await svc.monthToDate({ ...ref, costCacheIdentity: 'another-account' }, 'another-org', { fresh: true })).toEqual(expected);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(azure.getManagementToken).toHaveBeenCalledTimes(1);
       jest.advanceTimersByTime(600_000);
-      expect(await svc.monthToDate(ref, 'nonce', { fresh: true })).toEqual({ status: 'ok', actual: 5, currency: 'USD' });
+      expect(await svc.monthToDate(ref, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true })).toEqual({ status: 'ok', actual: 5, currency: 'USD' });
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
@@ -384,9 +384,9 @@ describe('CostManagementService', () => {
       const fetchMock = jest.fn().mockResolvedValue(throttledResponse({ 'retry-after': '600' }));
       const { svc } = svcWith(async () => 'tok', fetchMock);
       const results = await Promise.all([
-        svc.monthToDate(ref, 'nonce', { fresh: true }),
-        svc.subscriptionTotal(ref, 'nonce', { fresh: true }),
-        svc.billedForMonth(ref, '2026-06', 'nonce', { fresh: true }),
+        svc.monthToDate(ref, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true }),
+        svc.subscriptionTotal(ref, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true }),
+        svc.billedForMonth(ref, '2026-06', 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true }),
       ]);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(results.every(r => r.status === 'unavailable' && r.retryAt === '2026-07-04T10:10:00.000Z')).toBe(true);
@@ -399,13 +399,13 @@ describe('CostManagementService', () => {
       } }) }));
       const { svc } = svcWith(async () => 'tok', fetchMock);
       const a = { ...ref, costCacheIdentity: 'org-A:account-A:generation-1' };
-      const same = await Promise.all([svc.monthToDate(a, 'org-A', { fresh: true }), svc.monthToDate({ ...a }, 'org-A', { fresh: true })]);
+      const same = await Promise.all([svc.monthToDate(a, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true }), svc.monthToDate({ ...a }, 'naaaaaaaaaaaaaaaaaaaaaaaa', { fresh: true })]);
       expect(same).toEqual([{ status: 'ok', actual: 1, currency: 'USD' }, { status: 'ok', actual: 1, currency: 'USD' }]);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       await Promise.all([
-        svc.monthToDate({ ...a, costCacheIdentity: 'org-A:account-A:generation-2' }, 'org-A'),
-        svc.monthToDate({ ...a, costCacheIdentity: 'org-A:account-B:generation-1' }, 'org-A'),
-        svc.monthToDate(a, 'org-B'),
+        svc.monthToDate({ ...a, costCacheIdentity: 'org-A:account-A:generation-2' }, 'naaaaaaaaaaaaaaaaaaaaaaaa'),
+        svc.monthToDate({ ...a, costCacheIdentity: 'org-A:account-B:generation-1' }, 'naaaaaaaaaaaaaaaaaaaaaaaa'),
+        svc.monthToDate(a, 'nbbbbbbbbbbbbbbbbbbbbbbbb'),
       ]);
       expect(fetchMock).toHaveBeenCalledTimes(4);
     });

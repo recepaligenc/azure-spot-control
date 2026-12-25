@@ -17,8 +17,8 @@ function isIsolatedTestDatabase(env: NodeJS.ProcessEnv): boolean {
     const uri = new URL(env.MONGO_URI ?? '');
     if (env.NODE_ENV !== 'test' || uri.protocol !== 'mongodb:' || uri.username || uri.password ||
         !['localhost', '127.0.0.1'].includes(uri.hostname)) return false;
-    return (uri.port === localTestMongoPort(env) && /^spotctl_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '')) ||
-      (env.CI === 'true' && uri.port === '27017' && /^spotctl_test_w\d+$/.test(env.MONGO_DB ?? ''));
+    return (uri.port === localTestMongoPort(env) && /^idlezero_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '')) ||
+      (env.CI === 'true' && uri.port === '27017' && /^idlezero_test_w\d+$/.test(env.MONGO_DB ?? ''));
   } catch { return false; }
 }
 
@@ -48,7 +48,7 @@ describe('provider readiness merges into what is stored, under concurrency (R18A
     const org = await new OrgService(mongo).createOrg({ name: 'readiness test' }, 'readiness-admin');
     ctx = { orgId: org._id, userId: 'readiness-admin', role: 'org-admin', subtreeIds: [org._id] };
     await store.for(ctx.orgId).collection<AccountDoc>('accounts').insertOne({ _id: 'acc', orgId: ctx.orgId, name: 'Express', source: 'express-app',
-      connectRoute: 'express', subscriptionId: SUB, scopeRg: 'rg', isDefault: false, credentialGeneration: 4, spOrgNonce: 'n',
+      connectRoute: 'express', subscriptionId: SUB, scopeRg: 'rg', isDefault: false, credentialGeneration: 4, spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa',
       createdAt: new Date() } as AccountDoc);
   });
 

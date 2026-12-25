@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
-import type { StopCausePage, StopCauseSummary } from '@spot/contracts';
+import type { StopCausePage, StopCauseSummary } from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import type { OrgContext } from '../org.service';

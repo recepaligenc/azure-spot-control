@@ -1,4 +1,4 @@
-import { START_OPERATOR_ACTIONS, type StartOperatorAction } from '@spot/contracts';
+import { START_OPERATOR_ACTIONS, type StartOperatorAction } from '@idlezero/contracts';
 import { startBlockReason, onDemandStartBlockReason } from '../azure/azure-error';
 import { backoffIntervalMs, keptStartClassOnTransient, startBackoffActive } from './reconcile-backoff';
 

@@ -3,11 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithMock } from '../test-utils';
 import { SaasAccounts } from './SaasAccounts';
-import { handle, resetMockState, setRole, setScenario } from '@spot/web-mock';
+import { handle, resetMockState, setRole, setScenario } from '@idlezero/web-mock';
 import type { MtAccount } from '../api';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 
-// E2E: drive the wizard through the REAL @spot/web-mock handlers (the same code the running prototype uses).
+// E2E: drive the wizard through the REAL @idlezero/web-mock handlers (the same code the running prototype uses).
 // This proves the full flow works on mock data AND that the mutation boundary holds — `complete` only updates the
 // mock store; there is no live cloud call anywhere in the path (no `az`/SDK; renderWithMock wires global.fetch to
 // the in-memory mock). The kept E2E test (global §1.6/§2) exercises the actual entry point.

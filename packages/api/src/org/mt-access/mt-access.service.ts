@@ -15,6 +15,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OrgContext } from '../org.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
+import { requireGeneration } from '../../azure/ownership-names';
 import { computeIntendedRuleSet, validateAppPorts, validateActivatorSource, ACCESS_MODEL_VERSION } from './lockdown-model';
 import { validateCidr } from '../../azure/network-posture';
 import { diffRuleSet } from './drift-check';
@@ -229,7 +230,7 @@ export class MtAccessService {
     const defaults = await this.resolver.readDefaults(ctx);
     const mgmt: MgmtPolicyV1 = { mode: policy.accessMode, adminCidr: defaults.adminCidr };
     const boxShortId = box.boxAzureId.split('/').pop() ?? box.boxAzureId.slice(0, 12);
-    return computeIntendedRuleSet(box.cloud, policy.accessMode, defaults.activatorSource ?? undefined, policy.accessModeMeta.appPorts, mgmt, boxShortId);
+    return computeIntendedRuleSet(box.cloud, policy.accessMode, defaults.activatorSource ?? undefined, policy.accessModeMeta.appPorts, mgmt, requireGeneration(box.nonce), boxShortId);
   }
 
   private async persistDrift(ctx: OrgContext, box: ResolvedBox, report: AccessDriftReportV1, reason: AccessEventReason, correlationId: string): Promise<void> {

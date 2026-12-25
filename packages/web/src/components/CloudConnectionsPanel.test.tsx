@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
-import type { CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudVmDetailsV1 } from '@idlezero/contracts';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,12 @@ describe('post-login cloud connections', () => {
     expect(screen.queryByText('Other provider')).toBeNull();
     expect(screen.queryByLabelText('Cloud provider')).toBeNull();
     expect(screen.getByRole('heading', { name: 'AWS connections' })).toBeVisible();
+  });
+
+  it.each([[60, /AWS certificate is valid until/], [5, /AWS access ends soon/], [-1, /AWS access has ended/]])('shows when the AWS certificate ends (%i days from now)', async (days, text) => {
+    vi.mocked(api.cloudConnections.readiness).mockResolvedValue({ aws: { configured: true, reason: null, certificateExpiresAt: new Date(Date.now() + days * 86_400_000).toISOString() }, gcp: { configured: false, reason: 'issuer-unconfigured' } });
+    mount();
+    expect(await screen.findByText(text)).toBeVisible();
   });
 
   it('shows unconfigured provider and never claims cloud control parity', async () => {

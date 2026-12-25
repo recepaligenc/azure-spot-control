@@ -18,7 +18,7 @@ const azureActivator: ActivatorSourceV1 = { cloud: 'azure', asgIds: ['/subs/x/as
 const publicMgmt: MgmtPolicyV1 = { mode: 'public', adminCidr: '203.0.113.0/24' };
 
 function intendedAzure(): IntendedRuleSetV1 {
-  const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt);
+  const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, 1);
   if (!r.ok) throw new Error('fixture: expected a buildable rule-set');
   return r.ruleSet;
 }
@@ -121,7 +121,7 @@ describe('diffRuleSet — bypass-open (THE dangerous one, the load-bearing §2.2
   });
 
   it('a winning Allow for a DIFFERENT AWS security-group id → bypass-open, NEVER conformant (sg class-collapse)', () => {
-    const awsActivator = computeIntendedRuleSet('aws', 'public', { cloud: 'aws', sgIds: ['sg-activator'] }, [443], publicMgmt);
+    const awsActivator = computeIntendedRuleSet('aws', 'public', { cloud: 'aws', sgIds: ['sg-activator'] }, [443], publicMgmt, 1);
     if (!awsActivator.ok) throw new Error('fixture');
     const observed = baseObserved({
       ruleSetOwnership: { cloud: 'aws', sgManaged: true, sgOrgNonce: 'nonce-1', attachedInstanceCount: 1 },
@@ -169,7 +169,7 @@ describe('diffRuleSet — bypass-open (THE dangerous one, the load-bearing §2.2
     // codex round-2: sourceIdentities expands [A,B] into single-id candidate classes; the activator-exclusion must be
     // CONTAINMENT-based, else A and B each look like a non-activator offender → a false bypass-open.
     const multiActivator: ActivatorSourceV1 = { cloud: 'azure', asgIds: ['/asg/A', '/asg/B'] };
-    const r = computeIntendedRuleSet('azure', 'public', multiActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', multiActivator, [443], publicMgmt, 1);
     if (!r.ok) throw new Error('fixture');
     const observed = baseObserved({
       inbound: [
@@ -183,7 +183,7 @@ describe('diffRuleSet — bypass-open (THE dangerous one, the load-bearing §2.2
 
   it('a MULTI-ID activator observed as SPLIT per-id allows ({asg:[A]} and {asg:[B]}) → still reachable, conformant (no false missing-rule)', () => {
     const multiActivator: ActivatorSourceV1 = { cloud: 'azure', asgIds: ['/asg/A', '/asg/B'] };
-    const r = computeIntendedRuleSet('azure', 'public', multiActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', multiActivator, [443], publicMgmt, 1);
     if (!r.ok) throw new Error('fixture');
     const observed = baseObserved({
       inbound: [

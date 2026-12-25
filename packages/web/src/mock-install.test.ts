@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockFetch, resetMockState, setRole } from '@spot/web-mock';
+import { installMockFetch, resetMockState, setRole } from '@idlezero/web-mock';
 
 /**
  * The BROWSER path through the mock — the one the demo and the visual harness use (2026-09-19).

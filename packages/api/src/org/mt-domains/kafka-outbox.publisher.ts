@@ -5,14 +5,14 @@ export interface OutboxPublisher {
   close(): Promise<void>;
 }
 export const OUTBOX_PUBLISHER = Symbol('OUTBOX_PUBLISHER');
-export const DOMAIN_EVENTS_TOPIC = 'spot.domain-events.v1';
+export const DOMAIN_EVENTS_TOPIC = 'idlezero.domain-events.v1';
 
 /** Stable eventId permits consumer dedup; no cross-restart exactly-once claim. */
 export class KafkaOutboxPublisher implements OutboxPublisher {
   private readonly producer: Producer;
   private connected?: Promise<void>;
   constructor(brokers: string[], private readonly topic = DOMAIN_EVENTS_TOPIC) {
-    const kafka = new Kafka({ clientId: 'spot-domain-outbox', brokers, logLevel: logLevel.NOTHING,
+    const kafka = new Kafka({ clientId: 'idlezero-domain-outbox', brokers, logLevel: logLevel.NOTHING,
       connectionTimeout: 2000, requestTimeout: 5000, enforceRequestTimeout: true, retry: { retries: 0 } });
     this.producer = kafka.producer({ allowAutoTopicCreation: false, maxInFlightRequests: 1, retry: { retries: 0 } });
   }

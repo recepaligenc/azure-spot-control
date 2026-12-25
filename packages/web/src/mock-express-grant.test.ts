@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SCENARIOS, handle, resetMockState, setRole, setScenario, type Scenario } from '@spot/web-mock';
+import { SCENARIOS, handle, resetMockState, setRole, setScenario, type Scenario } from '@idlezero/web-mock';
 import {
   EXPRESS_MACHINE_BUNDLES, EXPRESS_PROVIDER_NAMESPACES, EXPRESS_SUBSCRIPTION_BUNDLES, expressRoleActions, providerResultLine,
   type CapabilityStatusV1, type ExpressConnectAttemptV1, type ExpressGrantPreviewV3, type MtAccountExpressStatusV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 /**
  * GRANT-1 mock parity (W5 "the mock layer reproduces every new preview, result and account state"). The handlers are

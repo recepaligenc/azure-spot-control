@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { CloudConnectionV1, CloudInventoryV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudInventoryV1 } from '@idlezero/contracts';
 
 // Existing machines (UI redesign 2026-12, wave 5 — the approved Mock 2 `ext` frame): ONE page and ONE table for the
 // unmanaged Azure VMs, the observed ones and — only after an explicit click — the AWS inventory.
@@ -34,7 +34,7 @@ const VM = (name: string, isSpot: boolean) => ({
 });
 const REPORT: UnmanagedReportV1 = {
   vms: [VM('dev-old-spot', true), VM('erp-sql-01', false)],
-  accounts: [{ accountId: 'a1', name: 'acme-prod', status: 'ok', vmCount: 2 }],
+  accounts: [{ accountId: 'a1', name: 'acme-prod', nameGeneration: 1, status: 'ok', vmCount: 2 }],
 };
 // erp-sql-01 is also observed: its row carries the billed cost read from Cost Management.
 const OBSERVED: ObservedVmV1 = {
@@ -107,12 +107,21 @@ describe('Existing machines — one page (wave 5)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'How to manage bi-report' });
     expect(within(dialog).getByText('control permission')).toBeInTheDocument();
     expect(within(dialog).getByText('ownership tag')).toBeInTheDocument();
-    expect(within(dialog).getByText('spotOrg')).toBeInTheDocument();
+    expect(within(dialog).queryByText('spotOrg')).toBeNull(); // no control permission yet, so the tag's name is not known here
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'How to manage bi-report' })).toBeNull());
 
     await userEvent.click(within(spot).getByRole('button', { name: 'Take dev-old-spot under management' }));
     expect(await screen.findByText(/managedBy=spot-gatekeeper/)).toBeInTheDocument();
+  });
+
+  it.each(['spotOrg', 'idlezeroOrg'] as const)('"How to manage?" names the ownership tag the connection itself uses (%s)', async (key) => {
+    cc.list.mockResolvedValue([{ ...AWS, awsControl: { status: 'prepared', ownershipTag: { key, value: 'v' }, verifiedAt: null } }]);
+    show();
+    await screen.findByText('dev-old-spot');
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh AWS data' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'How to manage bi-report?' }));
+    expect(within(await screen.findByRole('dialog', { name: 'How to manage bi-report' })).getByText(key)).toBeInTheDocument();
   });
 
   it('a bill (a live Cost Management read) is read only after a click, one observed machine at a time', async () => {

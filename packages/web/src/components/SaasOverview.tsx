@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Box, Button, Card, Group, Loader, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core';
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 import { api, type AlertsView, type CostForecast, type CostTrend, type MtAccount, type MtCost, type MtEviction, type MtVm } from '../api';
 import { debugLog } from '../lib/debug';
 import { formatMoney } from '../lib/money';

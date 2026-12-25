@@ -139,7 +139,7 @@ export function navForRole(role: SaasRole, platformAdmin = false): NavGroup[] {
  */
 // 'platform' UN-DEFERRED 2026-07-19: its backend now EXISTS (GET /mt/platform/orgs + /platform/billing/*).
 // 'domains' un-deferred 2026-12-06, owner GATE-P-UI-F-015: add, prove and remove a domain are real (GET/POST
-// /mt/domains, :id/challenge, :id/verify, DELETE :id); certificates and activator routing are still not wired, and the
+// /v1/mt/domains, :id/challenge, :id/verify, DELETE :id); certificates and activator routing are still not wired, and the
 // screen says so.
 export const DEFERRED_VIEWS: SaasView[] = ['connector'];
 

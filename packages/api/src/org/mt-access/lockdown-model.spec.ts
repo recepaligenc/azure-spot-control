@@ -39,7 +39,7 @@ describe('validateAppPorts — the app surface the anti-bypass lockdown protects
 
 describe('computeIntendedRuleSet — Azure (explicit-deny enforcement)', () => {
   it('emits an activator-allow + a source-`*` deny-bypass on the app port, activator before deny by priority', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, 1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.ruleSet.accessMode).toBe('public');
@@ -65,7 +65,7 @@ describe('computeIntendedRuleSet — Azure (explicit-deny enforcement)', () => {
   });
 
   it('emits an ssh-allow scoped to the admin CIDR (never 0.0.0.0/0) in public mode', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, 1);
     if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected azure explicit-deny');
     const ssh = r.ruleSet.enforcement.rules.find((x) => x.purpose === 'ssh-allow');
     expect(ssh).toBeDefined();
@@ -74,13 +74,13 @@ describe('computeIntendedRuleSet — Azure (explicit-deny enforcement)', () => {
   });
 
   it('emits a mgmt-deny-internet rule (RDP/SSH never open to the world)', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, 1);
     if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected azure explicit-deny');
     expect(r.ruleSet.enforcement.rules.some((x) => x.purpose === 'mgmt-deny-internet')).toBe(true);
   });
 
   it('gives every owned rule a deterministic spotctl-<purpose>-prefixed name (§2.1)', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, 1);
     if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected azure explicit-deny');
     for (const rule of r.ruleSet.enforcement.rules) {
       expect(rule.ownedRuleName).toMatch(/^spotctl-/);
@@ -88,7 +88,7 @@ describe('computeIntendedRuleSet — Azure (explicit-deny enforcement)', () => {
   });
 
   it('private mode expects NO public IP and omits the public-mode ssh/app rules', () => {
-    const r = computeIntendedRuleSet('azure', 'private', azureActivator, [443], { mode: 'private', adminCidr: null });
+    const r = computeIntendedRuleSet('azure', 'private', azureActivator, [443], { mode: 'private', adminCidr: null }, 1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.ruleSet.accessMode).toBe('private');
@@ -98,7 +98,7 @@ describe('computeIntendedRuleSet — Azure (explicit-deny enforcement)', () => {
 
 describe('computeIntendedRuleSet — AWS (default-deny-invariant; NO synthetic deny rule, codex MAJOR #3)', () => {
   it('emits ONLY allow rules (activator-SG-id allow + ssh-allow) and the no-non-activator-ingress invariant', () => {
-    const r = computeIntendedRuleSet('aws', 'public', awsActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('aws', 'public', awsActivator, [443], publicMgmt, 1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.ruleSet.enforcement.kind).toBe('default-deny-invariant');
@@ -116,7 +116,7 @@ describe('computeIntendedRuleSet — AWS (default-deny-invariant; NO synthetic d
 
 describe('computeIntendedRuleSet — GCP (explicit-deny enforcement like Azure)', () => {
   it('targets the activator network tag/SA as the app-allow source', () => {
-    const r = computeIntendedRuleSet('gcp', 'public', gcpActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('gcp', 'public', gcpActivator, [443], publicMgmt, 1);
     if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected gcp explicit-deny');
     const allow = r.ruleSet.enforcement.rules.find((x) => x.purpose === 'app-activator-allow');
     expect(allow!.source).toEqual({ kind: 'tag-or-sa', values: ['activator-tag'] });
@@ -125,30 +125,30 @@ describe('computeIntendedRuleSet — GCP (explicit-deny enforcement like Azure)'
 
 describe('computeIntendedRuleSet — FAIL CLOSED (never a permissive fallback, §5 threat model)', () => {
   it('returns {ok:false, invalid-app-ports} for a bad app surface — never a permissive rule', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [22], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [22], publicMgmt, 1);
     expect(r).toEqual({ ok: false, reason: 'invalid-app-ports', detail: expect.any(String) });
   });
 
   it('returns {ok:false, activator-not-onboarded} when the activator source is empty — NEVER an any/0.0.0.0/0 allow', () => {
     const empty: ActivatorSourceV1 = { cloud: 'azure', asgIds: [] };
-    const r = computeIntendedRuleSet('azure', 'public', empty, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', empty, [443], publicMgmt, 1);
     expect(r).toEqual({ ok: false, reason: 'activator-not-onboarded', detail: expect.any(String) });
   });
 
   it('returns {ok:false, activator-not-onboarded} for a missing activator source (undefined)', () => {
-    const r = computeIntendedRuleSet('azure', 'public', undefined, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', undefined, [443], publicMgmt, 1);
     expect(r).toEqual({ ok: false, reason: 'activator-not-onboarded', detail: expect.any(String) });
   });
 
   it('refuses an activator source for the WRONG cloud (azure model fed an aws source) — fail closed', () => {
-    const r = computeIntendedRuleSet('azure', 'public', awsActivator, [443], publicMgmt);
+    const r = computeIntendedRuleSet('azure', 'public', awsActivator, [443], publicMgmt, 1);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.reason).toBe('activator-not-onboarded');
   });
 
   it('rejects an over-broad admin CIDR (/0) in mgmt policy — never emits a whole-internet ssh allow (§5 over-broad)', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], { mode: 'public', adminCidr: '0.0.0.0/0' });
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], { mode: 'public', adminCidr: '0.0.0.0/0' }, 1);
     // an invalid admin CIDR is NOT a permissive fallback — the model fails closed rather than open the world
     expect(r.ok).toBe(false);
     if (r.ok) return;
@@ -156,7 +156,7 @@ describe('computeIntendedRuleSet — FAIL CLOSED (never a permissive fallback, �
   });
 
   it('an admin CIDR of null (no scope set) still NEVER emits a /0 ssh allow — ssh rule is omitted, not opened', () => {
-    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], { mode: 'public', adminCidr: null });
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], { mode: 'public', adminCidr: null }, 1);
     expect(r.ok).toBe(true);
     if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') return;
     const ssh = r.ruleSet.enforcement.rules.find((x) => x.purpose === 'ssh-allow');
@@ -166,5 +166,22 @@ describe('computeIntendedRuleSet — FAIL CLOSED (never a permissive fallback, �
       (x) => x.access === 'Allow' && (x.source.kind === 'any' || (x.source.kind === 'cidr' && x.source.value === '0.0.0.0/0')),
     );
     expect(anyOpen).toBe(false);
+  });
+});
+
+describe('computeIntendedRuleSet — rule names follow the account the box belongs to (OSS-P2-005)', () => {
+  const PURPOSES = ['app-activator-allow', 'app-deny-bypass', 'ssh-allow', 'mgmt-deny-internet'];
+  const rulesOf = (generation: 1 | 2) => {
+    const r = computeIntendedRuleSet('azure', 'public', azureActivator, [443], publicMgmt, generation, 'web-1');
+    if (!r.ok || r.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected azure explicit-deny');
+    return r.ruleSet.enforcement.rules;
+  };
+  it('an existing (generation 1) account keeps the rule names it already has', () => {
+    expect(rulesOf(1).map((x) => x.ownedRuleName)).toEqual(PURPOSES.map((p) => `spotctl-${p}-web-1`));
+  });
+  it('a generation 2 account gets the IdleZero names, and only the names differ', () => {
+    expect(rulesOf(2).map((x) => x.ownedRuleName)).toEqual(PURPOSES.map((p) => `idlezero-${p}-web-1`));
+    const unnamed = (generation: 1 | 2) => rulesOf(generation).map((x) => ({ ...x, ownedRuleName: '' }));
+    expect(unnamed(2)).toEqual(unnamed(1));
   });
 });

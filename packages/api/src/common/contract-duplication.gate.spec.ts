@@ -1,5 +1,5 @@
 /**
- * A SHAPE PUBLISHED IN `@spot/contracts` IS NOT RE-DECLARED IN A PACKAGE.
+ * A SHAPE PUBLISHED IN `@idlezero/contracts` IS NOT RE-DECLARED IN A PACKAGE.
  *
  * Ten names were declared in both places. Seven were the SAME shape twice, and two of those had already drifted
  * within a week — `storageIncomplete` added to one copy and not the other, so a marker saying "this number is

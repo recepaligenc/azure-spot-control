@@ -3,7 +3,7 @@
  * DISTINCT, the GCP signal maps to the EXACT canonical class, quota-before-capacity precedence holds, and
  * `spot_price_too_low` is NEVER produced by GCP (documented N/A, not silently folded into `capacity`).
  */
-import { WAKE_OPERATOR_ACTION } from '@spot/contracts';
+import { WAKE_OPERATOR_ACTION } from '@idlezero/contracts';
 import { classifyGcpError, type GcpErrorClass } from './gcp-error';
 import {
   GCP_ERR_CAPACITY,
@@ -81,7 +81,7 @@ describe('classifyGcpError — spot taxonomy mapper (anti-collapse, G6)', () => 
     expect(cls.size).toBe(3); // three distinct inputs → three distinct classes, never folded
   });
 
-  it('every spot class it CAN produce is an EXACT string from the shared @spot/contracts enum (no drift)', () => {
+  it('every spot class it CAN produce is an EXACT string from the shared @idlezero/contracts enum (no drift)', () => {
     for (const f of [GCP_ERR_CAPACITY, GCP_ERR_QUOTA, GCP_ERR_SKU]) {
       const c = classifyGcpError(f);
       expect(SPOT_CLASSES).toContain(c); // identical to the canonical enum, never a generic `failed`

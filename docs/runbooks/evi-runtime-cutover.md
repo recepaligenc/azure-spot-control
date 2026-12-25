@@ -67,7 +67,7 @@ Those test resources do not establish performance at the shared instance's256MB
 cache or a production throughput SLO. Do not stop or clear other users' databases.
 
 Set `E2E_LOCAL_MONGO_PORT=27019`, `E2E_MONGO_CONTAINER` to that owned container's
-immutable ID, and `MONGO_URI=mongodb://127.0.0.1:27019/spotctl_test?directConnection=true`.
+immutable ID, and `MONGO_URI=mongodb://127.0.0.1:27019/idlezero_test?directConnection=true`.
 Then run `E2E_LIVE_AZURE=0 scripts/e2e.sh --verbose` using the default serial runner.
 The recorded parallel runs exposed fixture preparation contention and are not the
 release PASS; the final serial run passes131suites/1729cases with19explicit skips.

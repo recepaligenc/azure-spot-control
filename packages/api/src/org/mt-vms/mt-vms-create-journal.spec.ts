@@ -166,7 +166,7 @@ describe('createServer + the create journal — a journaled create', () => {
 
   it('a 402 from the reservation itself carries attempt:none (no row exists), and a held kept-disk is released with it', async () => {
     const reserve = jest.fn(async () => { throw new HttpException({ code: 'PLAN_LIMIT' }, 402); });
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true';
     try {
       const { svc, journey } = make({ reserve });
       const e = await refusal(svc.createServer(ctx, { ...jspec, existingDataDiskId: KEPT, provisionMode: 'live', sshPublicKey: undefined } as never));
@@ -174,7 +174,7 @@ describe('createServer + the create journal — a journaled create', () => {
       expect(hasNoAttemptMarker(e)).toBe(true);
       expect(journey.acquireDiskHold).toHaveBeenCalledTimes(1);
       expect(journey.abandonUnreserved).toHaveBeenCalledWith(ctx, HOLD);
-    } finally { delete process.env.SPOT_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; }
+    } finally { delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; }
   });
 
   it('writes the request id, the hash, the manifest and the template on the reservation ITSELF (before any Azure write)', async () => {
@@ -261,8 +261,8 @@ describe('createServer + the create journal — a journaled create', () => {
 
 describe('createServer + the create journal — a kept disk', () => {
   const live = { requestId: RID, existingDataDiskId: KEPT, provisionMode: 'live' as const, sshPublicKey: undefined };
-  beforeAll(() => { process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; });
-  afterAll(() => { delete process.env.SPOT_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; });
+  beforeAll(() => { process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; });
+  afterAll(() => { delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; });
 
   it('checks the template and the disk\'s identity BEFORE the hold, and takes the hold BEFORE the reservation', async () => {
     const { svc, journey, entitlement } = make();

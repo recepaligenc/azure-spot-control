@@ -1,13 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import type { BoxOperationStateV1, BoxOperationStepKindV1, BoxOperationV1 } from '@spot/contracts';
+import type { BoxOperationStateV1, BoxOperationStepKindV1, BoxOperationV1 } from '@idlezero/contracts';
 import type { AccountRef } from '../../azure/azure-credential';
 import {
   AzureDeleteOps, isTemporaryRefusal, rgAndName, ScopeMismatchError, type DeletableKind, type DeletePhase, type NicInventory, type VmInventory,
 } from '../../azure/azure-delete-ops.service';
 import { AzureOperationError } from '../../azure/azure-error';
-import { isAppDataDisk, NOT_CREATED_BY_APP, provenCreatedByApp } from '../../azure/creation-provenance';
-import { tagHoldsExactly } from '../../azure/spot-org-gate';
-import { TAG } from '../../azure/vm-tags';
+import { NAME_GENERATIONS, OWNERSHIP_NAMES } from '../../azure/ownership-names';
+import { markedCreateId } from '../../azure/spot-org-gate';
+import { provenCreatedByApp, isAppDataDisk, NOT_CREATED_BY_APP } from '../../azure/creation-provenance';
 import type { OrgContext } from '../org.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import { OwnershipRepo } from '../ownership/ownership.repo';
@@ -79,7 +79,10 @@ function instanceCheck(seen: { instanceId: string | null }, s: BoxOpStepDoc): In
 }
 
 /** The creation markers: if any differs from what the inventory recorded, the resource changed (B4 "changed marker"). */
-const MARKERS = [TAG.managedBy, TAG.spotOrg, TAG.spotCreatedBy, TAG.spotCreateId];
+const MARKERS = [...new Set(NAME_GENERATIONS.flatMap((g) => {
+  const n = OWNERSHIP_NAMES[g];
+  return [n.managedBy, n.owner, n.createdBy, n.createId];
+}))];
 const isDeleteOption = (o: string | null | undefined) => (o ?? '').toLowerCase() === 'delete';
 
 function newStep(kind: BoxOperationStepKindV1, name: string, resourceId: string | null, decision: BoxOpStepDoc['decision'],
@@ -292,7 +295,7 @@ export class BoxDeleteExecutor {
 
   /** Carries this box's create-box marker (Part P: `spotCreateId` = the row's `createId`, same org): the VM, NIC, NSG. */
   private madeWithThisBox(op: BoxOpDoc, tags: Record<string, string>, orgNonce: string): boolean {
-    return !!op.createId && tagHoldsExactly(tags, TAG.spotCreateId, op.createId) && provenCreatedByApp(tags, orgNonce, op.createId).createdByApp;
+    return !!op.createId && markedCreateId(tags) === op.createId && provenCreatedByApp(tags, orgNonce, op.createId).createdByApp;
   }
 
   private async saveInventory(ctx: OrgContext, op: BoxOpDoc, steps: BoxOpStepDoc[]): Promise<void> {

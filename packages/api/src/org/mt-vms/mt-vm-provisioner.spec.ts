@@ -46,7 +46,7 @@ function make() {
 }
 
 afterEach(() => {
-  delete process.env.SPOT_ALLOW_LIVE_CREATE;
+  delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
   delete process.env.ALLOW_LIVE_VM_CREATE;
 });
 
@@ -64,25 +64,25 @@ const azureCalls = (m: ReturnType<typeof make>) => [
  */
 describe('MtVmProvisioner — both switches gate a live create, before any Azure write', () => {
   it("deployment gate ON, money consent OFF, 'live' → 400 naming ALLOW_LIVE_VM_CREATE, ZERO Azure calls", async () => {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     const m = make();
     await expect(m.p.provision(ctx, account, { ...spec, provisionMode: 'live' } as never, 'v1')).rejects.toThrow(/ALLOW_LIVE_VM_CREATE is not true/);
     expect(azureCalls(m)).toBe(0);
   });
   it('deployment gate ON, money consent OFF, mode omitted → the MOCK path, ZERO Azure calls (never a half-built live box)', async () => {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     const m = make();
     expect(await m.p.provision(ctx, account, spec as never, 'v2')).toMatch(/^\/subscriptions\/mock\//);
     expect(azureCalls(m)).toBe(0);
   });
-  it("money consent ON but the deployment gate OFF, 'live' → 400 naming SPOT_ALLOW_LIVE_CREATE, ZERO Azure calls", async () => {
+  it("money consent ON but the deployment gate OFF, 'live' → 400 naming IDLEZERO_ALLOW_LIVE_CREATE, ZERO Azure calls", async () => {
     process.env.ALLOW_LIVE_VM_CREATE = 'true';
     const m = make();
-    await expect(m.p.provision(ctx, account, { ...spec, provisionMode: 'live' } as never, 'v3')).rejects.toThrow(/SPOT_ALLOW_LIVE_CREATE is not 1/);
+    await expect(m.p.provision(ctx, account, { ...spec, provisionMode: 'live' } as never, 'v3')).rejects.toThrow(/IDLEZERO_ALLOW_LIVE_CREATE is not 1/);
     expect(azureCalls(m)).toBe(0);
   });
   it("consent counts only as the exact string 'true' — '1' or 'TRUE' is off, like the SDK-side assert", async () => {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     for (const v of ['1', 'TRUE', 'yes', ' true']) {
       process.env.ALLOW_LIVE_VM_CREATE = v;
       expect(MtVmProvisioner.liveEnabled()).toBe(false);
@@ -92,7 +92,7 @@ describe('MtVmProvisioner — both switches gate a live create, before any Azure
     expect(MtVmProvisioner.liveGateOffReason()).toBeNull();
   });
   it('names every switch that is off, so the refusal says what to change', () => {
-    expect(MtVmProvisioner.liveGateOffReason()).toMatch(/SPOT_ALLOW_LIVE_CREATE is not 1.*ALLOW_LIVE_VM_CREATE is not true/);
+    expect(MtVmProvisioner.liveGateOffReason()).toMatch(/IDLEZERO_ALLOW_LIVE_CREATE is not 1.*ALLOW_LIVE_VM_CREATE is not true/);
   });
 });
 
@@ -115,20 +115,20 @@ describe('MtVmProvisioner — the create-box seam (design/CREATE-BOX-LIVE-DESIGN
   });
 
   it("explicit provisionMode 'mock' with the gate ON → still the MOCK path (per-box opt-out), ZERO Azure calls", async () => {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     try {
       const { p, compute } = make();
       const id = await p.provision(ctx, account, { ...spec, provisionMode: 'mock' } as never, 'v2');
       expect(id).toMatch(/^\/subscriptions\/mock\//);
       expect(compute.createSpotVm).not.toHaveBeenCalled();
     } finally {
-      delete process.env.SPOT_ALLOW_LIVE_CREATE;
+      delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
     }
   });
 
   describe('flag ON (live path, ARM mocked)', () => {
     beforeEach(() => {
-      process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+      process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
       process.env.ALLOW_LIVE_VM_CREATE = 'true'; // BOX-GATE-01: the per-run consent is part of "live create on"
     });
 
@@ -554,7 +554,7 @@ describe('MtVmProvisioner.resolveLiveDecision (provision-mode double-gate)', () 
   });
   it('the refusal carries the reason it was given, and names both switches when none is given', () => {
     expect(r('live', false, 'ALLOW_LIVE_VM_CREATE is not true').refuse).toContain('ALLOW_LIVE_VM_CREATE is not true');
-    expect(r('live', false).refuse).toMatch(/SPOT_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE/);
+    expect(r('live', false).refuse).toMatch(/IDLEZERO_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE/);
   });
 });
 
@@ -565,7 +565,7 @@ describe('MtVmProvisioner.resolveLiveDecision (provision-mode double-gate)', () 
  */
 describe('MtVmProvisioner — journals through the progress port', () => {
   beforeEach(() => {
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     process.env.ALLOW_LIVE_VM_CREATE = 'true';
   });
   const KEPT = '/subscriptions/sub1/resourceGroups/granted-rg/providers/Microsoft.Compute/disks/kept';
@@ -702,7 +702,7 @@ describe('MtVmProvisioner — journals through the progress port', () => {
   });
 
   it('the MOCK path journals nothing (nothing is created, so nothing is intended)', async () => {
-    delete process.env.SPOT_ALLOW_LIVE_CREATE;
+    delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
     const m = make();
     const pr = port();
     await m.p.provision(ctx, account, spec as never, 'v1', undefined, pr);

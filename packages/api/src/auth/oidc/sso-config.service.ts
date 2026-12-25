@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { SsoConfigV1, SsoTenantAllowEntryV1 } from '@spot/contracts';
+import type { SsoConfigV1, SsoTenantAllowEntryV1 } from '@idlezero/contracts';
 import { personalSignInEnabled } from './personal-sign-in';
 
 /**

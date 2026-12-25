@@ -38,9 +38,11 @@ import { CLAIM_LEASE_MS } from './domains-store';
 import { LIVE_DOMAIN_OWNERSHIP } from '../../../../contracts/src/m8-domains';
 import type { TrustedOrgScope } from '../trusted-org-scope';
 import { canonicalizeDomain, canonicalizeHost, detectApexKind, isCanonicalSub, CanonicalError } from './host-canonical';
-import { issueChallenge as mintChallenge, decideVerify, type ChallengeMaterial } from './challenge';
+import { issueChallenge as mintChallenge, decideVerify, reverifyRecordName, NEW_DOMAIN_GENERATION, type ChallengeMaterial } from './challenge';
 import { computeSans } from './cert-decision';
 import { DnsCheckBudget } from './dns-check-budget';
+import { usableGeneration } from '../../azure/ownership-names';
+import { allowNames, NewNamesGuard } from '../new-names/new-names.guard';
 import type {
   MtDomainV1, DomainChallengeV1, BoxMappingV1, DnsCredentialInstructionV1,
   DomainEventV1, DnsRecordType, DomainBoxHostV1, DomainBoxHostState, DomainCapabilitiesV1,
@@ -52,11 +54,12 @@ export interface MtDomainsConfig {
   ourCa: string;
   now: () => number;
   newId: () => string;
+  /** The address customers point their domain at (ACTIVATOR_DNS_TARGET). No default: null = this installation has none. */
+  activatorTarget: string | null;
 }
 export const MT_DOMAINS_CONFIG = Symbol('MT_DOMAINS_CONFIG');
 
 const CHALLENGE_TTL_MS = 24 * 60 * 60_000; // 24h (design Q3)
-const ACTIVATOR_TARGET = 'activator.spot-gatekeeper.net'; // the desired wildcard/apex target (mocked; the live record is GATE-D)
 
 /** Internal signal: the CAS guard lost its race. Thrown to ABORT the transaction, translated to a DomainError outside. */
 class CasLostError extends Error {}
@@ -88,7 +91,16 @@ export class MtDomainsService {
      * so hand-built instances keep compiling. The module always provides it (composition root, kept e2e).
      */
     @Optional() private readonly dnsBudget?: DnsCheckBudget,
+    @Optional() private readonly newNames?: NewNamesGuard,
   ) {}
+
+  /**
+   * The address shown is always the installation's current setting, never the one stored at registration: earlier
+   * versions stored a fixed address on a domain name this project does not own.
+   */
+  private view(doc: DomainDoc): MtDomainV1 {
+    return toView(doc, this.cfg.activatorTarget);
+  }
 
   // ── reads ───────────────────────────────────────────────────────────────────────────────────────────────────
   /** UI-F-015: whether a domain can be verified here at all — from the bound resolver, never from a verify result. */
@@ -112,7 +124,7 @@ export class MtDomainsService {
     // A plain loop, not a `.map` closure: `boxes` stays request-local and is never captured by a function that outlives
     // this call (the u6 unbounded-retention gate, common/u6-static.gates.spec.ts).
     const out: MtDomainV1[] = [];
-    for (const d of docs) out.push({ ...toView(d), boxes: (boxes.get(d._id) ?? []).sort((a, b) => a.host.localeCompare(b.host)) });
+    for (const d of docs) out.push({ ...this.view(d), boxes: (boxes.get(d._id) ?? []).sort((a, b) => a.host.localeCompare(b.host)) });
     return out;
   }
 
@@ -146,8 +158,13 @@ export class MtDomainsService {
      */
     const liveFilter = { domain, ownership: { $in: [...LIVE_DOMAIN_OWNERSHIP] } };
     const existing = await repo.domains().findOne(liveFilter);
-    if (existing) return toView(existing);
+    if (existing) return this.view(existing);
 
+    // Without a configured address there is nothing true to tell the customer to point the domain at, so refuse here.
+    const target = this.cfg.activatorTarget;
+    if (!target) throw new DomainError('activator_target_unset', 'register', { orgId: ctx.orgId }, 'ACTIVATOR_DNS_TARGET is not set');
+
+    const names = await allowNames(this.newNames, NEW_DOMAIN_GENERATION);
     const recordType: DnsRecordType = apexKind === 'apex' ? 'ALIAS' : 'CNAME';
     const doc: DomainDoc = {
       _id: this.cfg.newId(),
@@ -157,7 +174,8 @@ export class MtDomainsService {
       ownership: 'verifying',
       ownershipEpoch: 0,
       apexKind,
-      dns: { wildcardRecord: 'pending', recordType, target: ACTIVATOR_TARGET },
+      dns: { wildcardRecord: 'pending', recordType, target },
+      nameGeneration: usableGeneration(names),
       tls: { status: 'none', notAfter: null, renewDueAt: null, lastOrderError: null },
       lastVerifiedAt: null,
       reverifyDueAt: null,
@@ -177,18 +195,19 @@ export class MtDomainsService {
       if (!isDuplicateKey(err)) throw err;
       const winner = await repo.domains().findOne(liveFilter);
       if (!winner) throw err;
-      return toView(winner);
+      return this.view(winner);
     }
     await this.audit.append(ctx, { actorUserId: ctx.userId, action: 'domain-registered', detail: domain });
     this.log.log(`domain registered org=${ctx.orgId} domain=${domain} apex=${apexKind}`);
-    return toView(doc);
+    return this.view(doc);
   }
 
   // ── (re)issue the TXT challenge — raw nonce ONCE, only the HMAC persists (codex-7) ───────────────────────────
   async issueChallenge(ctx: OrgContext, id: string): Promise<DomainChallengeV1> {
     const repo = this.store.for(ctx.orgId);
     const dom = await this.requireDomain(ctx, id);
-    const minted = mintChallenge({ orgId: ctx.orgId, domain: dom.domain, nowMs: this.cfg.now(), ttlMs: CHALLENGE_TTL_MS, hmacKey: this.cfg.hmacKey });
+    const names = dom.nameGeneration ?? 1;
+    const minted = mintChallenge({ names, orgId: ctx.orgId, domain: dom.domain, nowMs: this.cfg.now(), ttlMs: CHALLENGE_TTL_MS, hmacKey: this.cfg.hmacKey });
     // invalidate any prior install-time challenge (re-issue replaces it) — then write the fresh HMAC-only doc
     await repo.challenges().deleteMany({ domainId: dom._id, reverifyEpoch: 0 });
     const ch: DomainChallengeDoc = {
@@ -196,6 +215,7 @@ export class MtDomainsService {
       orgId: ctx.orgId,
       domainId: dom._id,
       recordName: minted.recordName,
+      nameGeneration: names,
       recordValueHmac: minted.recordValueHmac, // ONLY the HMAC is persisted — no plaintext nonce
       state: 'pending',
       attempts: 0,
@@ -212,7 +232,7 @@ export class MtDomainsService {
   async verify(ctx: OrgContext, id: string, correlationId: string): Promise<MtDomainV1> {
     const repo = this.store.for(ctx.orgId);
     const dom = await this.requireDomain(ctx, id);
-    if (dom.ownership === 'verified') return toView(dom); // idempotent no-op
+    if (dom.ownership === 'verified') return this.view(dom); // idempotent no-op
 
     const challenge = (await repo.challenges().find({ domainId: dom._id, reverifyEpoch: 0 }).toArray())[0];
     if (!challenge) throw new DomainError('verify_failed', 'verify', { orgId: ctx.orgId, domainId: id }, 'no active challenge');
@@ -225,7 +245,7 @@ export class MtDomainsService {
     // (§5.1 whitelist-over-blacklist / the same hysteresis the re-verify path applies). Stays verifying — caller retries.
     if (!answer.ok) {
       this.log.debug(`verify indeterminate (resolver !ok) org=${ctx.orgId} domain=${dom.domain} corr=${correlationId}`);
-      return toView(dom);
+      return this.view(dom);
     }
     const material: ChallengeMaterial = { recordValueHmac: challenge.recordValueHmac, expiresAtMs: Date.parse(challenge.expiresAt) };
     const decision = decideVerify({ material, resolvedTxtValues: answer.txt, nowMs: this.cfg.now(), hmacKey: this.cfg.hmacKey });
@@ -233,7 +253,7 @@ export class MtDomainsService {
     if (decision.outcome === 'expired') throw new DomainError('verify_failed', 'verify', { orgId: ctx.orgId, domainId: id }, 'challenge expired — re-issue');
     if (decision.outcome !== 'satisfied') {
       this.log.debug(`verify pending org=${ctx.orgId} domain=${dom.domain} corr=${correlationId}`);
-      return toView(dom); // stays verifying — propagation lag, retry (NOT a failure)
+      return this.view(dom); // stays verifying — propagation lag, retry (NOT a failure)
     }
 
     // proven control — acquire the GLOBAL slot (the cross-org one-tenant barrier, at VERIFY)
@@ -328,7 +348,7 @@ export class MtDomainsService {
     if (published) this.events.emit(published);
     await this.audit.append(ctx, { actorUserId: ctx.userId, action: 'domain-verified', detail: dom.domain });
     this.log.log(`domain verified org=${ctx.orgId} domain=${dom.domain} epoch=${epoch} corr=${correlationId}`);
-    return toView({ ...dom, ownership: 'verified', ownershipEpoch: epoch, lastVerifiedAt: verifiedAt });
+    return this.view({ ...dom, ownership: 'verified', ownershipEpoch: epoch, lastVerifiedAt: verifiedAt });
   }
 
   // ── bind: domain ↔ one account (only after verified) ─────────────────────────────────────────────────────────
@@ -338,7 +358,7 @@ export class MtDomainsService {
     if (dom.ownership !== 'verified') throw new DomainError('not_verified', 'bind', { orgId: ctx.orgId, domainId: id });
     const account = await this.accounts.get(ctx, String(accountId));
     if (!account) throw new DomainError('cross_org', 'bind', { orgId: ctx.orgId }, 'accountId not in this org');
-    if (account._id === dom.accountId) return toView(dom); // idempotent — re-bind to the same account is a no-op
+    if (account._id === dom.accountId) return this.view(dom); // idempotent — re-bind to the same account is a no-op
 
     // One-domain-one-account is an M8 invariant (design §1 "exactly one account"): each box_mapping + every emitted
     // `domain.box-mapped.v1` carries the domain's accountId. Silently re-pointing accountId while mappings exist under
@@ -371,7 +391,7 @@ export class MtDomainsService {
       throw new DomainError('not_verified', 'bind', { orgId: ctx.orgId, domainId: id }, 'a box was mapped concurrently — unmap first, then rebind');
     }
     await this.audit.append(ctx, { actorUserId: ctx.userId, action: 'domain-bound', detail: dom.domain });
-    return toView({ ...dom, accountId: account._id });
+    return this.view({ ...dom, accountId: account._id });
   }
 
   // ── map a box: <sub> → boxAzureId; global host uniqueness; emit (design §4.2) ────────────────────────────────
@@ -765,19 +785,20 @@ export class MtDomainsService {
   // ── the scoped DNS-credential INSTRUCTION — NO secret echoed (design §5) ──────────────────────────────────────
   async dnsCredential(ctx: OrgContext, id: string): Promise<DnsCredentialInstructionV1> {
     const dom = await this.requireDomain(ctx, id);
+    const reverify = reverifyRecordName(dom.domain, dom.nameGeneration ?? 1);
     const routingRecord = dom.apexKind === 'apex' ? dom.domain : `*.${dom.domain}`;
     return {
       domain: dom.domain,
       scopeA: {
         acmeChallengeRecord: `_acme-challenge.${dom.domain}`,
-        reverifyRecord: `_spot-reverify.${dom.domain}`,
+        reverifyRecord: reverify,
         delegationMode: 'cname-delegation',
-        note: 'Delegate _acme-challenge to a zone your connector controls; publish _spot-reverify as a DIRECT TXT in this domain\'s authoritative zone (no off-zone CNAME).',
+        note: `Delegate _acme-challenge to a zone your connector controls; publish ${reverify.split('.')[0]} as a DIRECT TXT in this domain's authoritative zone (no off-zone CNAME).`,
       },
       scopeB: {
         routingRecord,
         recordType: dom.dns.recordType,
-        target: dom.dns.target,
+        target: this.cfg.activatorTarget,
         note: dom.apexKind === 'apex'
           ? 'Apex cannot CNAME — create an ALIAS/A record to the activator (a one-time customer DNS change).'
           : 'Create a CNAME for the wildcard to the activator (a one-time customer DNS change).',
@@ -1055,14 +1076,14 @@ function canonicalizeDomainAsHost(input: unknown): string {
   return canonicalizeDomain(input);
 }
 
-function toView(doc: DomainDoc): MtDomainV1 {
+function toView(doc: DomainDoc, target: string | null): MtDomainV1 {
   return {
     id: doc._id,
     domain: doc.domain,
     accountId: doc.accountId,
     ownership: doc.ownership,
     apexKind: doc.apexKind,
-    dns: { wildcardRecord: doc.dns.wildcardRecord, recordType: doc.dns.recordType, target: doc.dns.target },
+    dns: { wildcardRecord: doc.dns.wildcardRecord, recordType: doc.dns.recordType, target },
     tls: { status: doc.tls.status, notAfter: doc.tls.notAfter ?? undefined, renewDueAt: doc.tls.renewDueAt ?? undefined },
     lastVerifiedAt: doc.lastVerifiedAt ?? undefined,
     reverifyDueAt: doc.reverifyDueAt ?? undefined,

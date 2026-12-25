@@ -3,8 +3,7 @@ import type { OrgContext } from '../org.service';
 import { AzureInteractiveConnectService, type InteractiveActor } from '../mt-onboarding/azure-interactive-connect.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import type { AzureInteractivePowerResultV1, AzureInteractiveVmV1 } from '../../../../contracts/src/azure-interactive-connect';
-import { tagValues } from '../../azure/spot-org-gate';
-import { TAG } from '../../azure/vm-tags';
+import { isOwnershipTagName } from '../../azure/spot-org-gate';
 
 /** A tag value that names an owner: anything but absent, null or a blank string. */
 const ownerValue = (v: unknown) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '');
@@ -22,7 +21,7 @@ export class AzureInteractiveVmService {
     // Managed elsewhere = ANY ownership tag, in ANY casing (Azure tag names are case-insensitive — codex 2026-10-21
     // R4-1): another tool's or this platform's managedBy, or a workspace's spotOrg claim that outlived its managedBy.
     // An exact `tags.managedBy` read let `ManagedBy` through, and enroll + power then acted on that VM.
-    const managedElsewhere = !!tags && (tagValues(tags, TAG.managedBy).some(ownerValue) || tagValues(tags, TAG.spotOrg).some(ownerValue));
+    const managedElsewhere = !!tags && Object.entries(tags).some(([k, v]) => isOwnershipTagName(k) && ownerValue(v));
     return { id, name: typeof vm.name === 'string' ? vm.name : '', resourceGroup: id.split('/')[4] ?? '',
       location: typeof vm.location === 'string' ? vm.location : '', priority: spot ? 'spot' : 'regular', ...(powerState ? { powerState } : {}),
       enrolled: this.connections.enrolled(actor, connection, id), manageable: spot && !managedElsewhere,

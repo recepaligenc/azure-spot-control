@@ -19,7 +19,7 @@ import { tenantCollectionName } from '../src/org/org-store';
 
 /**
  * M12 create-box (design/CREATE-BOX-LIVE-DESIGN.md) through the REAL HTTP entry point — with
- * SPOT_ALLOW_LIVE_CREATE OFF (the default), so the whole path runs against the MOCK provisioner:
+ * IDLEZERO_ALLOW_LIVE_CREATE OFF (the default), so the whole path runs against the MOCK provisioner:
  * no Azure call, no money, and the mock azureId prefix the wizard badges.
  *
  * AUTHORED per §2; the RUN is owner-gated for this wave (owner instruction 2026-07-05:
@@ -34,12 +34,12 @@ const box = (name: string, accountId: string, extra: Record<string, unknown> = {
   sshPublicKey: ED_KEY, osDiskGb: 64, dataDiskGb: 0, publicIp: true, sshSourceCidr: '203.0.113.7/32', ...extra,
 });
 
-describe('M12 create box (e2e, mock provisioner — SPOT_ALLOW_LIVE_CREATE off)', () => {
+describe('M12 create box (e2e, mock provisioner — IDLEZERO_ALLOW_LIVE_CREATE off)', () => {
   let app: INestApplication;
   let mongoOn = false;
 
   beforeAll(async () => {
-    delete process.env.SPOT_ALLOW_LIVE_CREATE; // the owner gate stays OFF — this suite must never reach ARM
+    delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; // the owner gate stays OFF — this suite must never reach ARM
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -131,16 +131,16 @@ describe('M12 create box (e2e, mock provisioner — SPOT_ALLOW_LIVE_CREATE off)'
     // codex C1-blocker: with LIVE create ON, an on-demand attempt FAILS CLOSED (regular-VM ARM path not wired) —
     // it must never fall through to createSpotVm. "Live create ON" is BOTH switches since BOX-GATE-01 (2026-10-07):
     // the deployment gate AND the per-run money consent; the on-demand flag is set too, to prove it has no escape yet.
-    process.env.SPOT_ALLOW_LIVE_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1';
     process.env.ALLOW_LIVE_VM_CREATE = 'true';
-    process.env.SPOT_ALLOW_LIVE_ON_DEMAND_CREATE = '1';
+    process.env.IDLEZERO_ALLOW_LIVE_ON_DEMAND_CREATE = '1';
     try {
       await agent.post('/api/mt/vms').set('x-csrf-token', csrf)
         .send(box('od-live', accountId, { size: 'Standard_B2s', priority: 'on-demand', maxPrice: undefined })).expect(400);
     } finally {
-      delete process.env.SPOT_ALLOW_LIVE_CREATE;
+      delete process.env.IDLEZERO_ALLOW_LIVE_CREATE;
       delete process.env.ALLOW_LIVE_VM_CREATE;
-      delete process.env.SPOT_ALLOW_LIVE_ON_DEMAND_CREATE;
+      delete process.env.IDLEZERO_ALLOW_LIVE_ON_DEMAND_CREATE;
     }
   });
 

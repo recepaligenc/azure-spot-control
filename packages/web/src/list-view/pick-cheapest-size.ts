@@ -1,4 +1,4 @@
-import type { LiveVmSizeV1 } from '@spot/contracts';
+import type { LiveVmSizeV1 } from '@idlezero/contracts';
 
 /** The minimal price shape the picker needs (a subset of SizePriceV1), keyed by size name. */
 export interface SizeSpotPrice {

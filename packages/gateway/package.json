@@ -1,9 +1,9 @@
 {
-  "name": "@spot/gateway",
+  "name": "@idlezero/gateway",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "API Gateway — the single application edge: BFF (Keycloak OIDC), org directory over MongoDB, InternalContextV1 issuer, and the reverse proxy in front of @spot/api and Keycloak (design/ARCH-GATEWAY-KEYCLOAK.md).",
+  "description": "API Gateway — the single application edge: BFF (Keycloak OIDC), org directory over MongoDB, InternalContextV1 issuer, and the reverse proxy in front of @idlezero/api and Keycloak (design/ARCH-GATEWAY-KEYCLOAK.md).",
   "main": "dist/gateway/src/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -26,8 +26,8 @@
     "testEnvironment": "node"
   },
   "dependencies": {
-    "@spot/contracts": "workspace:*",
-    "@spot/vault-boot": "workspace:*",
+    "@idlezero/contracts": "workspace:*",
+    "@idlezero/vault-boot": "workspace:*",
     "connect-mongo": "^6.0.0",
     "cookie-parser": "1.4.7",
     "csrf-csrf": "3.0.6",

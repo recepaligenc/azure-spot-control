@@ -20,7 +20,7 @@ docker compose stop web api >/dev/null 2>&1 || true
 docker compose -f docker-compose.yml -f docker-compose.dev.yml stop web-dev api-dev >/dev/null 2>&1 || true
 # mongo-env + db-init (SEC-P1-006): the database needs a login; db-init creates the users from Vault's passwords.
 docker compose up -d db vault vault-permission-fix vault-init vault-unsealer mongo-env db-init >/dev/null \
-  || die "docker compose up (infra) failed — is the Docker daemon running?"
+  || die "docker compose up (infra) failed — is the Docker daemon running? On a NEW installation run 'docker compose run --rm bootstrap' once first; the reason is in: docker compose logs vault-init"
 
 # 1) Mongo primary (transactions need the single-node replica set to elect). Bounded ~60s.
 echo "▶ waiting for Mongo primary on 127.0.0.1:${MONGO_PORT}…"
@@ -33,7 +33,7 @@ for i in $(seq 1 30); do
 done
 [ "${ok_mongo:-}" = 1 ] || die "Mongo did not become primary in ~60s (check: docker compose logs db)"
 
-# 1b) Database users (SEC-P1-006): the host API logs in as spot_api, so db-init must have FINISHED. Bounded ~150s.
+# 1b) Database users (SEC-P1-006): the host API logs in as idlezero_api2, so db-init must have FINISHED. Bounded ~150s.
 DBI=$(docker compose ps -aq db-init 2>/dev/null | head -1) || true
 [ -n "${DBI:-}" ] || die "db-init container not found in THIS compose project"
 [ "$(timeout 150 docker wait "$DBI" 2>/dev/null || echo timeout)" = 0 ] \
@@ -59,12 +59,12 @@ VOL=$(docker inspect "$VI" --format '{{range .Mounts}}{{if eq .Destination "/vau
 [ -n "${VOL:-}" ] || die "could not resolve this project's vault-api-token volume from vault-init's mounts"
 umask 077
 install -d -m 700 .vault
-DEST=.vault/spot-api-token.txt
+DEST=.vault/idlezero-api-token.txt
 [ -L "$DEST" ] && die "$DEST is a symlink — refusing to write through it"
 for i in $(seq 1 15); do
-  if docker run --rm -v "${VOL}:/v:ro" alpine sh -c 'test -s /v/spot-api-token.txt' >/dev/null 2>&1; then
+  if docker run --rm -v "${VOL}:/v:ro" alpine sh -c 'test -s /v/idlezero-api-token.txt' >/dev/null 2>&1; then
     tmp=$(mktemp .vault/.tok.XXXXXX)
-    docker run --rm -v "${VOL}:/v:ro" alpine cat /v/spot-api-token.txt > "$tmp"
+    docker run --rm -v "${VOL}:/v:ro" alpine cat /v/idlezero-api-token.txt > "$tmp"
     chmod 600 "$tmp"; mv -f "$tmp" "$DEST"
     break
   fi

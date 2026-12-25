@@ -15,7 +15,7 @@ import type { OrgContext } from '../src/org/org.service';
  * stated. It runs against REAL Mongo because the deletion lives in the update itself; a fake would pass whatever
  * the filter said.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oCustody';
 const ctx = { orgId: ORG } as OrgContext;
 
@@ -33,7 +33,7 @@ describe('express token custody — what we hold, and when it stops existing', (
 
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_custody`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_custody`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();
@@ -63,7 +63,7 @@ describe('express token custody — what we hold, and when it stops existing', (
   const maybe = () => (available ? it : it.skip);
 
   /** An attempt that has reached the point where a token exists. Ids are minted by the repo, never chosen here. */
-  const seedWithToken = async (target: Parameters<ExpressAttemptRepo['create']>[1] = { pendingAccount: { name: 'acme' } }) => {
+  const seedWithToken = async (target: Parameters<ExpressAttemptRepo['create']>[1] = { nameGeneration: 1, pendingAccount: { name: 'acme' } }) => {
     const created = await repo.create(ctx, target);
     await repo.patchLive(ctx, created._id, 'not-started', { state: 'awaiting-admin-consent', azureToken: { ...TOKEN } });
     return created._id;
@@ -101,7 +101,7 @@ describe('express token custody — what we hold, and when it stops existing', (
    * the property is asserted here, against the database whose filter is the actual arbiter.
    */
   maybe()('exactly ONE of two concurrent claims wins', async () => {
-    const created = await repo.create(ctx, { pendingAccount: { name: 'race' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'race' } });
     await repo.patchLive(ctx, created._id, 'not-started', {
       state: 'awaiting-admin-consent',
       codeRequest: { state: 'the-state', verifier: 'v', expectedTenantId: 't', issuedAtMs: Date.now(), consumedAt: null },
@@ -116,7 +116,7 @@ describe('express token custody — what we hold, and when it stops existing', (
   });
 
   maybe()('a claim on a FINISHED attempt is refused — a code cannot be redeemed into a closed record', async () => {
-    const created = await repo.create(ctx, { pendingAccount: { name: 'closed' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'closed' } });
     await repo.patchLive(ctx, created._id, 'not-started', {
       state: 'awaiting-admin-consent',
       codeRequest: { state: 'the-state', verifier: 'v', expectedTenantId: 't', issuedAtMs: Date.now(), consumedAt: null },
@@ -126,7 +126,7 @@ describe('express token custody — what we hold, and when it stops existing', (
     expect(await repo.consumeCodeRequest(ctx, created._id, 'the-state')).toBeNull();
   });
   maybe()('identity continuation is fenced by generation and consumed code state on real Mongo', async () => {
-    const created = await repo.create(ctx, { pendingAccount: { name: 'identity-routing' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'identity-routing' } });
     const request = { state: 'identity-state', verifier: 'ciphertext', expectedTenantId: 'common', issuedAtMs: Date.now(), consumedAt: new Date(), purpose: 'identity' as const };
     await repo.patchLive(ctx, created._id, 'not-started', { state: 'awaiting-admin-consent', codeRequest: request });
     const generation = (await repo.get(ctx, created._id))!.generation!;
@@ -138,7 +138,7 @@ describe('express token custody — what we hold, and when it stops existing', (
     expect((await repo.get(ctx, created._id))!.codeRequest!.state).toBe('arm-state');
   });
   maybe()('cancellation-requested refuses code consumption even when a code request remains', async () => {
-    const created = await repo.create(ctx, { pendingAccount: { name: 'cancelled-identity' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'cancelled-identity' } });
     await repo.patchLive(ctx, created._id, 'not-started', {
       state: 'cancellation-requested',
       codeRequest: { state: 'cancelled-state', verifier: 'ciphertext', expectedTenantId: 'common', issuedAtMs: Date.now(), consumedAt: null, purpose: 'identity' },
@@ -149,7 +149,7 @@ describe('express token custody — what we hold, and when it stops existing', (
   maybe()('storing a token into a FINISHED attempt is refused', async () => {
     // The exchange takes a network round trip, and an attempt can be abandoned while it is in flight. Writing
     // then would leave a live credential on a record whose clearing transition has already happened.
-    const created = await repo.create(ctx, { pendingAccount: { name: 'closed2' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'closed2' } });
     await repo.patchLive(ctx, created._id, 'not-started', { state: 'granted' });
 
     expect(await repo.storeAzureToken(ctx, created._id, { ...TOKEN })).toBe(false);
@@ -164,9 +164,9 @@ describe('express token custody — what we hold, and when it stops existing', (
   });
 
   maybe()('offboarding an account forgets the tokens of every attempt it owns', async () => {
-    const mine = [await seedWithToken({ accountId: 'acc-1' }), await seedWithToken({ accountId: 'acc-1' })];
+    const mine = [await seedWithToken({ nameGeneration: 1, accountId: 'acc-1' }), await seedWithToken({ nameGeneration: 1, accountId: 'acc-1' })];
     // A third attempt on a DIFFERENT account must be left alone.
-    const other = await seedWithToken({ accountId: 'acc-2' });
+    const other = await seedWithToken({ nameGeneration: 1, accountId: 'acc-2' });
 
     const cleared = await repo.clearTokensForAccount(ctx, 'acc-1');
 
@@ -187,7 +187,7 @@ describe('express token custody — what we hold, and when it stops existing', (
   });
 
   maybe()('clearing an attempt that holds nothing is a no-op, so every path may call it', async () => {
-    const created = await repo.create(ctx, { pendingAccount: { name: 'x' } });
+    const created = await repo.create(ctx, { nameGeneration: 1, pendingAccount: { name: 'x' } });
     await expect(repo.clearTokens(ctx, created._id)).resolves.toBeUndefined();
     expect((await repo.get(ctx, created._id))?.azureToken ?? null).toBeNull();
   });

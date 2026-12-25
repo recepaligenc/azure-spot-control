@@ -1,8 +1,8 @@
-import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@spot/contracts';
+import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@idlezero/contracts';
 import { useEffect, useState } from 'react';
 import { Alert, Anchor, Card, Button, Group, Loader, NativeSelect, SimpleGrid, Stack, Table, Text, VisuallyHidden } from '@mantine/core';
 import { StatusBadge } from './StatusBadge';
-import type { CostSummary, MtCost, VmCostEstimate } from '@spot/contracts';
+import type { CostSummary, MtCost, VmCostEstimate } from '@idlezero/contracts';
 import { api, type MtVm, type WorkloadType } from '../api';
 import { formatMoney } from '../lib/money';
 import type { SaasRole } from './SaasSidebar';

@@ -22,6 +22,7 @@ import { MongoVmsRepo } from '../src/org/repos/vms.repo';
 import {
   Booted, Actor, CrashError, adminOfNewOrg, armId, auditRows, boot, claimDoc, seedBox, seedUsers, shutdown, SUB, RG,
 } from './ownership-ops-harness';
+import { NAMES } from './connection-names';
 
 const MIN = 60_000;
 let seq = 0;
@@ -37,7 +38,7 @@ describe('ownership operations — adopt · repair · release · re-adopt (real 
   const ops = () => b.app.get(OwnershipOperationsService);
   const claims = () => b.mongo.registryCollection('vm_claims');
   const adopt = (name: string, actor: Actor = A) => gov().adopt(actor.ctx, actor.accountId, armId(name), `user:${actor.username}`);
-  const ownedTags = (actor: Actor = A) => ({ managedBy: 'spot-gatekeeper', spotOrg: actor.nonce });
+  const ownedTags = (actor: Actor = A) => ({ managedBy: NAMES.managedValue, [NAMES.owner]: actor.nonce });
   const expire = (id: string) => claims().updateOne({ _id: id.toLowerCase() } as never, { $set: { 'op.renewedAt': new Date(Date.now() - 10 * MIN) } });
   const pendingAdmissions = async (actor: Actor = A) => {
     const rootId = await b.app.get(BillingService).billingRootId(actor.orgId);
@@ -134,7 +135,7 @@ describe('ownership operations — adopt · repair · release · re-adopt (real 
       hold.open();
       await repair;
       expect(await claimDoc(b, box.azureId)).toMatchObject({ state: 'confirmed' });
-      expect(b.azure.vm(name).tags.managedBy).toBe('spot-gatekeeper'); // the release never ran
+      expect(b.azure.vm(name).tags.managedBy).toBe(NAMES.managedValue); // the release never ran
     });
 
     it('a stalled attempt PAST its issue deadline never sends: the write is recorded `unsent`, the operation stops at that phase, and a retry finishes the SAME operation', async () => {
@@ -402,7 +403,7 @@ describe('ownership operations — adopt · repair · release · re-adopt (real 
       const res = await vmops().release(A.ctx, box._id);
       expect(res).toMatchObject({ outcome: 'released', operationId: expect.any(String) });
       expect(b.azure.vm(name).tags.managedBy).toBeUndefined();
-      expect(b.azure.vm(name).tags.spotOrg).toBe(A.nonce); // release removes only managedBy
+      expect(b.azure.vm(name).tags[NAMES.owner]).toBe(A.nonce); // release removes only managedBy
       expect(await row(box._id)).toBeNull();
       const d = await released(name);
       expect(d).toMatchObject({ state: 'released', gen: expect.any(Number) });
@@ -480,7 +481,7 @@ describe('ownership operations — adopt · repair · release · re-adopt (real 
       expect(result.settledTo).toBe('released-azure-not-changed');
       expect(await released(name)).toMatchObject({ state: 'released' });
       expect(await row(box._id)).toBeNull();
-      expect(b.azure.vm(name).tags.managedBy).toBe('spot-gatekeeper'); // "tags may remain" — said so in the audit row
+      expect(b.azure.vm(name).tags.managedBy).toBe(NAMES.managedValue); // "tags may remain" — said so in the audit row
       const fact = (await auditRows(b, A.orgId, { action: 'ownership-abandon', vmAzureId: armId(name) }))[0];
       expect(fact).toMatchObject({ actorUserId: `user:${A.username}` });
       expect(fact.detail).toMatch(/Azure was not changed/);
@@ -841,7 +842,7 @@ describe('ownership operations — adopt · repair · release · re-adopt (real 
       const err = await adopt(name).then(() => null, (e: unknown) => e) as { response: { operationId: string; code: string } };
       const detail = await A.agent.get(`/api/mt/vms/${box._id}`).expect(200);
       expect(detail.body.ownershipOperation).toMatchObject({ v: 1, operationId: err.response.operationId, request: 'adopt', state: 'change-unconfirmed', phase: 'admitted', resolvableAt: expect.stringMatching(/^\d{4}-/) });
-      expect(JSON.stringify(detail.body.ownershipOperation)).not.toMatch(/spotOrg|managedBy|nonce|accountId/);
+      expect(JSON.stringify(detail.body.ownershipOperation)).not.toMatch(/spotOrg|idlezeroOrg|managedBy|nonce|accountId/);
       await B.agent.get(`/api/mt/vms/${box._id}`).expect(404);
       await claims().updateOne({ _id: armId(name).toLowerCase() } as never, { $set: { 'op.writes.0.issueBy': new Date(Date.now() - 31 * MIN) } });
       await adopt(name);

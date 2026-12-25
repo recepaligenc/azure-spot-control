@@ -1,6 +1,6 @@
 import { Controller, Get, Injectable, Logger, Module, OnApplicationBootstrap, OnModuleDestroy, UseGuards } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import type { Alert, AlertsView } from '@spot/contracts';
+import type { Alert, AlertsView } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

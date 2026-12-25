@@ -18,9 +18,9 @@
  * review. Two stale claims in one header is why a comment that states a guarantee is worth re-reading when the
  * guarantee moves.)*
  */
-// VALUE imports use the RELATIVE path (like role-catalog.ts) — the `@spot/contracts` alias resolves for tsc/ts-jest
+// VALUE imports use the RELATIVE path (like role-catalog.ts) — the `@idlezero/contracts` alias resolves for tsc/ts-jest
 // TYPE imports but NOT for the runtime container (node cannot resolve the alias), so a value import via the alias
-// crashes the built api at startup (`Cannot find module '@spot/contracts'`). Types may use either; keep it uniform.
+// crashes the built api at startup (`Cannot find module '@idlezero/contracts'`). Types may use either; keep it uniform.
 import { requiredCapability, type AzureCapabilityBundleKey } from '../../../../contracts/src/azure-permission-model';
 import { EXPRESS_V1_CANNOT, installedExpressManifest } from '../mt-onboarding/express-role-definition';
 import {

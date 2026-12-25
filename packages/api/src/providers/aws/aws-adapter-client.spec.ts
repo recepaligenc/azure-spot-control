@@ -172,3 +172,26 @@ describe('toNestException', () => {
     expect(toNestException(403, { code: 'identity-binding-invalid', message: edge }).getResponse()).toMatchObject({ message: edge });
   });
 });
+
+describe('AwsAdapterClient.namesTables', () => {
+  it('asks /v1/names with the credential and returns the list', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(answer(200, { namesTables: [1, 2] }));
+    await expect(clientWith(fetchImpl).namesTables()).resolves.toEqual([1, 2]);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe('http://aws-adapter:8080/v1/names');
+    expect(init.headers[AWS_ADAPTER_CREDENTIAL_HEADER]).toBe(CREDENTIAL);
+    expect(init.redirect).toBe('error');
+  });
+  it('an adapter without the route is null, which is not a failure', async () => {
+    await expect(clientWith(jest.fn().mockResolvedValue(answer(404, undefined))).namesTables()).resolves.toBeNull();
+  });
+  it.each([
+    ['a refusal', answer(503, { error: { code: 'adapter-unconfigured' }, namesTables: [1, 2] })], ['a wrong credential', answer(401, {})],
+    ['a list of text', answer(200, { namesTables: ['2'] })], ['no list', answer(200, { namesTables: 2 })], ['no field', answer(200, {})], ['an empty body', answer(200, null)],
+  ])('%s throws', async (_name, res) => {
+    expect((await failure(() => clientWith(jest.fn().mockResolvedValue(res)).namesTables())).getStatus()).toBe(503);
+  });
+  it('no connection throws', async () => {
+    expect((await failure(() => clientWith(jest.fn().mockRejectedValue(new Error('ECONNREFUSED'))).namesTables())).getStatus()).toBe(503);
+  });
+});

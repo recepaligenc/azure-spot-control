@@ -8,7 +8,7 @@ import { api } from '../api';
 import { PlacementHint } from './PlacementHint';
 import * as PlacementModule from './PlacementHint';
 import { EXPRESS_NEW_CONNECTION_TEXT } from './ExpressAccountMarks';
-import type { MtAccountExpressStatusV1 } from '@spot/contracts';
+import type { MtAccountExpressStatusV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 
 const placement = (api.mt.vms as unknown as { placement: ReturnType<typeof vi.fn> }).placement;

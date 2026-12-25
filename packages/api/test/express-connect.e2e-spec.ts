@@ -1,3 +1,4 @@
+import { AllowedNames } from '../src/azure/ownership-names';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createHash } from 'node:crypto';
@@ -81,8 +82,8 @@ describe('Express V2 code → consent → selected scope → app-only account',(
   async function savedAccount(s: Session, overrides: Partial<AccountDoc> = {}) {
     const row: AccountDoc = { _id: `saved-${++codeSequence}`, orgId: s.ctx.orgId, name: 'Existing automation',
       source: 'express-app', connectRoute: 'express', azureTenantId: tenant, subscriptionId: sub, scopeRg: 'rg-fixture',
-      expressCredential: { v: 1, clientId: client, principalId: principal, credentialRef: 'vault:spot-api:EXPRESS_CLIENT_SECRET' },
-      isDefault: false, spOrgNonce: 'fixture-nonce', createdAt: new Date(), ...overrides };
+      expressCredential: { v: 1, clientId: client, principalId: principal, credentialRef: 'vault:idlezero-api:EXPRESS_CLIENT_SECRET' },
+      isDefault: false, spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa', createdAt: new Date(), ...overrides };
     await store.for(s.ctx.orgId).collection<AccountDoc>('accounts').insertOne(row);
     return row;
   }
@@ -319,7 +320,7 @@ describe('Express V2 code → consent → selected scope → app-only account',(
     expect(arm.discover).not.toHaveBeenCalled();expect(grant).not.toHaveBeenCalled();
   });
   it('clears legacy unbound custody and recovers an expired claim without cloud writes',async()=>{
-    const s=await session(),legacy=await attempts.create(s.ctx,{pendingAccount:{name:'legacy'}}),crashed=await attempts.create(s.ctx,{pendingAccount:{name:'crashed'}});
+    const s=await session(),legacy=await attempts.create(s.ctx,{nameGeneration: 1, pendingAccount:{name:'legacy'}}),crashed=await attempts.create(s.ctx,{nameGeneration: 1, pendingAccount:{name:'crashed'}});
     const collection=store.for(s.ctx.orgId).collection<ExpressAttemptDoc>('express_attempts');
     await collection.updateOne({_id:legacy._id},{$set:{state:'granting',azureToken:{accessEnc:'old-cipher',refreshEnc:'old-refresh',expiresAt:new Date(Date.now()+3600000),scope:'arm'}},$unset:{schemaVersion:'',expiresAt:''}});
     await collection.updateOne({_id:crashed._id},{$set:{state:'granting',operation:{owner:'dead-process',leaseUntil:new Date(0),status:'running',cancellationRequested:false,journal:[entry]}}});
@@ -460,7 +461,7 @@ describe('Express V2 code → consent → selected scope → app-only account',(
   it('rolls back account and granted state together when the reconnect account disappears',async()=>{
     const s=await session(),p=await preview(s);const collection=store.for(s.ctx.orgId).collection<ExpressAttemptDoc>('express_attempts');
     await collection.updateOne({_id:p.id},{$set:{accountId:'removed-account'}});const claimed=await operations.claim(s.ctx,p.id,p.digest);expect(claimed?.operation).toBeTruthy();
-    await expect(operations.complete(s.ctx,claimed!,claimed!.operation!.owner,evidence,{v:1,clientId:client,principalId:principal,credentialRef:'vault:spot-api:EXPRESS_CLIENT_SECRET'})).rejects.toThrow(/removed/);
+    await expect(operations.complete(s.ctx,claimed!,claimed!.operation!.owner,evidence,{v:1,clientId:client,principalId:principal,credentialRef:'vault:idlezero-api:EXPRESS_CLIENT_SECRET'},undefined,new AllowedNames(2))).rejects.toThrow(/removed/);
     expect((await attempts.get(s.ctx,p.id))?.state).toBe('granting');expect(await store.for(s.ctx.orgId).collection('accounts').countDocuments()).toBe(0);
   });
   it('binds refresh publication to generation and cancellation fences on real Mongo',async()=>{
@@ -489,7 +490,7 @@ describe('Express V2 code → consent → selected scope → app-only account',(
 
   describe('MS-CONNECT-REMEDIATION routes (2026-10-04): org-admin, CSRF, own org and own session only',()=>{
     async function stoppedSetup(s:Session){
-      const doc=await attempts.create(s.ctx,{pendingAccount:{name:'Stopped setup'}});
+      const doc=await attempts.create(s.ctx,{nameGeneration: 1, pendingAccount:{name:'Stopped setup'}});
       await store.for(s.ctx.orgId).collection<ExpressAttemptDoc>('express_attempts').updateOne({_id:doc._id},{$set:{state:'partial',
         consentedTenantId:tenant,scope,selectedSubscriptionId:sub,expiresAt:new Date(Date.now()-3600_000),failureReason:'assignment-refused',
         operation:{owner:'gone',leaseUntil:new Date(0),status:'partial',cancellationRequested:false,journal:[entry]}}});

@@ -4,7 +4,7 @@ import { MantineProvider } from '@mantine/core';
 import {
   EXPRESS_BUNDLE_LINES, EXPRESS_MACHINE_BUNDLES, EXPRESS_PROVIDER_NAMESPACES, EXPRESS_SUBSCRIPTION_BUNDLES, providerResultLine,
   type DiscoveryResultV1, type ExpressProviderJournalEntryV1, type ExpressProviderResultV1, type ProviderObservedStateV1, type ProviderRegistrationOutcomeV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import * as review from './ExpressGrantReview';
 import {
   COST_LINE, ExpressGrantPreviewBody, ExpressProviderAdvisory, ExpressProviderJournal, ExpressProviderResults, RUN_CODE_WARNING, SHARED_GROUP_WARNING,

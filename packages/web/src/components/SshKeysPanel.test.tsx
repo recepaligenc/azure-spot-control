@@ -12,7 +12,7 @@ vi.mock('../api', () => ({
 }));
 import { api } from '../api';
 import { SshKeysPanel } from './SshKeysPanel';
-import type { SavedSshKeyV1, SshKeyListV1 } from '@spot/contracts';
+import type { SavedSshKeyV1, SshKeyListV1 } from '@idlezero/contracts';
 
 const VALID_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbCdEfGhIjKlMnOpQrStUvWxYz dev@laptop';
 
@@ -154,7 +154,7 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
   it('W2 verify flow: client-composed command from the USER-editable key path (default = the how-to file); paste → submit; a mismatch shows a friendly retryable error', async () => {
     const u = userEvent.setup();
     vi.mocked(api.sshKeys.verifyChallenge).mockResolvedValue({
-      v: 1, challengeId: 'ch1', payloadToken: 'spotctl-possession-v1.abc',
+      v: 1, challengeId: 'ch1', payloadToken: 'idlezero-possession-v1.abc',
       command: 'server-side-fallback', expiresAt: '2026-07-19T12:05:00.000Z',
     });
     vi.mocked(api.sshKeys.verify).mockRejectedValueOnce(new Error('signature-mismatch'));
@@ -164,8 +164,8 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
     // the command is composed CLIENT-SIDE from the token + the default path (matches the how-to's file name).
     // The leading ~/ sits OUTSIDE the quotes (a fully-quoted '~/...' does NOT tilde-expand — empirically verified).
     const pathInput = await screen.findByRole('textbox', { name: /private key path/i });
-    expect(pathInput).toHaveValue('~/.ssh/id_ed25519_spotctl');
-    expect(screen.getByText("printf %s 'spotctl-possession-v1.abc' | ssh-keygen -Y sign -f ~/'.ssh/id_ed25519_spotctl' -n azure-spot-vm/key-possession/v1 -")).toBeInTheDocument();
+    expect(pathInput).toHaveValue('~/.ssh/id_ed25519_idlezero');
+    expect(screen.getByText("printf %s 'idlezero-possession-v1.abc' | ssh-keygen -Y sign -f ~/'.ssh/id_ed25519_idlezero' -n idlezero/key-possession/v1 -")).toBeInTheDocument();
     // editing the path re-composes the command live (same tilde-outside-quotes form)
     await u.clear(pathInput);
     await u.type(pathInput, '~/.ssh/id_ed25519');
@@ -196,7 +196,7 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
   it('W2 verify flow: the Windows variant is PowerShell-safe (Set-Content -NoNewline + file sign + Get-Content .sig)', async () => {
     const u = userEvent.setup();
     vi.mocked(api.sshKeys.verifyChallenge).mockResolvedValue({
-      v: 1, challengeId: 'ch1', payloadToken: 'spotctl-possession-v1.abc',
+      v: 1, challengeId: 'ch1', payloadToken: 'idlezero-possession-v1.abc',
       command: 'server-side-fallback', expiresAt: '2026-07-19T12:05:00.000Z',
     });
     renderPanel();
@@ -205,9 +205,9 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
     await screen.findByRole('textbox', { name: /private key path/i });
     await u.click(screen.getByRole('radio', { name: /windows/i }));
     // no printf/echo (echo would append a newline and corrupt the signed bytes) — three explicit steps
-    expect(await screen.findByText(/Set-Content -NoNewline -Path "\$env:TEMP\\spotctl-challenge\.txt" -Value 'spotctl-possession-v1\.abc'/)).toBeInTheDocument();
-    expect(screen.getByText(/ssh-keygen -Y sign -f "\$env:USERPROFILE\\\.ssh\\id_ed25519_spotctl" -n azure-spot-vm\/key-possession\/v1/)).toBeInTheDocument();
-    expect(screen.getByText(/Get-Content "\$env:TEMP\\spotctl-challenge\.txt\.sig"/)).toBeInTheDocument();
+    expect(await screen.findByText(/Set-Content -NoNewline -Path "\$env:TEMP\\idlezero-challenge\.txt" -Value 'idlezero-possession-v1\.abc'/)).toBeInTheDocument();
+    expect(screen.getByText(/ssh-keygen -Y sign -f "\$env:USERPROFILE\\\.ssh\\id_ed25519_idlezero" -n idlezero\/key-possession\/v1/)).toBeInTheDocument();
+    expect(screen.getByText(/Get-Content "\$env:TEMP\\idlezero-challenge\.txt\.sig"/)).toBeInTheDocument();
 
     // a USER-EDITED Windows path becomes a PS-LITERAL single-quoted string — $() / backticks stay INERT
     // (PowerShell evaluates them inside DOUBLE quotes; codex finding, injection-by-copy prevented)
@@ -227,7 +227,7 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
   it('W2 verify flow: an embedded-key mismatch shows BOTH fingerprints (evidence, not a shrug)', async () => {
     const u = userEvent.setup();
     vi.mocked(api.sshKeys.verifyChallenge).mockResolvedValue({
-      v: 1, challengeId: 'ch1', payloadToken: 'spotctl-possession-v1.abc',
+      v: 1, challengeId: 'ch1', payloadToken: 'idlezero-possession-v1.abc',
       command: 'server-side-fallback', expiresAt: '2026-07-19T12:05:00.000Z',
     });
     vi.mocked(api.sshKeys.verify).mockRejectedValueOnce(new Error(
@@ -265,20 +265,20 @@ describe('SshKeysPanel — Settings › SSH Keys management (W1)', () => {
 
     // macOS default: dedicated file name + BOTH-paths existence guard GROUPED after mkdir
     // (`a && { b || b2 || c; }` — a re-run or a lone .pub skips generation; never an overwrite)
-    const NIX_GEN = 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_spotctl ] || [ -e ~/.ssh/id_ed25519_spotctl.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_spotctl -C "you@example.com"; }';
+    const NIX_GEN = 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_idlezero ] || [ -e ~/.ssh/id_ed25519_idlezero.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_idlezero -C "you@example.com"; }';
     expect(await screen.findByText(NIX_GEN)).toBeInTheDocument();
-    expect(screen.getByText('cat ~/.ssh/id_ed25519_spotctl.pub')).toBeInTheDocument();
+    expect(screen.getByText('cat ~/.ssh/id_ed25519_idlezero.pub')).toBeInTheDocument();
     expect(screen.getAllByText(/nothing is ever overwritten/i).length).toBeGreaterThan(0);
 
     // Linux: the COMPLETE generation command too (not just the print step)
     await u.click(screen.getByRole('radio', { name: /linux/i }));
     expect(await screen.findByText(NIX_GEN)).toBeInTheDocument();
-    expect(screen.getByText('cat ~/.ssh/id_ed25519_spotctl.pub')).toBeInTheDocument();
+    expect(screen.getByText('cat ~/.ssh/id_ed25519_idlezero.pub')).toBeInTheDocument();
 
     // Windows: the COMPLETE guarded PowerShell generation (BOTH paths) + print commands + install branch + PuTTY wording
     await u.click(screen.getByRole('radio', { name: /windows/i }));
-    expect(await screen.findByText('mkdir "$env:USERPROFILE\\.ssh" -Force | Out-Null; if (!(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl") -and !(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl.pub")) { ssh-keygen -t ed25519 -f "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl" -C "you@example.com" }')).toBeInTheDocument();
-    expect(screen.getByText('type "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl.pub"')).toBeInTheDocument();
+    expect(await screen.findByText('mkdir "$env:USERPROFILE\\.ssh" -Force | Out-Null; if (!(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero") -and !(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero.pub")) { ssh-keygen -t ed25519 -f "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero" -C "you@example.com" }')).toBeInTheDocument();
+    expect(screen.getByText('type "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero.pub"')).toBeInTheDocument();
     expect(screen.getByText(/install the OpenSSH Client/i)).toBeInTheDocument();
     expect(screen.getByText(/public key for pasting into OpenSSH/i)).toBeInTheDocument();
 

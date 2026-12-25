@@ -55,6 +55,8 @@ const HEADER_PRESENCE_ONLY = [
   'aeg-sas-token',
   'aeg-sas-key',
   'x-spot-signature',
+  'x-spot-secret',
+  'x-idlezero-secret',
   'x-api-key',
   'cookie',
   'set-cookie',

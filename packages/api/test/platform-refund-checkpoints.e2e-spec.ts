@@ -406,14 +406,14 @@ describeMongo('Platform refund checkpoint durability (real Mongo)', () => {
       await canceled.promise;
       // A recomputed plan also records what it was computed FROM (refund review M1) — the amounts are the point here,
       // and the recorded inputs must describe the very invoices the replacement was computed from.
-      expect(withoutInputs((await read())?.plan)).toEqual(replacement);
+      expect(withoutInputs((await read())?.plan)).toEqual({ ...replacement, metadataGeneration: 1 });
       expect((await read())?.plan.inputs?.paidInvoices).toEqual(invoices.map((i) => i.id).sort());
       releaseRetrieve.release();
       expect((await retried).refund).toMatchObject({ amount: 250, currency: 'usd', settled: !fail,
         error: fail ? 'synthetic SDK failure' : null });
     } finally { releaseRetrieve.release(); releaseCancel.release(); }
     await cancel;
-    expect(withoutInputs((await read())?.plan)).toEqual(replacement);
+    expect(withoutInputs((await read())?.plan)).toEqual({ ...replacement, metadataGeneration: 1 });
     expect(sdk.refunds.create.mock.calls.every(([p]) => p.amount !== 500)).toBe(true);
     if (!fail) {
       expect(sdk.refunds.create.mock.calls.map(([p]) => p.amount)).toEqual(replacement.allocations.map((a) => a.amount));

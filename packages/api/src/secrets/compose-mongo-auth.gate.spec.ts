@@ -11,6 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { API_DB_USER } from '../mongo/api-login';
 
 const REPO = join(__dirname, '..', '..', '..', '..');
 const read = (file: string): string => readFileSync(join(REPO, file), 'utf8');
@@ -56,10 +57,14 @@ describe('Compose — the database requires a login (SEC-P1-006)', () => {
     for (const file of PRODUCT_COMPOSE_FILES.slice(1)) expect(read(file)).not.toMatch(/mongo-keyfile|mongo-init-secrets|vault-mongo-token/);
   });
 
-  it('gives each service its own user name and waits for the user job', () => {
-    expect(main.get('api')).toMatch(/^\s+MONGO_USER: spot_api\b/m);
-    expect(main.get('gateway')).toMatch(/^\s+MONGO_USER: spot_gateway\b/m);
-    expect(dev.get('api-dev')).toMatch(/^\s+MONGO_USER: spot_api\b/m);
+  it('gives the gateway its user name, keeps the api login name out of Compose, and waits for the user job', () => {
+    // OSS-P2-005 wave 4 step 2: with the name in Compose, an OLDER api image would be handed the present login.
+    expect(main.get('gateway')).toMatch(/^\s+MONGO_USER: idlezero_gateway\b/m);
+    for (const file of PRODUCT_COMPOSE_FILES) expect(read(file)).not.toContain(API_DB_USER);
+    expect(whoHas(main, /^\s+MONGO_USER\s*:/m)).toEqual(['gateway']);
+    expect(whoHas(dev, /^\s+MONGO_USER\s*:/m)).toEqual([]);
+    // The job that creates the login and the program that uses it name the same one.
+    expect(read('infra/mongo/db-init.js')).toContain(`const API = '${API_DB_USER}';`);
     for (const text of [main.get('api'), main.get('gateway'), dev.get('api-dev')]) {
       expect(text).toMatch(/db-init:\n\s+condition: service_completed_successfully/);
     }
@@ -93,9 +98,9 @@ describe('vault-init.sh — database credentials (SEC-P1-006)', () => {
   };
 
   it('lets only the database job read the keyfile and the administrator password', () => {
-    expect(policy('spot-mongo')).toContain('path "secret/data/spot-mongo" { capabilities = ["read"] }');
-    for (const other of ['spot-api', 'spot-gateway', 'spot-keys-init', 'spot-keycloak', 'spot-aws-adapter', 'spot-assistant-bridge']) {
-      expect(policy(other)).not.toContain('spot-mongo');
+    expect(policy('idlezero-mongo')).toContain('path "secret/data/idlezero-mongo" { capabilities = ["read"] }');
+    for (const other of ['idlezero-api', 'idlezero-gateway', 'idlezero-keys-init', 'idlezero-keycloak', 'idlezero-aws-adapter', 'idlezero-assistant-bridge']) {
+      expect(policy(other)).not.toContain('idlezero-mongo');
     }
   });
 
@@ -103,7 +108,7 @@ describe('vault-init.sh — database credentials (SEC-P1-006)', () => {
     // The script's one generator (SEC-P3-015), run as written; it keeps its raw bytes in a private scratch folder.
     const generator = script.slice(script.indexOf('# --- generator (SEC-P3-015) ---'), script.indexOf('# --- end generator ---'));
     expect(generator).toContain('gen_checked() {');
-    expect(script).toContain('seed_generated secret/spot-mongo KEYFILE 96 128');
+    expect(script).toContain('seed_generated secret/idlezero-mongo KEYFILE 96 128');
     const keyfile = execFileSync(
       'sh',
       ['-c', `set -e\nSEED_TMP=$(mktemp -d)\ntrap 'rm -rf "$SEED_TMP"' EXIT\n${generator}\ngen_checked 96\nprintf '%s' "$GEN"`],

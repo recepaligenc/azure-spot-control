@@ -1,4 +1,4 @@
-import type { BoxTemplateV1 } from '@spot/contracts';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 
 /** The box a delete is about to remove, as the delete path knows it. */
 export interface ReceiptTarget {

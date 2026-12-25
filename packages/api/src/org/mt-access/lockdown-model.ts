@@ -12,6 +12,7 @@
  * deny-bypass; AWS security groups are allow-only + default-deny with no priority, so NO synthetic AWS deny is
  * emitted — the anti-bypass is proven by the §2.2(b) "no other ingress allow reaches the app port" simulation.
  */
+import { INSTALLED_NAMES, type NameGeneration } from '../../azure/ownership-names';
 import { validateCidr, isManagementPort } from '../../azure/network-posture';
 import type {
   AccessMode,
@@ -104,8 +105,8 @@ function activatorNetSource(cloud: CloudProvider, src: ActivatorSourceV1 | undef
 }
 
 /** A deterministic, reserved OUR-rule name (design §2.1) — the apply touches ONLY rules with this prefix. */
-function ownedName(purpose: IntendedRuleV1['purpose'], boxShortId: string): string {
-  return `spotctl-${purpose}-${boxShortId}`;
+function ownedName(generation: NameGeneration, purpose: IntendedRuleV1['purpose'], boxShortId: string): string {
+  return `${INSTALLED_NAMES[generation].azureRulePrefix}${purpose}-${boxShortId}`;
 }
 
 // Priorities (Azure/GCP, lower = evaluated first): activator allow BEFORE the deny-bypass, both above the deny-internet.
@@ -116,7 +117,8 @@ const PRIO_MGMT_DENY_INTERNET = 310;
 
 /**
  * Compute the intended lockdown rule-set. `boxShortId` defaults to a stable short id so names are deterministic per
- * box; callers pass the box's short id. Pure — no I/O. Returns a discriminated result (never a half-built rule-set).
+ * box; callers pass the box's short id. `generation` is that of the account the box belongs to: an existing account keeps
+ * the rule names it already has. Pure — no I/O. Returns a discriminated result (never a half-built rule-set).
  */
 export function computeIntendedRuleSet(
   cloud: CloudProvider,
@@ -124,6 +126,7 @@ export function computeIntendedRuleSet(
   activatorSource: ActivatorSourceV1 | undefined,
   appPorts: number[],
   mgmtPolicy: MgmtPolicyV1,
+  generation: NameGeneration,
   boxShortId = 'box',
 ): IntendedRuleSetResultV1 {
   // 1) app surface must be well-formed (never lock the wrong surface, §3.1)
@@ -158,7 +161,7 @@ export function computeIntendedRuleSet(
     source: actSource,
     access: 'Allow',
     priority: cloud === 'aws' ? null : PRIO_APP_ACTIVATOR_ALLOW,
-    ownedRuleName: ownedName('app-activator-allow', boxShortId),
+    ownedRuleName: ownedName(generation, 'app-activator-allow', boxShortId),
   };
 
   // AWS: allow-only + default-deny invariant (NO synthetic deny — codex MAJOR #3)
@@ -167,7 +170,7 @@ export function computeIntendedRuleSet(
     if (accessMode === 'public' && sshSource) {
       allows.push({
         purpose: 'ssh-allow', protocol: 'tcp', port: '22', source: sshSource, access: 'Allow',
-        priority: null, ownedRuleName: ownedName('ssh-allow', boxShortId),
+        priority: null, ownedRuleName: ownedName(generation, 'ssh-allow', boxShortId),
       });
     }
     return {
@@ -191,18 +194,18 @@ export function computeIntendedRuleSet(
     source: { kind: 'any' }, // the ALL class — beats VirtualNetwork/peered/other-ASG that an Internet-deny would miss (codex HIGH)
     access: 'Deny',
     priority: PRIO_APP_DENY_BYPASS,
-    ownedRuleName: ownedName('app-deny-bypass', boxShortId),
+    ownedRuleName: ownedName(generation, 'app-deny-bypass', boxShortId),
   });
   if (accessMode === 'public' && sshSource) {
     rules.push({
       purpose: 'ssh-allow', protocol: 'tcp', port: '22', source: sshSource, access: 'Allow',
-      priority: PRIO_SSH_ALLOW, ownedRuleName: ownedName('ssh-allow', boxShortId),
+      priority: PRIO_SSH_ALLOW, ownedRuleName: ownedName(generation, 'ssh-allow', boxShortId),
     });
   }
   // mgmt-deny-internet — RDP/SSH never open to the world (defense in depth beyond the scoped ssh-allow)
   rules.push({
     purpose: 'mgmt-deny-internet', protocol: 'tcp', port: '22,3389', source: { kind: 'any' }, access: 'Deny',
-    priority: PRIO_MGMT_DENY_INTERNET, ownedRuleName: ownedName('mgmt-deny-internet', boxShortId),
+    priority: PRIO_MGMT_DENY_INTERNET, ownedRuleName: ownedName(generation, 'mgmt-deny-internet', boxShortId),
   });
 
   return {

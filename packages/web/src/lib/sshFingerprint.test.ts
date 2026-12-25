@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sha256Bytes, sshPublicKeyFingerprint } from '@spot/contracts';
+import { sha256Bytes, sshPublicKeyFingerprint } from '@idlezero/contracts';
 
 // Known answers produced by the real tools on 2026-10-27: `printf abc | sha256sum` and `ssh-keygen -lf` on two freshly
 // generated keys. The fingerprint here is only a client PRE-CHECK; these pin that it equals what OpenSSH prints.

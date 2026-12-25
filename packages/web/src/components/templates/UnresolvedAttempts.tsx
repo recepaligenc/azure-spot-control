@@ -14,7 +14,7 @@ import { MarkAttemptChecked } from './MarkAttemptChecked';
  * `reaped:<requestId>` (api `CreateJourneyService.reapedRows`). An org-admin (the route's role; `canMarkChecked`) can close it after looking in
  * Azure with "Mark as checked in Azure…" — audited, nothing in Azure changes. Everyone else sees the line without the button.
  */
-const DISMISS_KEY = 'spotctl.templates.dismissedAttempts.v1';
+const DISMISS_KEY = 'idlezero.templates.dismissedAttempts.v1';
 
 function readDismissed(): string[] {
   try {

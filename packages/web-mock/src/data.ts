@@ -1,6 +1,6 @@
 // Mock dataset — ONE consistent source that every screen reads (PROTOTYPE-PLAN §1).
 // Mutations update these in place so flows actually work on mock data.
-import type { Account, AuditEntry, BoxEnvironmentV1, Vm } from '@spot/contracts';
+import type { Account, AuditEntry, BoxEnvironmentV1, Vm } from '@idlezero/contracts';
 
 const GUID = '11111111-1111-1111-1111-111111111111';
 /** The seeded accounts' subscription — the one ARM ids of their boxes' disks name (disks.ts). */

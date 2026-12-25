@@ -1,11 +1,11 @@
-import type { OwnershipReceiptV1 } from '@spot/contracts';
+import type { OwnershipReceiptV1 } from '@idlezero/contracts';
 import { MongoVmsRepo } from '../repos/vms.repo';
 import { BoxActivityRegistry } from '../mt-vms/box-activity-registry';
 import { AzureConnectionMetricsRepo } from '../repos/azure-connection-metrics.repo';
 import { ConflictException, BadRequestException, Injectable, Logger, Optional, NotFoundException } from '@nestjs/common';
 import { OrgService } from '../org.service';
 import { OrgStore } from '../org-store';
-import type { UnmanagedAccountStatusV1, UnmanagedReportV1, UnmanagedVm } from '@spot/contracts';
+import type { UnmanagedAccountStatusV1, UnmanagedReportV1, UnmanagedVm } from '@idlezero/contracts';
 import { MongoAccountsRepo } from '../repos/accounts.repo';
 import type { GrantScope } from '../capabilities/grant-scope';
 import { MongoAuditRepo } from '../repos/audit.repo';
@@ -14,6 +14,7 @@ import { AzureComputeService } from '../../azure/azure-compute.service';
 import { AzureDiskService } from '../../azure/azure-disk.service';
 import { AzureNetworkService } from '../../azure/azure-network.service';
 import { orgClaimTags, vmBelongsToOrgAccount } from '../../azure/spot-org-gate';
+import { generationOf, namesFor } from '../../azure/ownership-names';
 import { classifyAzureError, safeAzureMessage } from '../../azure/azure-error';
 import { LedgerSendRefusedError, ticketFromEntry } from '../ownership/ownership-ledger';
 import { OperationLostError } from '../ownership/ownership-fence';
@@ -103,16 +104,18 @@ export class MtGovernanceService {
     const accounts = await this.accounts.list(ctx); // org-scoped: only this org's registered subscriptions
     const report: UnmanagedReportV1 = { vms: [], accounts: [] };
     for (const acc of accounts) {
+      const nameGeneration = generationOf(acc.spOrgNonce) ?? undefined;
       try {
         const vms = await this.compute.listUnmanagedVms(await this.creds.toAccountRef(trustedScopeFromContext(ctx), acc));
         await this.connectionMetrics?.recordExpressInventory(ctx, acc);
         report.vms.push(...vms.map((v) => ({ ...v, accountId: acc._id })));
-        report.accounts.push({ accountId: acc._id, name: acc.name, status: 'ok', vmCount: vms.length });
+        report.accounts.push({ accountId: acc._id, name: acc.name, nameGeneration, status: 'ok', vmCount: vms.length });
       } catch (err) {
         this.log.warn(`unmanaged discovery failed for account ${acc.name}: ${safeAzureMessage(err)}`);
         report.accounts.push({
           accountId: acc._id,
           name: acc.name,
+          nameGeneration,
           status: discoveryStatusOf(err),
           reason: safeAzureMessage(err),
           vmCount: 0,
@@ -499,7 +502,8 @@ export class MtGovernanceService {
       const episode = h.op.target.quarantineEpisode ?? 0; // fixed at acceptance, never re-read (§13.6.4)
       const children = missed.length ? `; NOT on ${missed.join(', ')}` : '';
       // a recovery wrote the missing ownership tag(s) back (§14.4): say which, so the box timeline shows what the app changed
-      const restored = kind === 'recover-a' ? ' — the missing spotOrg tag was written back' : kind === 'recover-b' ? ' — the missing managedBy and spotOrg tags were written back' : '';
+      const names = namesFor(run.acc.spOrgNonce);
+      const restored = kind === 'recover-a' ? ` — the missing ${names.owner} tag was written back` : kind === 'recover-b' ? ` — the missing managedBy and ${names.owner} tags were written back` : '';
       await this.ops.advance(h, 'recorded', {
         write: async (session) => {
           // ONE step (OP-21): the clear and the audit row commit together or not at all; the row is read in the same snapshot
@@ -521,7 +525,7 @@ export class MtGovernanceService {
       return;
     }
     const detail = kind === 'adopt'
-      ? `adopted ${run.target?.name ?? run.name}${run.target?.size ? ` (${run.target.size})` : ''} — managedBy + spotOrg stamped on ${missed.length ? `the VM; NOT on ${missed.join(', ')}` : 'the VM and its children'}`
+      ? `adopted ${run.target?.name ?? run.name}${run.target?.size ? ` (${run.target.size})` : ''} — managedBy + ${namesFor(run.acc.spOrgNonce).owner} stamped on ${missed.length ? `the VM; NOT on ${missed.join(', ')}` : 'the VM and its children'}`
       : missed.length ? `re-propagated the org claim to ${run.name}'s children; NOT on ${missed.join(', ')}` : `re-propagated the org claim to ${run.name}'s children`;
     await this.ops.advance(h, 'recorded', {
       write: this.ops.auditWrite(h, { actorUserId: run.actor, action: kind === 'adopt' ? 'adopt' : 'adopt-repair', detail, vmAzureId: run.azureId, providerEventId: `op:${h.opId}:recorded` }),

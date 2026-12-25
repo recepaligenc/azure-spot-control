@@ -9,7 +9,7 @@ function verifyGatewayDependencies(appRoot = '/app') {
   const gatewayManifest = join(root, 'packages/gateway/package.json');
   const gatewayRequire = createRequire(gatewayManifest);
   const manifest = JSON.parse(readFileSync(gatewayManifest, 'utf8'));
-  for (const name of Object.keys(manifest.dependencies).filter(name => !name.startsWith('@spot/'))) gatewayRequire(name);
+  for (const name of Object.keys(manifest.dependencies).filter(name => !name.startsWith('@idlezero/'))) gatewayRequire(name);
   const forbidden = new Set(['braces', 'micromatch', 'jest', 'ts-jest', 'typescript', 'eslint', 'vite']);
   function contained(path) {
     const real = realpathSync(path), rel = relative(root, real);

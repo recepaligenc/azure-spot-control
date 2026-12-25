@@ -18,6 +18,7 @@ import {
 import { InProcessDomainEvents } from './domain-events';
 import { trustedScopeForWorkerIteration } from '../trusted-org-scope';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 const HMAC_KEY = 'a-server-side-hmac-key-at-least-32-bytes-long-xx';
 const ctxA: OrgContext = { userId: 'uA', orgId: 'oA', role: 'org-admin', subtreeIds: ['oA'] };
@@ -35,8 +36,9 @@ function harness(now = 1_000) {
     fakeAudit() as never,
     fakeAccounts({ oA: ['acctA'], oB: ['acctB'] }) as never,
     fakeVms({ oA: [{ azureId: 'vm-1', accountId: 'acctA' }], oB: [{ azureId: 'vm-2', accountId: 'acctB' }] }) as never,
-    { hmacKey: HMAC_KEY, ourCa: 'letsencrypt.org', now: () => now, newId: () => 'id' + Math.random().toString(36).slice(2, 10) },
+    { hmacKey: HMAC_KEY, ourCa: 'letsencrypt.org', activatorTarget: 'activator.example.net', now: () => now, newId: () => 'id' + Math.random().toString(36).slice(2, 10) },
     { getByHost: () => Promise.resolve(null) } as never, // HostRegistryRepo — only the list read uses it
+    undefined, updatedInstallationGuard(),
   );
   return { svc, store, events };
 }

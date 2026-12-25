@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { MongoClient, type ClientSession, type Collection, type Db, type Document, type TransactionOptions } from 'mongodb';
-// VALUE import stays RELATIVE (repo convention — see secrets/vault-secrets.ts).
-import { mongoAuthOptions } from '../../../vault-boot/src/index';
+import { apiMongoAuth } from './api-login';
 
 /** The `vm_claims` indexes of the ownership protocol (design §13.6.3); kept test: `ownership-indexes.spec.ts`, AC13. */
 export const VM_CLAIMS_INDEX_NAMES = {
@@ -35,10 +34,13 @@ export class MongoService implements OnModuleInit, OnApplicationShutdown {
       this.logger.warn('MONGO_URI not set — Mongo unconnected; auth + tenant routes will be unavailable until set');
       return;
     }
-    // SEC-P1-006: the login travels as driver options (user name from config, password from Vault), never in the URI.
-    this.client = new MongoClient(uri, mongoAuthOptions());
+    // SEC-P1-006: the login travels as driver options (password from Vault), never in the URI.
+    if (process.env.VAULT_ADDR && !process.env.MONGO_PASSWORD) {
+      this.logger.warn('Vault is configured but gave no database password (MONGO_PASSWORD) — connecting without a login');
+    }
+    this.client = new MongoClient(uri, apiMongoAuth());
     await this.client.connect();
-    this.database = this.client.db(process.env.MONGO_DB ?? 'spotctl');
+    this.database = this.client.db(process.env.MONGO_DB ?? 'idlezero');
     await this.reconcileRegistryIndexes();
     this.logger.log(`Mongo connected (db=${this.database.databaseName})`);
   }
@@ -108,6 +110,19 @@ export class MongoService implements OnModuleInit, OnApplicationShutdown {
    *  Postgres path degrade gracefully when Mongo is off (coexistence, §9.1) instead of breaking login/boot. */
   isConnected(): boolean {
     return !!this.database;
+  }
+
+  /**
+   * As whom this process is logged in, and the login generation db-init recorded in the installation mark. Read by
+   * `NewNamesGuard`; `login` is null on a server or a connection without exactly one login.
+   */
+  async loginEvidence(): Promise<{ login: string | null; loginGeneration: unknown }> {
+    const status = await this.db.command({ connectionStatus: 1 }, { timeoutMS: 5_000 });
+    const users: unknown = status.authInfo?.authenticatedUsers;
+    const only: unknown = Array.isArray(users) && users.length === 1 ? users[0]?.user : null;
+    const mark = await this.db.collection<{ _id: string; loginGeneration?: unknown }>('installation')
+      .findOne({ _id: 'installation' }, { maxTimeMS: 5_000 });
+    return { login: typeof only === 'string' ? only : null, loginGeneration: mark?.loginGeneration ?? null };
   }
 
   private get db(): Db {

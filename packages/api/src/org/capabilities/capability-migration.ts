@@ -5,7 +5,7 @@
  * RESOLVES to the backfill, so existing accounts keep the capabilities they already use — while a genuinely
  * ungranted/sensitive capability stays OFF (fail-closed). run-command is ALWAYS off until an explicit audited enable.
  */
-// VALUE import via the RELATIVE path (the @spot/contracts alias is runtime-unresolvable in the built api).
+// VALUE import via the RELATIVE path (the @idlezero/contracts alias is runtime-unresolvable in the built api).
 import { TOGGLEABLE_CAPABILITIES, type CapabilityIntentV1 } from '../../../../contracts/src/capability-intent';
 import type { CapabilityEvidence } from './capability-status';
 

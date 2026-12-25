@@ -1,7 +1,7 @@
 import { ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ClientSession } from 'mongodb';
 import { randomBytes } from 'node:crypto';
-import type { CreateFromTemplateV1 } from '@spot/contracts';
+import type { CreateFromTemplateV1 } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import type { OrgContext } from '../org.service';

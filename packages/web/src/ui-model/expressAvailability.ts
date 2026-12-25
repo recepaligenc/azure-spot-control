@@ -1,4 +1,4 @@
-import type { ExpressAvailabilityV1 } from '@spot/contracts';
+import type { ExpressAvailabilityV1 } from '@idlezero/contracts';
 
 /**
  * The ONE place the web app knows what the server's express-connect readiness answer looks like and what to tell the

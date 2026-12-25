@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AssistantActionV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1, AssistantTopicV1, AssistantUsageV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { api, ApiError } from '../../api';
 import { debugLog } from '../../lib/debug';
 import type { SaasView, Workspace } from '../SaasSidebar';

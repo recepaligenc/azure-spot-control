@@ -50,7 +50,7 @@ export function SaasFinancials() {
         </Table.Tbody>
       </Table>
       <Text size="xs" c="dimmed" p="sm">
-        “Org total” is THIS org’s billed spend in the account this month (scoped to your spotOrg tag) — the
+        “Org total” is THIS org’s billed spend in the account this month (scoped to your organization’s owner tag) — the
         whole-subscription figure is withheld on shared subscriptions so another tenant’s spend never leaks in. “The part
         we manage” narrows further to the resources we actively manage. Billed actuals lag ~2 days; a blocked read shows the access reason
         (forbidden / rejected / unavailable), never $0.

@@ -39,7 +39,7 @@ export async function loadSecrets(env = process.env) {
     const creds = readFileSync(env.VAULT_CREDENTIALS_FILE, 'utf8');
     const token = /^SCOPED_TOKEN=(.+)$/m.exec(creds)?.[1]?.trim();
     if (!token) throw new Error('bridge: no SCOPED_TOKEN in the Vault credentials file');
-    const res = await fetch(`${env.VAULT_ADDR}/v1/${env.VAULT_SECRET_PATH || 'secret/data/spot-assistant-bridge'}`, {
+    const res = await fetch(`${env.VAULT_ADDR}/v1/${env.VAULT_SECRET_PATH || 'secret/data/idlezero-assistant-bridge'}`, {
       headers: { 'X-Vault-Token': token },
       signal: AbortSignal.timeout(5_000),
     });

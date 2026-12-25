@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Code, Group, Stack, Text } from '@mantine/core';
-import type { CloudConnectionV1, CloudCostAllowanceV1, CloudCostCacheV1, CloudSetupArtifactV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudCostAllowanceV1, CloudCostCacheV1, CloudSetupArtifactV1 } from '@idlezero/contracts';
 import { api } from '../api';
 function checked(value: CloudCostCacheV1, connection: Pick<CloudConnectionV1, 'id' | 'generation' | 'scopeId'>) {
   if (value.connectionId !== connection.id || value.generation !== connection.generation || (value.snapshot && value.snapshot.accountId !== connection.scopeId)) throw new Error('Cost result scope changed');

@@ -10,7 +10,7 @@ describe('logout persistence result', () => {
     await expect(controller.logout(req as never, res as never)).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(res.clearCookie).not.toHaveBeenCalled();
     await controller.logout(req as never, res as never);
-    expect(res.clearCookie).toHaveBeenCalledWith('spot.sid');
+    expect(res.clearCookie).toHaveBeenCalledWith('idlezero.sid');
     expect(cache.evictSession).toHaveBeenCalledWith('session-a');
   });
 });

@@ -44,8 +44,8 @@ interface QueuedProjection {
   id: string; // the VmDoc `_id` (the mirror row identity), NOT the ARM azureId
   facts: ProjectionFacts;
 }
-import { selectOrgVms, tagHoldsExactly, unambiguousTagValue } from '../../azure/spot-org-gate';
-import { ManagedVm, ObservedPriority, PowerState, TAG } from '../../azure/vm-tags';
+import { markedCreateId, selectOrgVms } from '../../azure/spot-org-gate';
+import { TAG, PowerState, ObservedPriority, ManagedVm } from '../../azure/vm-tags';
 import { SafeAzureError, safeAzureMessage, isOnDemandStartBlock } from '../../azure/azure-error';
 import { accountRefFromAccountDoc } from '../../providers/account-ref';
 import { classifyProviderError } from '../../providers/provider-error';
@@ -720,7 +720,7 @@ export class MtReconcileService implements OnApplicationBootstrap, OnModuleDestr
         }
         // The discovery path is an admission too: acquire the same durable fence as create/clone/adopt BEFORE
         // recording the VM as managed or issuing its first power mutation. A retained root fact survives removal.
-        await this.admissions.discovered(ctx.orgId, vm.azureId, unambiguousTagValue(vm.tags, TAG.spotCreateId)); // a conflicted create id links to no create
+        await this.admissions.discovered(ctx.orgId, vm.azureId, markedCreateId(vm.tags)); // a conflicted create id links to no create
         // An existing row is UPDATED, never recreated; a missing row is created by the generation-fenced insert. Either
         // may write nothing (§13.7): then this VM is left alone for the pass — no instance id, power or projection on a
         // row that is not there — and the next pass reads again.
@@ -1003,7 +1003,7 @@ export class MtReconcileService implements OnApplicationBootstrap, OnModuleDestr
     // attempt is matched to when its VM turns up after all.
     const landedByCreateId = new Map<string, { id: string; row: VmDoc }>();
     for (const r of rows) {
-      const created = unambiguousTagValue((r.tagsJson ?? {}) as Record<string, unknown>, TAG.spotCreateId);
+      const created = markedCreateId((r.tagsJson ?? {}) as Record<string, unknown>);
       if (typeof created === 'string' && !r.azureId.startsWith('pending:')) landedByCreateId.set(created, { id: r._id, row: r });
     }
     for (const row of rows) {
@@ -1012,7 +1012,7 @@ export class MtReconcileService implements OnApplicationBootstrap, OnModuleDestr
       // row's LRO may still be completing — freeing its cap early would let the org over-provision. Age is
       // measured from lastSeenAt (markCreateTimedOut stamps it) / lastActionAt (the reservation stamp).
       if (!PENDING_CREATE_STATES.includes(row.powerState)) continue;
-      const landed = rows.find((r) => r !== row && tagHoldsExactly((r.tagsJson ?? {}) as Record<string, unknown>, TAG.spotCreateId, row._id));
+      const landed = rows.find((r) => r !== row && markedCreateId((r.tagsJson ?? {}) as Record<string, unknown>) === row._id);
       // REQ-BOX-TEMPLATE (§5 rows 3–9): a reservation the journal keeps `compensation-unresolved` is NOT a stale reservation to be
       // dropped on age. With no VM landed, its intended resources are re-read (operation first, then the resource by identity); it
       // is removed with durable terminal history and atomic hold/admission settlement only when every operation and resource is proven.
@@ -1055,7 +1055,7 @@ export class MtReconcileService implements OnApplicationBootstrap, OnModuleDestr
         row.azureId,
         verdict.reason === 'resolved-after-owner-released' ? 'create-resolved' : 'create-reaped',
         verdict.reason === 'resolved-after-owner-released'
-          ? `pending reservation "${row.name}" resolved — its create had already timed out and the VM landed as ${landed?.azureId} (spotCreateId match); cap no longer double-counted`
+          ? `pending reservation "${row.name}" resolved — its create had already timed out and the VM landed as ${landed?.azureId} (creation id match); cap no longer double-counted`
           : `pending reservation "${row.name}" reaped (stale ${row.powerState} >30min${landed ? `, VM landed as ${landed.azureId}` : ''}); cap slot freed`,
       );
     }

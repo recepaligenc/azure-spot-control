@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Anchor, Badge, Button, Code, Group, Paper, Stack, Text } from '@mantine/core';
 import { api, type MtAccount } from '../api';
-import { CONNECT_GRANT_ROLES } from '@spot/contracts';
+import { CONNECT_GRANT_ROLES } from '@idlezero/contracts';
 import { evidenceTime } from '../lib/evidence-time';
 
 /** A4 (B3): built-in role NAMES come from the assigned-role canon — never hand-typed per step. */

@@ -1,7 +1,7 @@
 /**
  * ACCOUNT SECRET STORE — the ONE seam through which a per-account cloud credential may be read from Vault.
  *
- * WHY (U1, 2026-07-26). The `spot-api` Vault policy allows `secret/data/orgs/+/accounts/+`; `+` matches ANY org
+ * WHY (U1, 2026-07-26). The `idlezero-api` Vault policy allows `secret/data/orgs/+/accounts/+`; `+` matches ANY org
  * (verified against the running Vault). So Vault will happily serve org B's secret to a process acting for org A —
  * the policy is least-privilege for the api's aggregate workload, but it is **not a tenant boundary**. The boundary
  * has to be here.

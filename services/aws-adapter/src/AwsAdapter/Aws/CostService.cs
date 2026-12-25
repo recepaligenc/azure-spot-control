@@ -104,8 +104,8 @@ public sealed class CostService(IdentityChain identity, ICostClients clients, Ad
             And =
             [
                 new Expression { Dimensions = new DimensionValues { Key = Dimension.LINKED_ACCOUNT, Values = [accountId] } },
-                new Expression { Tags = new TagValues { Key = "managedBy", Values = ["spot-gatekeeper"], MatchOptions = ["EQUALS", "CASE_SENSITIVE"] } },
-                new Expression { Tags = new TagValues { Key = "spotOrg", Values = [nonce], MatchOptions = ["EQUALS", "CASE_SENSITIVE"] } },
+                new Expression { Tags = new TagValues { Key = OwnershipNames.For(nonce)!.ManagedBy, Values = [OwnershipNames.For(nonce)!.ManagedValue], MatchOptions = ["EQUALS", "CASE_SENSITIVE"] } },
+                new Expression { Tags = new TagValues { Key = OwnershipNames.For(nonce)!.Owner, Values = [nonce], MatchOptions = ["EQUALS", "CASE_SENSITIVE"] } },
             ],
         },
         BillingViewArn = $"arn:aws:billing::{accountId}:billingview/primary",
@@ -143,12 +143,12 @@ public sealed class CostService(IdentityChain identity, ICostClients clients, Ad
 
     // ─────────────────────────── checks ───────────────────────────
 
-    /// <summary>The billing role of this connection only (aws-cost-sdk.ts controlled()): spot-billing-&lt;connection&gt;, a 64-hex ExternalId, the ownership nonce.</summary>
+    /// <summary>The billing role of this connection only (aws-cost-sdk.ts controlled()): the billing prefix of the code's generation plus the connection id, a 64-hex ExternalId, the ownership nonce.</summary>
     private static void CheckBinding(CustomerBinding b, string nonce)
     {
-        if (b is null || b.ConnectionId is null || b.AccountId is null || nonce is null || !ControlPolicies.Nonce.IsMatch(nonce)
+        if (b is null || b.ConnectionId is null || b.AccountId is null || OwnershipNames.For(nonce) is not { } names
             || b.ExternalId is null || !ExternalId.IsMatch(b.ExternalId)
-            || b.RoleArn != $"arn:aws:iam::{b.AccountId}:role/spot-billing-{b.ConnectionId}")
+            || b.RoleArn != OwnershipNames.RoleArn(names.BillingRole, b))
             throw new AdapterException(403, "billing-trust-unverified", "A separate active AWS billing trust binding is required.");
     }
 

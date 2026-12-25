@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Chip, Group, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
-import type { ScheduleInput } from '@spot/contracts';
+import type { ScheduleInput } from '@idlezero/contracts';
 import { normalizeTimeInput, timeKeep } from '../ui-model/time-input';
 
 /**

@@ -1,4 +1,4 @@
-import type { CreateBoxRequestV1 } from '@spot/contracts';
+import type { CreateBoxRequestV1 } from '@idlezero/contracts';
 import { ApiError } from '../api';
 
 /**
@@ -24,7 +24,7 @@ export interface CreateJournalV1 {
   startedAt: string;
 }
 
-const KEY = 'spotctl.create.journal.v1';
+const KEY = 'idlezero.create.journal.v1';
 
 /** Mint the id of a new logical attempt. */
 export function newRequestId(): string {

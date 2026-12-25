@@ -18,7 +18,7 @@ entitlement counters all belong to an org, not a user. A user may belong to seve
 | **Enterprise**   | 11+        | unlimited       | paid (Stripe)       |
 
 - Bands are **non-overlapping**: Free=1, Standard=2–5, Professional=6–10, Enterprise=11+.
-- "Spot servers" = **managed** VMs the org controls (the `managedBy=spot-gatekeeper` + `spotOrg=<nonce>` set, the
+- "Spot servers" = **managed** VMs the org controls (the `managedBy=spot-gatekeeper` + `spotOrg=<nonce>` set, or `idlezero` + `idlezeroOrg` on a newer connection, the
   same isolation gate the worker uses — [spot-org-gate.ts](../packages/api/src/azure/spot-org-gate.ts)). Unmanaged /
   other-org VMs never count.
 - The **limit is a ceiling, enforced at create/adopt/invite time** (see §3). Prices are placeholders until Stripe

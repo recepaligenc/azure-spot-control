@@ -6,7 +6,7 @@
  *   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-dev-seed.mjs [--write-env]
  *
  * - TEST MODE ONLY: refuses any key that is not sk_test_/rk_test_ (live Stripe = GATE D, owner-gated).
- * - Idempotent via price lookup_keys (spotctl_<tier>_monthly): re-running reuses the existing prices.
+ * - Idempotent via price lookup_keys (idlezero_<tier>_monthly, or the earlier spotctl_<tier>_monthly): re-running reuses the existing prices.
  * - Amounts are DEV PLACEHOLDERS (real pricing is an owner decision, docs/DOMAIN-BILLING.md §1) — in test
  *   mode no money moves, the amounts only shape the Checkout page.
  * - --write-env upserts the three STRIPE_PRICE_* lines into .env (never the secret key — that stays in
@@ -26,7 +26,27 @@ export const PAID_TIERS = [
 ];
 export const INTERVALS = ['month', 'year'];
 
-export const lookupKeyFor = (tier, interval = 'month') => `spotctl_${tier}_${interval === 'year' ? 'yearly' : 'monthly'}`;
+/** The key new prices are created under, and the earlier one that existing prices may still hold. Both are looked up. */
+export const lookupKeyFor = (tier, interval = 'month') => `idlezero_${tier}_${interval === 'year' ? 'yearly' : 'monthly'}`;
+export const earlierLookupKeyFor = (tier, interval = 'month') => `spotctl_${tier}_${interval === 'year' ? 'yearly' : 'monthly'}`;
+
+/** The tier a price is labelled with, under either label name; two different labels are a conflict. */
+export function tierLabelOf(metadata) {
+  const found = [...new Set([metadata?.spotctlTier, metadata?.idlezeroTier].filter((v) => typeof v === 'string' && v.trim() !== ''))];
+  return found.length > 1 ? { conflict: true } : { conflict: false, tier: found[0] };
+}
+
+/** Pick the one seeded price among those found under the two keys, or say why none may be used. */
+export function pickSeededPrice(prices, tier) {
+  const byId = new Map(prices.filter(Boolean).map((p) => [p.id, p]));
+  if (byId.size === 0) return {};
+  if (byId.size > 1) return { problem: `two different prices exist for ${tier}: ${[...byId.keys()].join(' and ')}` };
+  const [price] = byId.values();
+  const label = tierLabelOf(price.metadata);
+  if (label.conflict) return { problem: `price ${price.id} carries two different tier labels` };
+  if (label.tier !== undefined && label.tier !== tier) return { problem: `price ${price.id} is labelled ${label.tier}, expected ${tier}` };
+  return { price };
+}
 export const envVarFor = (tier, interval = 'month') => `STRIPE_PRICE_${tier.toUpperCase()}${interval === 'year' ? '_YEARLY' : ''}`;
 export const idempotencyKeyFor = (tier, interval = 'month') => `spotctl-dev-seed-${tier}${interval === 'year' ? '-yearly' : ''}-v1`;
 /**
@@ -104,33 +124,43 @@ async function main() {
   const stripe = new Stripe(key);
 
   // one call: find whichever seeded prices already exist (idempotency by lookup_key), both intervals
-  const allLookupKeys = PAID_TIERS.flatMap((t) => INTERVALS.map((i) => lookupKeyFor(t.tier, i)));
+  const allLookupKeys = PAID_TIERS.flatMap((t) => INTERVALS.flatMap((i) => [lookupKeyFor(t.tier, i), earlierLookupKeyFor(t.tier, i)]));
   const existing = await stripe.prices.list({ lookup_keys: allLookupKeys, limit: 20 });
   const byLookup = new Map(existing.data.map((p) => [p.lookup_key, p]));
+  // every tier is settled before anything is created, so a refusal leaves Stripe as it was
+  const seeded = new Map();
+  for (const { tier } of PAID_TIERS) for (const i of INTERVALS) {
+    const picked = pickSeededPrice([byLookup.get(lookupKeyFor(tier, i)), byLookup.get(earlierLookupKeyFor(tier, i))], tier);
+    if (picked.problem) {
+      console.error(`REFUSED: ${picked.problem} (${i}ly). Archive the wrong one in the Stripe dashboard, then re-run.`);
+      process.exit(1);
+    }
+    if (picked.price) seeded.set(`${tier}/${i}`, picked.price);
+  }
 
   const envEntries = {};
   for (const { tier, label, unitAmount, yearlyAmount } of PAID_TIERS) {
     // both intervals share ONE product per tier — reuse whichever interval's price already exists
     let productId = null;
     for (const i of INTERVALS) {
-      const seen = byLookup.get(lookupKeyFor(tier, i));
+      const seen = seeded.get(`${tier}/${i}`);
       if (seen) { productId = typeof seen.product === 'string' ? seen.product : seen.product?.id; break; }
     }
     for (const interval of INTERVALS) {
       const amount = interval === 'year' ? yearlyAmount : unitAmount;
       const lookupKey = lookupKeyFor(tier, interval);
       const per = interval === 'year' ? 'yr' : 'mo';
-      let price = byLookup.get(lookupKey);
+      let price = seeded.get(`${tier}/${interval}`);
       if (price) {
         const check = validateReusedPrice(price, amount, interval);
         if (!check.ok) {
-          console.error(`REFUSED: existing price ${price.id} holds lookup_key ${lookupKey} but does not match the contract:`);
+          console.error(`REFUSED: existing price ${price.id} holds lookup_key ${price.lookup_key} but does not match the contract:`);
           for (const p of check.problems) console.error(`  - ${p}`);
           console.error('Archive/fix that price in the Stripe dashboard, then re-run.');
           process.exit(1);
         }
         for (const w of check.warnings) console.log(`  ! ${label} (${interval}): ${w}`);
-        console.log(`= ${label} (${interval}): reusing existing price ${price.id} (lookup_key ${lookupKey})`);
+        console.log(`= ${label} (${interval}): reusing existing price ${price.id} (lookup_key ${price.lookup_key})`);
       } else {
         // ONE request + a deterministic idempotency key, so a retry or a concurrent run cannot leave an
         // orphan product or a duplicate. transfer_lookup_key takes the key over from an ARCHIVED price
@@ -141,13 +171,13 @@ async function main() {
           recurring: { interval },
           lookup_key: lookupKey,
           transfer_lookup_key: true,
-          metadata: { spotctlTier: tier, seededBy: 'stripe-dev-seed' },
+          metadata: { idlezeroTier: tier, seededBy: 'stripe-dev-seed' },
         };
         const createPrice = (idempotencyKey) =>
           stripe.prices.create(
             productId
               ? { ...base, product: productId }
-              : { ...base, product_data: { name: `Spot Control ${label}`, metadata: { spotctlTier: tier, seededBy: 'stripe-dev-seed' } } },
+              : { ...base, product_data: { name: `IdleZero ${label}`, metadata: { idlezeroTier: tier, seededBy: 'stripe-dev-seed' } } },
             { idempotencyKey },
           );
         price = await createPrice(idempotencyKeyFor(tier, interval));

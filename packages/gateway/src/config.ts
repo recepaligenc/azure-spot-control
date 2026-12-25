@@ -10,11 +10,11 @@ export interface GatewayConfig {
   port: number;
   /** Address to listen on. Unset = every interface (containers). A host-run development gateway sets 127.0.0.1. */
   host?: string;
-  /** Internal URL of @spot/api (compose-network only, e.g. http://api:6100). */
+  /** Internal URL of @idlezero/api (compose-network only, e.g. http://api:6100). */
   apiTarget: string;
   /** Internal URL of Keycloak (compose-network only, e.g. http://keycloak:8080). */
   keycloakTarget: string;
-  /** The PUBLIC OIDC issuer — https://$APP_DOMAIN/auth/realms/spot (exact-match verified on every token). */
+  /** The PUBLIC OIDC issuer — https://$APP_DOMAIN/auth/realms/idlezero (exact-match verified on every token). */
   oidcIssuer: string;
   oidcClientId: string;
   /** SECRET — the confidential client's secret. */
@@ -73,8 +73,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     host: env.GATEWAY_HOST || undefined,
     apiTarget: required(env, 'API_TARGET').replace(/\/$/, ''),
     keycloakTarget: (env.KEYCLOAK_TARGET ?? 'http://keycloak:8080').replace(/\/$/, ''),
-    oidcIssuer: mockIdp ? (env.OIDC_ISSUER ?? `${publicOrigin}/auth/realms/spot`) : required(env, 'OIDC_ISSUER'),
-    oidcClientId: env.OIDC_CLIENT_ID ?? 'spot-gateway',
+    oidcIssuer: mockIdp ? (env.OIDC_ISSUER ?? `${publicOrigin}/auth/realms/idlezero`) : required(env, 'OIDC_ISSUER'),
+    oidcClientId: env.OIDC_CLIENT_ID ?? 'idlezero-gateway',
     // accept GATEWAY_OIDC_CLIENT_SECRET too — the shared .env uses that name (docker maps it to OIDC_CLIENT_SECRET;
     // on the host via envFile the original name reaches us directly).
     oidcClientSecret: mockIdp
@@ -86,7 +86,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     sessionKeyring: parseSessionKeyring(env.GATEWAY_SESSION_KEYRING_JSON),
     csrfSecret: env.CSRF_SECRET ?? required(env, 'SESSION_SECRET'),
     mongoUri: required(env, 'MONGO_URI'),
-    mongoDb: env.MONGO_DB ?? 'spotctl',
+    mongoDb: env.MONGO_DB ?? 'idlezero',
     contextPrivateKeyPem: env.GATEWAY_CONTEXT_PRIVATE_KEY ?? readOptionalFile(env.GATEWAY_CONTEXT_PRIVATE_KEY_FILE),
     require2fa: env.REQUIRE_2FA === 'true',
     jitProvision: env.GATEWAY_JIT_PROVISION !== 'false',

@@ -1,5 +1,5 @@
 import { ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { CreateFromTemplateV1, ScheduleInput } from '@spot/contracts';
+import type { CreateFromTemplateV1, ScheduleInput } from '@idlezero/contracts';
 import { DATA_DISK_GB, OS_DISK_GB } from '../../../../contracts/src/m12-create-box';
 import { MongoService } from '../../mongo/mongo.service';
 import type { OrgContext } from '../org.service';

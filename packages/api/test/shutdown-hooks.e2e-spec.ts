@@ -41,7 +41,7 @@ describe('graceful shutdown hooks', () => {
 
   it('finishes closing session Mongo before starting platform Mongo close on app.close()', async () => {
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Use the isolated e2e.sh or CI test Mongo job');
 
     const staticConnect = jest.spyOn(MongoClient, 'connect');
@@ -88,7 +88,7 @@ describe('graceful shutdown hooks', () => {
 
   it('closes the platform Mongo client only AFTER the HTTP server has finished closing', async () => {
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Use the isolated e2e.sh or CI test Mongo job');
 
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -127,7 +127,7 @@ describe('graceful shutdown hooks', () => {
 
   it('stops the reconcile worker gracefully when no pass is running', async () => {
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Use the isolated e2e.sh or CI test Mongo job');
 
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -159,7 +159,7 @@ describe('graceful shutdown hooks', () => {
     ['MtCostSnapshotService', MtCostSnapshotService],
   ] as const)('%s: app.close() waits for a suspended in-flight pass, and the platform client stays open until it ends', async (_name, workerClass) => {
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Use the isolated e2e.sh or CI test Mongo job');
 
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();

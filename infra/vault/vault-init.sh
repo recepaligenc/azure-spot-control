@@ -3,12 +3,17 @@
 # VAULT INIT (one-shot) — mirrors the ai-platform auth-vault pattern.
 # Initializes Vault (5 key shares, threshold 3), persists the root token + 3 unseal keys to a credentials volume
 # (the vault-unsealer reads them to auto-unseal), enables KV-v2 at secret/, and SEEDS this project's application
-# secrets at secret/spot-api — GENERATED here (openssl) so no plaintext secret ever lives in .env or the repo.
-# Re-running is safe: it skips init if already initialized and skips the seed if secret/spot-api already exists.
+# secrets at secret/idlezero-api — GENERATED here (openssl) so no plaintext secret ever lives in .env or the repo.
+# Re-running is safe: it skips init if already initialized and skips the seed if secret/idlezero-api already exists.
+#
+# INSTALLATION RECORD (OSS-P2-005 wave 3): before anything is written this script decides WHICH installation it is
+# looking at. An empty store is initialised only with a ticket from `docker compose run --rm bootstrap`
+# (infra/install/ticket.sh); an initialised store must carry secret/idlezero-installation. Everything else stops with
+# a plain sentence, because the alternative is a silent, empty second installation beside the real data.
 # ============================================================
 set -e
 export VAULT_ADDR=http://vault:8200
-CREDS=/vault-credentials/spot-vault-keys.txt
+CREDS=/vault-credentials/idlezero-vault-keys.txt
 
 # Private scratch folder (mode 0700) for values on their way into Vault: a value is handed to the Vault CLI as
 # `field=@file`, never as a command-line argument. Removed on every exit, also on failure.
@@ -150,6 +155,17 @@ kv_copy_once() { # <source path> <source field> <path> <field> — copies a valu
 # Proves the random source works before anything is initialized or written.
 gen_checked 32; GEN=
 
+# --- installation ticket and refusals (OSS-P2-005 wave 3) ---
+. /install/ticket.sh
+MOVE_HINT="Updating an installation that ran under the name azure-spot-control: run scripts/idlezero-move (README, \"Updating\")." # rename-keep
+refuse() { # <plain sentence> — a decision, not a fault: nothing was written and a restart will not change the answer
+  echo ""
+  echo "REFUSED: $1"
+  echo "Nothing was changed."
+  exit 1
+}
+# --- end installation ticket and refusals ---
+
 echo "=== spot vault init ==="
 
 echo "[1/5] waiting for Vault API..."
@@ -159,7 +175,10 @@ echo "  ready"
 INITIALIZED=$(vault status -format=json 2>/dev/null | sed -n 's/.*"initialized":\([^,}]*\).*/\1/p' | tr -d ' ')
 [ -z "$INITIALIZED" ] && INITIALIZED="false"
 
+ticket_read
 if [ "$INITIALIZED" = "false" ]; then
+  [ -n "$TICKET_ID" ] || refuse "no installation exists under this project name. New installation: docker compose run --rm bootstrap   $MOVE_HINT"
+  [ "$TICKET_STAGE" = authorised ] || refuse "the secret store of an existing installation ($TICKET_ID, stage $TICKET_STAGE) is missing or empty. Restore the volume vault-data from a backup. This script never creates a new, empty store for an installation that already had one."
   echo "[2/5] initializing (5 shares, threshold 3)..."
   INIT_OUTPUT=$(vault operator init -key-shares=5 -key-threshold=3 -format=json)
   INIT_SINGLE=$(echo "$INIT_OUTPUT" | tr -d '\n\r' | tr -s ' ')
@@ -195,15 +214,61 @@ echo "  unsealed"
 echo "[4/5] enable KV-v2 at secret/ (idempotent)"
 vault secrets list 2>/dev/null | grep -q "^secret/" || vault secrets enable -path=secret kv-v2
 
-echo "[5/5] seed secret/spot-api (only if absent — never overwrite a live secret)"
-kv_field_state secret/spot-api SESSION_SECRET
+echo "[4b/5] installation record (secret/idlezero-installation) — checked before anything is seeded"
+# Names from before the rename all start with `spot-`. One of them in this store means the store was not moved by
+# the tool, and seeding beside it would produce a second, empty set of secrets.
+kl_rc=0; kl_out=$(vault kv list -format=json secret/ 2>"$SEED_TMP/err") || kl_rc=$?
+if [ "$kl_rc" -eq 0 ]; then
+  if printf '%s' "$kl_out" | tr -d ' \n\r' | grep -q '[\[,]"spot-'; then
+    refuse "this secret store holds entries named secret/spot-… from before the rename. $MOVE_HINT"
+  fi
+elif [ "$kl_rc" -eq 2 ] && [ "$(printf '%s' "$kl_out" | tr -d ' \n\r')" = '{}' ]; then :   # an empty store (measured, Vault 1.15: exit 2, `{}`, nothing on stderr)
+else echo "  FATAL: could not list the secret store — nothing was written"; exit 1
+fi
+kl_out=
+RECORD=secret/idlezero-installation
+kv_field_state "$RECORD" INSTALLATION_ID
+if [ "$KV_STATE" = present ]; then
+  INSTALL_ID=$KV_VALUE; KV_VALUE=
+  valid_installation_id "$INSTALL_ID" || { echo "  FATAL: $RECORD has no valid installation id — nothing was written"; exit 1; }
+  kv_field_state "$RECORD" ORIGIN; REC_ORIGIN=$KV_VALUE
+  kv_field_state "$RECORD" STATE;  REC_STATE=$KV_VALUE; KV_VALUE=
+  case "$REC_ORIGIN:$REC_STATE" in
+    fresh:ready|moved:enabled) ;;
+    moved:copied) refuse "the move of this installation is complete but not enabled. Check it, then run: python3 scripts/idlezero-move/move.py enable" ;;
+    moved:reversed) refuse "this installation was taken back to the version before the rename (move.py reverse); its data lives on under the project name given there. These volumes are an older copy and must not be started." ;;
+    *) refuse "the installation record ($RECORD) has a state this version does not know (origin '$REC_ORIGIN', state '$REC_STATE')." ;;
+  esac
+  if [ -z "$TICKET_ID" ]; then
+    # The small install-state volume was lost. The record is the authority; `complete` is the stage that lets
+    # nothing be initialised, so an empty database next to this store is still refused.
+    ticket_write "$INSTALL_ID" complete
+    echo "  the installation ticket was missing — restored from the record (stage: complete)"
+  elif [ "$TICKET_ID" != "$INSTALL_ID" ]; then
+    refuse "the installation ticket ($TICKET_ID) and this secret store ($INSTALL_ID) belong to different installations."
+  fi
+  echo "  installation $INSTALL_ID ($REC_ORIGIN)"
+elif [ "$KV_STATE" = no-field ]; then
+  echo "  FATAL: $RECORD exists without an installation id — nothing was written"; exit 1
+else
+  # No record. Only a first start that bootstrap authorised may write one.
+  [ "$TICKET_STAGE" = authorised ] || refuse "this secret store is initialised but carries no installation record: an interrupted move, or a store this version did not create. $MOVE_HINT"
+  INSTALL_ID=$TICKET_ID
+  printf '%s' "$INSTALL_ID" > "$SEED_TMP/id"
+  vault kv put -cas=0 "$RECORD" INSTALLATION_ID=@"$SEED_TMP/id" ORIGIN=fresh STATE=ready > /dev/null
+  rm -f "$SEED_TMP/id"
+  echo "  first start of installation $INSTALL_ID — record written"
+fi
+
+echo "[5/5] seed secret/idlezero-api (only if absent — never overwrite a live secret)"
+kv_field_state secret/idlezero-api SESSION_SECRET
 KV_VALUE=
 if [ "$KV_STATE" != no-path ]; then
-  echo "  secret/spot-api already exists — leaving it"
+  echo "  secret/idlezero-api already exists — leaving it"
 else
   resolve_admin_password
   if [ "$ADMIN_PW_GENERATED" = 1 ]; then
-    echo "  ADMIN_PASSWORD not given — generated a random bootstrap admin password (stored only in Vault: secret/spot-api, field ADMIN_PASSWORD)"
+    echo "  ADMIN_PASSWORD not given — generated a random bootstrap admin password (stored only in Vault: secret/idlezero-api, field ADMIN_PASSWORD)"
   fi
   # Each value is checked by gen_checked, then goes to Vault through a private file — never as an argument.
   gen_checked 36; printf '%s' "$GEN" > "$SEED_TMP/a1"
@@ -214,14 +279,14 @@ else
   printf '%s' "$ADMIN_PW" > "$SEED_TMP/a5"
   # ONE write for the five fields, -cas=0 = create only: when the path exists after all, the write is refused instead
   # of replacing a live secret (losing SECRETS_KEY would make every stored account credential unreadable).
-  vault kv put -cas=0 secret/spot-api \
+  vault kv put -cas=0 secret/idlezero-api \
     SESSION_SECRET=@"$SEED_TMP/a1" \
     CSRF_SECRET=@"$SEED_TMP/a2" \
     COOKIE_SECRET=@"$SEED_TMP/a3" \
     SECRETS_KEY=@"$SEED_TMP/a4" \
     ADMIN_PASSWORD=@"$SEED_TMP/a5" > /dev/null
   rm -f "$SEED_TMP/a1" "$SEED_TMP/a2" "$SEED_TMP/a3" "$SEED_TMP/a4" "$SEED_TMP/a5"
-  echo "  seeded secret/spot-api (generated — no plaintext in .env)"
+  echo "  seeded secret/idlezero-api (generated — no plaintext in .env)"
 fi
 
 echo "[6/8] seed gateway + oidc secrets (Wave V1 — design/VAULT-SENSITIVE-KEYS-PLAN.md §3: adopt-existing legacy env else generate, PER-FIELD merge — existing non-empty fields are NEVER replaced; kv patch fills only the missing fields)"
@@ -230,40 +295,40 @@ vault auth list 2>/dev/null | grep -q "^approle/" || vault auth enable approle
 # Adopt-existing (legacy env passed by compose FOR THE MIGRATION WINDOW): non-empty legacy value wins, else
 # generate. CSRF mirrors the legacy CSRF→SESSION fallback ONCE at seed time (config.ts:79 parity), so the
 # gateway's REQUIRED CSRF_SECRET always exists and post-migration behavior is identical.
-ensure_secret secret/spot-gateway SESSION_SECRET 36 "${SESSION_SECRET:-}"
-ensure_secret secret/spot-gateway CSRF_SECRET 27 "${CSRF_SECRET:-${SESSION_SECRET:-}}"
+ensure_secret secret/idlezero-gateway SESSION_SECRET 36 "${SESSION_SECRET:-}"
+ensure_secret secret/idlezero-gateway CSRF_SECRET 27 "${CSRF_SECRET:-${SESSION_SECRET:-}}"
 # Separate from cookie signing. Seed once; existing key rings are preserved across reruns/rotation.
-kv_field_state secret/spot-gateway GATEWAY_SESSION_KEYRING_JSON
+kv_field_state secret/idlezero-gateway GATEWAY_SESSION_KEYRING_JSON
 if [ "$KV_STATE" = present ]; then
-  [ -n "$KV_VALUE" ] || echo "  WARNING: secret/spot-gateway.GATEWAY_SESSION_KEYRING_JSON is present but empty — left unchanged"
+  [ -n "$KV_VALUE" ] || echo "  WARNING: secret/idlezero-gateway.GATEWAY_SESSION_KEYRING_JSON is present but empty — left unchanged"
 else
   gen_checked 32
-  kv_write_field secret/spot-gateway GATEWAY_SESSION_KEYRING_JSON '{"activeKid":"initial","keys":{"initial":"'"$GEN"'"}}'
+  kv_write_field secret/idlezero-gateway GATEWAY_SESSION_KEYRING_JSON '{"activeKid":"initial","keys":{"initial":"'"$GEN"'"}}'
   GEN=
-  echo "  seeded secret/spot-gateway.GATEWAY_SESSION_KEYRING_JSON"
+  echo "  seeded secret/idlezero-gateway.GATEWAY_SESSION_KEYRING_JSON"
 fi
 KV_VALUE=
-ensure_secret secret/spot-oidc OIDC_CLIENT_SECRET 36 "${GATEWAY_OIDC_CLIENT_SECRET:-}"
+ensure_secret secret/idlezero-oidc OIDC_CLIENT_SECRET 36 "${GATEWAY_OIDC_CLIENT_SECRET:-}"
 # Wave V3 (plan §3): Keycloak credentials — adopt the legacy .env values (an existing keycloak-db keeps
 # opening; the bootstrap admin stays valid) else generate.
-ensure_secret secret/spot-keycloak KC_BOOTSTRAP_ADMIN_PASSWORD 27 "${KEYCLOAK_ADMIN_PASSWORD:-}"
-ensure_secret secret/spot-keycloak KC_DB_PASSWORD 27 "${KEYCLOAK_DB_PASSWORD:-}"
+ensure_secret secret/idlezero-keycloak KC_BOOTSTRAP_ADMIN_PASSWORD 27 "${KEYCLOAK_ADMIN_PASSWORD:-}"
+ensure_secret secret/idlezero-keycloak KC_DB_PASSWORD 27 "${KEYCLOAK_DB_PASSWORD:-}"
 
 echo "[7/8] scoped gateway policy + PERIODIC AppRole token (own volume — never root material, never api paths)"
-GW_CREDS=/vault-gateway/spot-gateway-token.txt
+GW_CREDS=/vault-gateway/idlezero-gateway-token.txt
 # Missing mount = FATAL (codex V1-NB6): compose is required to mount the gateway token volume; a silent skip
 # would let a wiring regression pass service_completed_successfully with no credentials issued.
 if [ ! -d /vault-gateway ]; then echo "  FATAL: /vault-gateway not mounted — compose wiring broken"; exit 1; fi
 if [ -d /vault-gateway ]; then
-  vault policy write spot-gateway - <<'HCL'
-path "secret/data/spot-gateway"         { capabilities = ["read"] }
-path "secret/data/spot-oidc"            { capabilities = ["read"] }
-path "secret/data/spot-gateway-context" { capabilities = ["read"] }
+  vault policy write idlezero-gateway - <<'HCL'
+path "secret/data/idlezero-gateway"         { capabilities = ["read"] }
+path "secret/data/idlezero-oidc"            { capabilities = ["read"] }
+path "secret/data/idlezero-gateway-context" { capabilities = ["read"] }
 HCL
-  vault delete auth/approle/role/spot-gateway > /dev/null 2>&1 || true
-  vault write auth/approle/role/spot-gateway token_policies="spot-gateway" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-  GW_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-gateway/role-id)
-  GW_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-gateway/secret-id)
+  vault delete auth/approle/role/idlezero-gateway > /dev/null 2>&1 || true
+  vault write auth/approle/role/idlezero-gateway token_policies="idlezero-gateway" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+  GW_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-gateway/role-id)
+  GW_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-gateway/secret-id)
   # `|| true`: on the FIRST run the creds file does not exist yet — busybox sed exits non-zero and `set -e`
   # would kill the whole init mid-step (the crash-loop root cause, 2026-07-19).
   GW_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$GW_CREDS" 2>/dev/null || true)
@@ -272,7 +337,7 @@ HCL
     GW_TOKEN="$GW_CUR"
   else
     GW_TOKEN=$(vault write -field=token auth/approle/login role_id="$GW_ROLE_ID" secret_id="$GW_SECRET_ID")
-    echo "  issued a scoped PERIODIC gateway token via AppRole (policy=spot-gateway)"
+    echo "  issued a scoped PERIODIC gateway token via AppRole (policy=idlezero-gateway)"
   fi
   { echo "SCOPED_TOKEN=$GW_TOKEN"; echo "VAULT_ROLE_ID=$GW_ROLE_ID"; echo "VAULT_SECRET_ID=$GW_SECRET_ID"; } > "$GW_CREDS"
   chgrp 0 "$GW_CREDS" 2>/dev/null || true
@@ -283,23 +348,23 @@ else
 fi
 
 echo "[7b/8] scoped keys-init policy + PERIODIC AppRole token (Wave V2 — the context-key convergence job's ONLY capabilities)"
-KI_CREDS=/vault-keys/spot-keys-init-token.txt
+KI_CREDS=/vault-keys/idlezero-keys-init-token.txt
 if [ ! -d /vault-keys ]; then echo "  FATAL: /vault-keys not mounted — compose wiring broken"; exit 1; fi
-vault policy write spot-keys-init - <<'HCL'
-path "secret/data/spot-gateway-context" { capabilities = ["create", "read", "update"] }
-path "secret/data/spot-context-public"  { capabilities = ["create", "read", "update"] }
+vault policy write idlezero-keys-init - <<'HCL'
+path "secret/data/idlezero-gateway-context" { capabilities = ["create", "read", "update"] }
+path "secret/data/idlezero-context-public"  { capabilities = ["create", "read", "update"] }
 HCL
-vault delete auth/approle/role/spot-keys-init > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-keys-init token_policies="spot-keys-init" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-KI_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-keys-init/role-id)
-KI_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-keys-init/secret-id)
+vault delete auth/approle/role/idlezero-keys-init > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-keys-init token_policies="idlezero-keys-init" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+KI_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-keys-init/role-id)
+KI_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-keys-init/secret-id)
 KI_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$KI_CREDS" 2>/dev/null || true)
 if [ -n "$KI_CUR" ] && vault token lookup "$KI_CUR" > /dev/null 2>&1; then
   echo "  scoped keys-init token still valid — leaving it"
   KI_TOKEN="$KI_CUR"
 else
   KI_TOKEN=$(vault write -field=token auth/approle/login role_id="$KI_ROLE_ID" secret_id="$KI_SECRET_ID")
-  echo "  issued a scoped PERIODIC keys-init token via AppRole (policy=spot-keys-init)"
+  echo "  issued a scoped PERIODIC keys-init token via AppRole (policy=idlezero-keys-init)"
 fi
 { echo "SCOPED_TOKEN=$KI_TOKEN"; echo "VAULT_ROLE_ID=$KI_ROLE_ID"; echo "VAULT_SECRET_ID=$KI_SECRET_ID"; } > "$KI_CREDS"
 chgrp 0 "$KI_CREDS" 2>/dev/null || true
@@ -307,23 +372,23 @@ chmod 0640 "$KI_CREDS"
 echo "  keys-init scoped token written to $KI_CREDS"
 
 echo "[7c/8] scoped keycloak policy + PERIODIC AppRole token (Wave V3 — the env-render job's ONLY capabilities)"
-KC_CREDS=/vault-kc/spot-keycloak-token.txt
+KC_CREDS=/vault-kc/idlezero-keycloak-token.txt
 if [ ! -d /vault-kc ]; then echo "  FATAL: /vault-kc not mounted — compose wiring broken"; exit 1; fi
-vault policy write spot-keycloak - <<'HCL'
-path "secret/data/spot-keycloak" { capabilities = ["read"] }
-path "secret/data/spot-oidc"     { capabilities = ["read"] }
+vault policy write idlezero-keycloak - <<'HCL'
+path "secret/data/idlezero-keycloak" { capabilities = ["read"] }
+path "secret/data/idlezero-oidc"     { capabilities = ["read"] }
 HCL
-vault delete auth/approle/role/spot-keycloak > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-keycloak token_policies="spot-keycloak" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-KC_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-keycloak/role-id)
-KC_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-keycloak/secret-id)
+vault delete auth/approle/role/idlezero-keycloak > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-keycloak token_policies="idlezero-keycloak" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+KC_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-keycloak/role-id)
+KC_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-keycloak/secret-id)
 KC_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$KC_CREDS" 2>/dev/null || true)
 if [ -n "$KC_CUR" ] && vault token lookup "$KC_CUR" > /dev/null 2>&1; then
   echo "  scoped keycloak token still valid — leaving it"
   KC_TOKEN="$KC_CUR"
 else
   KC_TOKEN=$(vault write -field=token auth/approle/login role_id="$KC_ROLE_ID" secret_id="$KC_SECRET_ID")
-  echo "  issued a scoped PERIODIC keycloak token via AppRole (policy=spot-keycloak)"
+  echo "  issued a scoped PERIODIC keycloak token via AppRole (policy=idlezero-keycloak)"
 fi
 { echo "SCOPED_TOKEN=$KC_TOKEN"; echo "VAULT_ROLE_ID=$KC_ROLE_ID"; echo "VAULT_SECRET_ID=$KC_SECRET_ID"; } > "$KC_CREDS"
 chgrp 0 "$KC_CREDS" 2>/dev/null || true
@@ -333,28 +398,28 @@ echo "  keycloak scoped token written to $KC_CREDS"
 echo "[7d/8] AWS adapter secret + scoped policy + PERIODIC AppRole token (PLAT-P2-014, design/AWS-CSHARP-ADAPTER-PLAN.md §3.4)"
 # The adapter (C#) holds the vendor identity, so it gets its OWN path and its OWN read-only token, never the api's.
 # SERVICE_CREDENTIAL: the shared value the api presents on every adapter request; generated once, copied into
-# spot-api (AWS_ADAPTER_SERVICE_CREDENTIAL) so the api can read it with its existing token. Never overwritten.
+# idlezero-api (AWS_ADAPTER_SERVICE_CREDENTIAL) so the api can read it with its existing token. Never overwritten.
 # VENDOR_ACCESS_KEY_ID / VENDOR_SECRET_ACCESS_KEY are NOT generated here: they belong to an IAM user the owner creates
 # in the vendor AWS account (only sts:AssumeRole on the vendor role, owner decision KIMLIK=VAULT-KEY) and adds with
 # `vault kv patch`. Until then the adapter answers vendor-unconfigured and makes no AWS call.
 if [ ! -d /vault-aws-adapter ]; then echo "  FATAL: /vault-aws-adapter not mounted — compose wiring broken"; exit 1; fi
-ensure_secret secret/spot-aws-adapter SERVICE_CREDENTIAL 36 ""
-kv_copy_once secret/spot-aws-adapter SERVICE_CREDENTIAL secret/spot-api AWS_ADAPTER_SERVICE_CREDENTIAL
-vault policy write spot-aws-adapter - <<'HCL'
-path "secret/data/spot-aws-adapter" { capabilities = ["read"] }
+ensure_secret secret/idlezero-aws-adapter SERVICE_CREDENTIAL 36 ""
+kv_copy_once secret/idlezero-aws-adapter SERVICE_CREDENTIAL secret/idlezero-api AWS_ADAPTER_SERVICE_CREDENTIAL
+vault policy write idlezero-aws-adapter - <<'HCL'
+path "secret/data/idlezero-aws-adapter" { capabilities = ["read"] }
 HCL
-vault delete auth/approle/role/spot-aws-adapter > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-aws-adapter token_policies="spot-aws-adapter" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-AD_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-aws-adapter/role-id)
-AD_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-aws-adapter/secret-id)
-AD_CREDS=/vault-aws-adapter/spot-aws-adapter-token.txt
+vault delete auth/approle/role/idlezero-aws-adapter > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-aws-adapter token_policies="idlezero-aws-adapter" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+AD_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-aws-adapter/role-id)
+AD_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-aws-adapter/secret-id)
+AD_CREDS=/vault-aws-adapter/idlezero-aws-adapter-token.txt
 AD_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$AD_CREDS" 2>/dev/null || true)
 if [ -n "$AD_CUR" ] && vault token lookup "$AD_CUR" > /dev/null 2>&1; then
   echo "  scoped aws-adapter token still valid — leaving it"
   AD_TOKEN="$AD_CUR"
 else
   AD_TOKEN=$(vault write -field=token auth/approle/login role_id="$AD_ROLE_ID" secret_id="$AD_SECRET_ID")
-  echo "  issued a scoped PERIODIC aws-adapter token via AppRole (policy=spot-aws-adapter)"
+  echo "  issued a scoped PERIODIC aws-adapter token via AppRole (policy=idlezero-aws-adapter)"
 fi
 { echo "SCOPED_TOKEN=$AD_TOKEN"; echo "VAULT_ROLE_ID=$AD_ROLE_ID"; echo "VAULT_SECRET_ID=$AD_SECRET_ID"; } > "$AD_CREDS"
 chgrp 0 "$AD_CREDS" 2>/dev/null || true
@@ -363,26 +428,26 @@ echo "  aws-adapter scoped token written to $AD_CREDS"
 
 echo "[7e/8] assistant bridge secret + scoped policy + PERIODIC AppRole token (ASSIST-F-004, design/ui-redesign-2026-12/ASSIST-F-004-PLAN.md §2.2)"
 # Same pattern as 7d. BRIDGE_TOKEN: the shared value the api presents on every bridge request; generated once and
-# copied into spot-api (ASSISTANT_BRIDGE_TOKEN). CLAUDE_CODE_OAUTH_TOKEN is NOT generated here: the owner creates it
+# copied into idlezero-api (ASSISTANT_BRIDGE_TOKEN). CLAUDE_CODE_OAUTH_TOKEN is NOT generated here: the owner creates it
 # with `claude setup-token` and adds it with a masked `vault kv patch`. Until then the bridge answers "unconfigured".
 if [ ! -d /vault-assistant-bridge ]; then echo "  FATAL: /vault-assistant-bridge not mounted — compose wiring broken"; exit 1; fi
-ensure_secret secret/spot-assistant-bridge BRIDGE_TOKEN 36 ""
-kv_copy_once secret/spot-assistant-bridge BRIDGE_TOKEN secret/spot-api ASSISTANT_BRIDGE_TOKEN
-vault policy write spot-assistant-bridge - <<'HCL'
-path "secret/data/spot-assistant-bridge" { capabilities = ["read"] }
+ensure_secret secret/idlezero-assistant-bridge BRIDGE_TOKEN 36 ""
+kv_copy_once secret/idlezero-assistant-bridge BRIDGE_TOKEN secret/idlezero-api ASSISTANT_BRIDGE_TOKEN
+vault policy write idlezero-assistant-bridge - <<'HCL'
+path "secret/data/idlezero-assistant-bridge" { capabilities = ["read"] }
 HCL
-vault delete auth/approle/role/spot-assistant-bridge > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-assistant-bridge token_policies="spot-assistant-bridge" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-AB_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-assistant-bridge/role-id)
-AB_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-assistant-bridge/secret-id)
-AB_CREDS=/vault-assistant-bridge/spot-assistant-bridge-token.txt
+vault delete auth/approle/role/idlezero-assistant-bridge > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-assistant-bridge token_policies="idlezero-assistant-bridge" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+AB_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-assistant-bridge/role-id)
+AB_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-assistant-bridge/secret-id)
+AB_CREDS=/vault-assistant-bridge/idlezero-assistant-bridge-token.txt
 AB_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$AB_CREDS" 2>/dev/null || true)
 if [ -n "$AB_CUR" ] && vault token lookup "$AB_CUR" > /dev/null 2>&1; then
   echo "  scoped assistant-bridge token still valid — leaving it"
   AB_TOKEN="$AB_CUR"
 else
   AB_TOKEN=$(vault write -field=token auth/approle/login role_id="$AB_ROLE_ID" secret_id="$AB_SECRET_ID")
-  echo "  issued a scoped PERIODIC assistant-bridge token via AppRole (policy=spot-assistant-bridge)"
+  echo "  issued a scoped PERIODIC assistant-bridge token via AppRole (policy=idlezero-assistant-bridge)"
 fi
 { echo "SCOPED_TOKEN=$AB_TOKEN"; echo "VAULT_ROLE_ID=$AB_ROLE_ID"; echo "VAULT_SECRET_ID=$AB_SECRET_ID"; } > "$AB_CREDS"
 chgrp 0 "$AB_CREDS" 2>/dev/null || true
@@ -390,36 +455,46 @@ chmod 0640 "$AB_CREDS"
 echo "  assistant-bridge scoped token written to $AB_CREDS"
 
 echo "[7f/8] database keyfile + passwords, scoped policy + PERIODIC AppRole token (SEC-P1-006, ARCHITECTURE.md §8)"
-# MongoDB requires a login. secret/spot-mongo is the ONE source of the replica-set keyfile and the three passwords;
+# MongoDB requires a login. secret/idlezero-mongo is the ONE source of the replica-set keyfile and the three passwords;
 # only the mongo-env job's own token can read it. The api and the gateway each get a COPY of their own password in
 # their existing path, re-made equal to the source on every run, so database, source and copy cannot drift apart.
 # The api can therefore never read the administrator password, the keyfile or the gateway's password, and vice versa.
 if [ ! -d /vault-mongo ]; then echo "  FATAL: /vault-mongo not mounted — compose wiring broken"; exit 1; fi
-seed_generated secret/spot-mongo KEYFILE 96 128          # 96 random bytes → 128 base64 characters (MongoDB allows 6–1024)
-seed_generated secret/spot-mongo ROOT_PASSWORD 27 36
-seed_generated secret/spot-mongo API_PASSWORD 27 36
-seed_generated secret/spot-mongo GATEWAY_PASSWORD 27 36
-kv_field_state secret/spot-mongo API_PASSWORD
-[ "$KV_STATE" = present ] || { echo "  FATAL: secret/spot-mongo.API_PASSWORD missing after seeding"; exit 1; }
-kv_sync_field secret/spot-api MONGO_PASSWORD "$KV_VALUE"
-kv_field_state secret/spot-mongo GATEWAY_PASSWORD
-[ "$KV_STATE" = present ] || { echo "  FATAL: secret/spot-mongo.GATEWAY_PASSWORD missing after seeding"; exit 1; }
-kv_sync_field secret/spot-gateway MONGO_PASSWORD "$KV_VALUE"
-vault policy write spot-mongo - <<'HCL'
-path "secret/data/spot-mongo" { capabilities = ["read"] }
+seed_generated secret/idlezero-mongo KEYFILE 96 128          # 96 random bytes → 128 base64 characters (MongoDB allows 6–1024)
+seed_generated secret/idlezero-mongo ROOT_PASSWORD 27 36
+seed_generated secret/idlezero-mongo API_PASSWORD 27 36
+seed_generated secret/idlezero-mongo GATEWAY_PASSWORD 27 36
+# The database job reads only secret/idlezero-mongo, so it gets a COPY of the installation id there. A different id
+# in that place is never overwritten: it means the database credentials belong to another installation.
+kv_field_state secret/idlezero-mongo INSTALLATION_ID
+if [ "$KV_STATE" = present ]; then
+  [ "$KV_VALUE" = "$INSTALL_ID" ] || { KV_VALUE=; echo "  FATAL: secret/idlezero-mongo carries another installation id than $RECORD — nothing was changed"; exit 1; }
+else
+  kv_write_field secret/idlezero-mongo INSTALLATION_ID "$INSTALL_ID"
+  echo "  seeded secret/idlezero-mongo.INSTALLATION_ID"
+fi
+KV_VALUE=
+kv_field_state secret/idlezero-mongo API_PASSWORD
+[ "$KV_STATE" = present ] || { echo "  FATAL: secret/idlezero-mongo.API_PASSWORD missing after seeding"; exit 1; }
+kv_sync_field secret/idlezero-api MONGO_PASSWORD "$KV_VALUE"
+kv_field_state secret/idlezero-mongo GATEWAY_PASSWORD
+[ "$KV_STATE" = present ] || { echo "  FATAL: secret/idlezero-mongo.GATEWAY_PASSWORD missing after seeding"; exit 1; }
+kv_sync_field secret/idlezero-gateway MONGO_PASSWORD "$KV_VALUE"
+vault policy write idlezero-mongo - <<'HCL'
+path "secret/data/idlezero-mongo" { capabilities = ["read"] }
 HCL
-vault delete auth/approle/role/spot-mongo > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-mongo token_policies="spot-mongo" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-MG_ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-mongo/role-id)
-MG_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-mongo/secret-id)
-MG_CREDS=/vault-mongo/spot-mongo-token.txt
+vault delete auth/approle/role/idlezero-mongo > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-mongo token_policies="idlezero-mongo" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+MG_ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-mongo/role-id)
+MG_SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-mongo/secret-id)
+MG_CREDS=/vault-mongo/idlezero-mongo-token.txt
 MG_CUR=$(sed -n 's/^SCOPED_TOKEN=//p' "$MG_CREDS" 2>/dev/null || true)
 if [ -n "$MG_CUR" ] && vault token lookup "$MG_CUR" > /dev/null 2>&1; then
   echo "  scoped mongo token still valid — leaving it"
   MG_TOKEN="$MG_CUR"
 else
   MG_TOKEN=$(vault write -field=token auth/approle/login role_id="$MG_ROLE_ID" secret_id="$MG_SECRET_ID")
-  echo "  issued a scoped PERIODIC mongo token via AppRole (policy=spot-mongo)"
+  echo "  issued a scoped PERIODIC mongo token via AppRole (policy=idlezero-mongo)"
 fi
 { echo "SCOPED_TOKEN=$MG_TOKEN"; echo "VAULT_ROLE_ID=$MG_ROLE_ID"; echo "VAULT_SECRET_ID=$MG_SECRET_ID"; } > "$MG_CREDS"
 chgrp 0 "$MG_CREDS" 2>/dev/null || true
@@ -427,14 +502,14 @@ chmod 0640 "$MG_CREDS"
 echo "  mongo scoped token written to $MG_CREDS"
 
 echo "[8/8] scoped api policy + PERIODIC AppRole token (defense-in-depth — the api never uses the ROOT token or a mount holding it)"
-API_CREDS=/vault-api/spot-api-token.txt   # a SEPARATE mount: the api gets ONLY this, never the root/unseal keys file
+API_CREDS=/vault-api/idlezero-api-token.txt   # a SEPARATE mount: the api gets ONLY this, never the root/unseal keys file
 # A LEAST-PRIVILEGE policy with TIGHT globs (codex): single-segment `+` matches EXACTLY orgs/<org>/accounts/<id> (not
 # arbitrary nested paths), and only the capabilities the app uses — create/read/update on /data, delete on /metadata
 # (= destroy-all-versions). No sys/, auth/, other mounts, list, or policy mgmt. Vault denies by default, so this IS the
 # whole allow-list: a leaked api token can touch only the app's own account-secret paths + read its own boot config.
-vault policy write spot-api - <<'HCL'
-path "secret/data/spot-api"                { capabilities = ["read"] }
-path "secret/data/spot-context-public"     { capabilities = ["read"] }
+vault policy write idlezero-api - <<'HCL'
+path "secret/data/idlezero-api"                { capabilities = ["read"] }
+path "secret/data/idlezero-context-public"     { capabilities = ["read"] }
 path "secret/data/orgs/+/accounts/+"       { capabilities = ["create", "read", "update"] }
 path "secret/metadata/orgs/+/accounts/+"   { capabilities = ["delete"] }
 HCL
@@ -447,22 +522,22 @@ vault auth list 2>/dev/null | grep -q "^approle/" || vault auth enable approle
 # Vault CLI's non-zero exit on a warning would crash-loop this init. Deleting first guarantees exactly the fields below.
 # token_max_ttl=768h == the mount's default max (not "greater than"), so no warning; the PERIODIC token renews forever
 # regardless of max_ttl. Existing tokens survive a role delete (they outlive it), so this is safe to re-run.
-vault delete auth/approle/role/spot-api > /dev/null 2>&1 || true
-vault write auth/approle/role/spot-api token_policies="spot-api" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
-ROLE_ID=$(vault read -field=role_id auth/approle/role/spot-api/role-id)
+vault delete auth/approle/role/idlezero-api > /dev/null 2>&1 || true
+vault write auth/approle/role/idlezero-api token_policies="idlezero-api" token_period=720h token_ttl=720h token_max_ttl=768h secret_id_ttl=0 secret_id_num_uses=0 > /dev/null
+ROLE_ID=$(vault read -field=role_id auth/approle/role/idlezero-api/role-id)
 # Reuse a still-valid persisted token; else mint a fresh one. ALWAYS (re)write role_id + a fresh secret_id so the api
 # can re-login at boot if its token ever expired (self-heal) — the login credential lives ONLY in the api's own mount.
 # `|| true`: on a FRESH volume the creds file does not exist — busybox sed exits non-zero and `set -e` would
 # kill the init here (same first-run crash class fixed on the gateway line, 2026-07-19; caught by the
 # fresh-volume compose test).
 CUR_SCOPED=$(sed -n 's/^SCOPED_TOKEN=//p' "$API_CREDS" 2>/dev/null || true)
-SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/spot-api/secret-id)
+SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/idlezero-api/secret-id)
 if [ -n "$CUR_SCOPED" ] && vault token lookup "$CUR_SCOPED" > /dev/null 2>&1; then
   echo "  scoped api token still valid — leaving it"
   SCOPED_TOKEN="$CUR_SCOPED"
 else
   SCOPED_TOKEN=$(vault write -field=token auth/approle/login role_id="$ROLE_ID" secret_id="$SECRET_ID")
-  echo "  issued a scoped PERIODIC api token via AppRole (policy=spot-api)"
+  echo "  issued a scoped PERIODIC api token via AppRole (policy=idlezero-api)"
 fi
 # Write the api's scoped material to its OWN mount (group-0 readable so the api at gid 0 can read it; NOT world). The
 # ROOT token + unseal keys stay ONLY in $CREDS (vault-credentials), which the api does NOT mount.
@@ -471,4 +546,9 @@ chgrp 0 "$API_CREDS" 2>/dev/null || true
 chmod 0640 "$API_CREDS"
 sed -i '/^SCOPED_TOKEN=/d' "$CREDS" 2>/dev/null || true   # strip any legacy scoped token from the root keys file
 echo "  api scoped token written to $API_CREDS (root/unseal NOT in the api's mount)"
+# The store is complete for this installation; from now on the database start script may initialise an empty database.
+if [ "$TICKET_STAGE" = authorised ]; then
+  ticket_write "$INSTALL_ID" store-done
+  echo "  installation ticket: store-done"
+fi
 echo "=== done ==="

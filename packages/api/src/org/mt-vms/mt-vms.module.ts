@@ -58,7 +58,7 @@ import { MtDisksController } from './mt-disks.controller';
   controllers: [MtVmsController, MtVmOpsController, MtBoxOperationsController, MtDisksController],
   providers: [
     MtVmsService,
-    // The create-box provisioning seam (design/CREATE-BOX-LIVE-DESIGN.md): mock unless SPOT_ALLOW_LIVE_CREATE=1;
+    // The create-box provisioning seam (design/CREATE-BOX-LIVE-DESIGN.md): mock unless IDLEZERO_ALLOW_LIVE_CREATE=1;
     // its Azure services (compute/network/disk) come from AzureModule, the decrypt seam is MtAzureCredentialFactory.
     MtVmProvisioner,
     MtVmOpsService,

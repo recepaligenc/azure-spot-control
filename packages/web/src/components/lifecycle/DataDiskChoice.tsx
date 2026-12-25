@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Group, NumberInput, SegmentedControl, Select, Stack, Text } from '@mantine/core';
-import { DATA_DISK_GB, type KeptDiskV1, type KeptDisksViewV1 } from '@spot/contracts';
+import { DATA_DISK_GB, type KeptDiskV1, type KeptDisksViewV1 } from '@idlezero/contracts';
 import { api } from '../../api';
 import { formatMoney } from '../../lib/money';
 import { newBoxFits, NO_IDENTITY } from './rules';

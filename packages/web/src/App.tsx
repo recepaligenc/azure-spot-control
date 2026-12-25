@@ -3,14 +3,14 @@ import { hasCreateDraft } from './lib/createDraft';
 import { Anchor, Center, Loader, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
-import { PLAN_CATALOG_V1, type PlanTierV1 } from '@spot/contracts';
+import { PLAN_CATALOG_V1, type PlanTierV1 } from '@idlezero/contracts';
 import { AuthProvider, useAuth } from './auth';
 import { api } from './api';
 
-// Dev-only mock switcher from the @spot/web-mock package. The lazy import lives
+// Dev-only mock switcher from the @idlezero/web-mock package. The lazy import lives
 // INSIDE the __MOCK__ (build-time literal) branch, so in a production build the
-// dead branch — and the @spot/web-mock chunk — is dead-code-eliminated entirely.
-const MockBar = __MOCK__ ? lazy(() => import('@spot/web-mock').then((m) => ({ default: m.MockBar }))) : null;
+// dead branch — and the @idlezero/web-mock chunk — is dead-code-eliminated entirely.
+const MockBar = __MOCK__ ? lazy(() => import('@idlezero/web-mock').then((m) => ({ default: m.MockBar }))) : null;
 import { Login } from './pages/Login';
 import { SaasShell } from './components/SaasShell';
 import { debugLog } from './lib/debug';

@@ -1,7 +1,7 @@
 // The shared LIST-VIEW model + engine — the ONE way every list screen filters, groups, and sorts (§4.0
 // UI-CONSISTENCY canon). It exists to make the SizeExplorer class of bug STRUCTURALLY impossible: filter, group,
 // and sort are THREE orthogonal axes, so they are three separate declarations here, never fused into one control.
-// This module is PRESENTATION ordering only — it must NOT pollute the domain contracts (@spot/contracts); a screen
+// This module is PRESENTATION ordering only — it must NOT pollute the domain contracts (@idlezero/contracts); a screen
 // DERIVES its controls + behaviour from these specs instead of hand-rolling ad-hoc sort/filter code per screen.
 
 export type SortDir = 'asc' | 'desc';

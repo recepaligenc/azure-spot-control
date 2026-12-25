@@ -1,5 +1,5 @@
 import { BadGatewayException, BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { VmActivityEvent } from '@spot/contracts';
+import type { VmActivityEvent } from '@idlezero/contracts';
 import { AzureActivityService } from '../../azure/azure-activity.service';
 import { AzureComputeService } from '../../azure/azure-compute.service';
 import type { AccountRef } from '../../azure/azure-credential';

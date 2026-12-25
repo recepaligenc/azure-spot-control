@@ -71,7 +71,7 @@ export function ManagedResourceGroups({ accountId, currentScopeRg, onSaved }: {
       ) : (
         <>
           {(q.data?.resourceGroups.length ?? 0) === 0 && (
-            <Text size="xs" c="dimmed" mb="xs">No managed boxes found yet — once boxes are tagged <b>managedBy=spot-gatekeeper</b>, their resource groups appear here.</Text>
+            <Text size="xs" c="dimmed" mb="xs">No managed boxes found yet. Once a box is taken under management, its resource group appears here.</Text>
           )}
           <Group align="flex-end" gap="xs">
             <Select

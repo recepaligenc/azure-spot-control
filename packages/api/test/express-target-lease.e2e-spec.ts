@@ -31,8 +31,8 @@ function isIsolatedTestDatabase(env: NodeJS.ProcessEnv): boolean {
     const uri = new URL(env.MONGO_URI ?? '');
     if (env.NODE_ENV !== 'test' || uri.protocol !== 'mongodb:' || uri.username || uri.password ||
         !['localhost', '127.0.0.1'].includes(uri.hostname)) return false;
-    return (uri.port === localTestMongoPort(env) && /^spotctl_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '')) ||
-      (env.CI === 'true' && uri.port === '27017' && /^spotctl_test_w\d+$/.test(env.MONGO_DB ?? ''));
+    return (uri.port === localTestMongoPort(env) && /^idlezero_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '')) ||
+      (env.CI === 'true' && uri.port === '27017' && /^idlezero_test_w\d+$/.test(env.MONGO_DB ?? ''));
   } catch { return false; }
 }
 
@@ -73,7 +73,7 @@ describe('GRANT-1 W2 — target lease, epoch fence and one account per target (r
 
   /** A new-connection attempt claimed and running, exactly as `grant()` leaves it before its Azure writes. */
   async function claimedNewConnection(name: string): Promise<ExpressAttemptDoc> {
-    const doc = await attempts.create(ctx, { pendingAccount: { name } });
+    const doc = await attempts.create(ctx, { nameGeneration: 1, pendingAccount: { name } });
     const digest = `digest-${name}`;
     await attempts.patchLive(ctx, doc._id, 'not-started', {
       state: 'granting', consentedTenantId: TENANT, scope: SCOPE, appPrincipalId: PRINCIPAL, selectedSubscriptionId: SUB,
@@ -215,7 +215,7 @@ describe('GRANT-1 W2 — target lease, epoch fence and one account per target (r
   it('one account per target compares CANONICAL identifiers: a differently-cased stored account still blocks a second one', async () => {
     await accounts().insertOne({ _id: 'existing', orgId: ctx.orgId, name: 'Existing', source: 'express-app', connectRoute: 'express',
       azureTenantId: TENANT.toUpperCase(), subscriptionId: SUB.toUpperCase(), scopeRg: 'RG-LEASE', isDefault: false,
-      credentialGeneration: 1, spOrgNonce: 'n', createdAt: new Date() } as AccountDoc);
+      credentialGeneration: 1, spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa', createdAt: new Date() } as AccountDoc);
     const a = await claimedNewConnection('second');
     const lease = (await leases.claim(ctx, key, a._id, a.operation!.owner, a.operation!.leaseUntil))!;
     await expect(complete(a, lease)).rejects.toBeInstanceOf(ExpressTargetSuperseded);
@@ -229,7 +229,7 @@ describe('GRANT-1 W2 — target lease, epoch fence and one account per target (r
     await accounts().updateOne({ _id: account._id } as never, { $set: { providerReadiness: { 'Microsoft.Network': {
       namespace: 'Microsoft.Network', subscriptionId: SUB, observedState: 'unreadable', outcome: 'refused-forbidden', dispatch: 'sent',
       observedAt: '2026-10-08T09:00:00.000Z', observedBy: 'administrator', unresolvedRefusal: 'refused-forbidden' } } } } as never);
-    const reauth = await attempts.create(ctx, { accountId: account._id, accountBinding: bindExpressAccount((await accounts().findOne({ _id: account._id } as never))!)! });
+    const reauth = await attempts.create(ctx, { nameGeneration: 1, accountId: account._id, accountBinding: bindExpressAccount((await accounts().findOne({ _id: account._id } as never))!)! });
     await attempts.patchLive(ctx, reauth._id, 'not-started', {
       state: 'granting', consentedTenantId: TENANT, scope: SCOPE, appPrincipalId: PRINCIPAL, selectedSubscriptionId: SUB,
       preview: { v: 2, tenantId: TENANT, clientId: CLIENT, scope: SCOPE, machineActions: [], costActions: [], costScope: `/subscriptions/${SUB}`, digest: 'digest-reauth' },
@@ -255,7 +255,7 @@ describe('GRANT-1 W2 — target lease, epoch fence and one account per target (r
     const first = await claimedNewConnection('owned');
     await complete(first, (await leases.claim(ctx, key, first._id, first.operation!.owner, first.operation!.leaseUntil))!);
     const account = (await accounts().findOne({ orgId: ctx.orgId } as never))!;
-    const reauth = await attempts.create(ctx, { accountId: account._id, accountBinding: bindExpressAccount(account)! });
+    const reauth = await attempts.create(ctx, { nameGeneration: 1, accountId: account._id, accountBinding: bindExpressAccount(account)! });
     await attempts.patchLive(ctx, reauth._id, 'not-started', {
       state: 'granting', consentedTenantId: TENANT, scope: SCOPE, appPrincipalId: PRINCIPAL, selectedSubscriptionId: SUB,
       preview: { v: 2, tenantId: TENANT, clientId: CLIENT, scope: SCOPE, machineActions: [], costActions: [], costScope: `/subscriptions/${SUB}`, digest: 'digest-reauth' },

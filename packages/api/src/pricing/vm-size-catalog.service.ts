@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { LiveVmSizeV1, VmSizeCatalogV1 } from '@spot/contracts';
+import type { LiveVmSizeV1, VmSizeCatalogV1 } from '@idlezero/contracts';
 // VALUE import via the relative contract file (repo convention — runtime bare-specifier value require would fail).
 import { VM_SIZE_CACHE_TTL_MS } from '../../../contracts/src/m16-vm-sizes';
 import { MongoService } from '../mongo/mongo.service';

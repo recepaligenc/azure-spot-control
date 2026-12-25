@@ -2,7 +2,7 @@ import { Alert, List, Stack, Text } from '@mantine/core';
 import {
   EXPRESS_BUNDLE_LINES, providerResultLine,
   type DiscoveryResultV1, type ExpressGrantPreviewV2, type ExpressGrantPreviewV3, type ExpressProviderJournalEntryV1, type ExpressProviderResultV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { ALERT_A11Y } from './alert-a11y';
 
 /**

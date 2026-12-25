@@ -21,7 +21,7 @@ function account(): AccountDoc {
   return { _id: 'saved', orgId: ctx.orgId, name: 'Existing', source: 'express-app', connectRoute: 'express',
     azureTenantId: tenant, subscriptionId: subscription, scopeRg: 'original', spClientId: client,
     expressCredential: { v: 1, clientId: client, principalId: principal, credentialRef: 'vault:fixture' },
-    credentialGeneration: 3, isDefault: false, spOrgNonce: 'nonce', createdAt: new Date() };
+    credentialGeneration: 3, isDefault: false, spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa', createdAt: new Date() };
 }
 function harness() {
   const row = account();
@@ -59,7 +59,7 @@ function harness() {
 it('snapshots the server account at start and publishes neither binding nor saved principal', async () => {
   const h = harness(), expected = bindExpressAccount(h.row);
   const result = await h.service.start(ctx, { accountId: h.row._id, accountBinding: { principalId: 'injected' } } as never, actor);
-  expect(h.attempts.create).toHaveBeenCalledWith(ctx, { accountId: h.row._id, accountBinding: expected });
+  expect(h.attempts.create).toHaveBeenCalledWith(ctx, { accountId: h.row._id, accountBinding: expected, nameGeneration: 1 });
   expect(result).toHaveProperty('authorizationUrl');
   expect(JSON.stringify(result)).not.toContain('accountBinding'); expect(JSON.stringify(result)).not.toContain(principal);
 });

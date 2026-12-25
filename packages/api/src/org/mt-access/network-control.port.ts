@@ -3,12 +3,12 @@
  *
  * It lives beside the provider seam (api-side) because its method surface needs the api seam types
  * (`AccountRefV1`/`VmLocatorV1`); the cloud-neutral DTOs it speaks (Observed/Intended/drift/capabilities) live in
- * `@spot/contracts`. `observe` + `capabilities` are READS / pure metadata → SAFE. `applyRuleSet` +
+ * `@idlezero/contracts`. `observe` + `capabilities` are READS / pure metadata → SAFE. `applyRuleSet` +
  * `provisionPrivateAccess` are LIVE customer-network mutators → GATE-D.
  *
  * Runtime GATE-D guard (codex MAJOR #1): the live-mutating methods are wrapped by `assertNoLiveNetworkMutation`,
  * which THROWS a typed `GateDRequiredError` BEFORE any SDK call unless the explicit owner flag
- * `SPOT_ALLOW_LIVE_NETWORK_MUTATION === '1'` is set (default OFF). This makes the gate MACHINE-ENFORCED, not just
+ * `IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION === '1'` is set (default OFF). This makes the gate MACHINE-ENFORCED, not just
  * documented: "SAFE to build" can never silently become "a live customer-network mutation ran in CI/dev". The real
  * Azure SDK realization of these mutators is built behind the SAME isolation gate as `mt-vmops.restrictNsgSource`
  * (NIC-scoped/managed/this-org NSG) and is wired by the owner stage — NOT here.
@@ -37,10 +37,10 @@ export const NETWORK_CONTROL = Symbol('NETWORK_CONTROL');
 
 /**
  * The runtime GATE-D guard. THROWS `GateDRequiredError` unless the owner explicitly opted in
- * (`SPOT_ALLOW_LIVE_NETWORK_MUTATION === '1'`). Called at the TOP of every live mutator, before any SDK call.
+ * (`IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION === '1'`). Called at the TOP of every live mutator, before any SDK call.
  */
 export function assertNoLiveNetworkMutation(op: string, env: Record<string, string | undefined> = process.env): void {
-  if (env.SPOT_ALLOW_LIVE_NETWORK_MUTATION !== '1') {
+  if (env.IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION !== '1') {
     throw new GateDRequiredError(op);
   }
 }

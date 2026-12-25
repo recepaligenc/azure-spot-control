@@ -8,7 +8,7 @@
 // Plain data only: nothing here names an organization, a count, an account or a tag value (§13.9).
 import type {
   OwnershipReceiptV1, OwnershipConflictBodyV1, OwnershipOperationRequestV1, OwnershipOperationViewV1, ReadoptRefusalBodyV1, ReadoptRefusalReasonV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { Scenario } from './scenarios';
 
 /** Every reason the proof can refuse a re-adopt for (the ambiguity refusal keeps its own `ownership-ambiguous` code). */

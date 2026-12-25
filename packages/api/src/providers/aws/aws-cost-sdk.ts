@@ -9,6 +9,7 @@ import { AwsDispatchNotSent } from './aws-adapter-client';
 import { costPrepared, verified } from './aws-adapter-control';
 import type { AwsRoute } from './aws-control-sdk';
 import type { AwsAdapterCostRequestV1 } from '../../../../contracts/src/aws-adapter';
+import { isAwsRoleArn } from '../../azure/ownership-names';
 
 const costForbidden = () => new ForbiddenException({ code: 'cost-forbidden', message: 'AWS refused cost access. No cost amount is available; the query allowance remains consumed.' });
 const costUnknown = () => new ServiceUnavailableException({ code: 'cost-query-outcome-unknown', message: 'The paid AWS query failed or its response was lost. Its allowance remains consumed; it will not retry automatically.' });
@@ -20,9 +21,9 @@ export class AwsCostSdk extends AwsLiveSdk {
     const billing = connection.aws?.billing;
     if (connection.provider !== 'aws' || connection.status !== 'connected' || !billing
       || billing.status !== (verifying ? 'prepared' : 'trust-verified')
-      || billing.roleArn !== `arn:aws:iam::${connection.scopeId}:role/spot-billing-${connection._id}`
+      || !isAwsRoleArn('billing', billing.ownershipNonce, connection.scopeId, connection._id, billing.roleArn)
       || !/^cc[a-f0-9]{24}$/.test(connection._id) || !/^\d{12}$/.test(connection.scopeId)
-      || !/^[a-f0-9]{64}$/.test(billing.externalId) || !/^n[a-f0-9]{24}$/.test(billing.ownershipNonce)
+      || !/^[a-f0-9]{64}$/.test(billing.externalId)
       || connection.aws?.ownershipNonce !== billing.ownershipNonce
       || (!verifying && (!(billing.trustVerifiedAt instanceof Date) || !Number.isFinite(billing.trustVerifiedAt.getTime())))) {
       throw new ForbiddenException({ code: 'billing-trust-unverified', message: 'A separate active AWS billing trust binding is required.' });

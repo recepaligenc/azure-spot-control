@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type {
   BoxPriorityV1, BoxTemplateSettingsV1, CreateBoxTemplateDataDiskChoiceV1, ScheduleInput, TemplateDataDiskV1, TemplateSettingV1, TemplateSshKeyV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { DATA_DISK_GB } from '../../../../contracts/src/m12-create-box';
 import { TAG } from '../../azure/vm-tags';
 

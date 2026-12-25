@@ -6,9 +6,9 @@ RUN corepack enable
 WORKDIR /app
 
 # Yarn Berry (v4) workspace install — corepack reads `packageManager: yarn@4` from package.json. Copy the lockfile +
-# .yarnrc.yml + ALL workspace manifests so the workspace graph + lockfile resolve; `yarn workspaces focus @spot/api`
-# then installs ONLY @spot/api (+ its workspace dep @spot/contracts), keeping the image lean (no web deps). @spot/api
-# consumes @spot/contracts via relative imports (../../../contracts/src/...), so both sources are copied for the build.
+# .yarnrc.yml + ALL workspace manifests so the workspace graph + lockfile resolve; `yarn workspaces focus @idlezero/api`
+# then installs ONLY @idlezero/api (+ its workspace dep @idlezero/contracts), keeping the image lean (no web deps). @idlezero/api
+# consumes @idlezero/contracts via relative imports (../../../contracts/src/...), so both sources are copied for the build.
 COPY .yarnrc.yml package.json yarn.lock ./
 COPY .yarn/patches .yarn/patches
 COPY packages/api/package.json packages/api/package.json
@@ -16,12 +16,12 @@ COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/vault-boot/package.json packages/vault-boot/package.json
 COPY packages/web/package.json packages/web/package.json
 COPY packages/web-mock/package.json packages/web-mock/package.json
-RUN yarn workspaces focus @spot/api
+RUN yarn workspaces focus @idlezero/api
 
 COPY packages/contracts packages/contracts
 COPY packages/vault-boot packages/vault-boot
 COPY packages/api packages/api
-RUN yarn workspace @spot/api build
+RUN yarn workspace @idlezero/api build
 
 # PRUNE TO PRODUCTION — after the build, never before it.
 #
@@ -35,7 +35,7 @@ RUN yarn workspace @spot/api build
 # themselves devDependencies. Pruning is a second pass over the same install, after the artifact exists.
 # With every production dependency hoisted to /app/node_modules, Yarn may omit the
 # workspace directory. Keep the optional COPY below valid in a clean build context.
-RUN yarn workspaces focus @spot/api --production && mkdir -p packages/api/node_modules
+RUN yarn workspaces focus @idlezero/api --production && mkdir -p packages/api/node_modules
 
 # ---------- runtime stage ----------
 FROM node:22-bookworm-slim AS run
@@ -63,6 +63,6 @@ RUN chmod g=u /app /app/packages /app/packages/api
 EXPOSE 6501
 # Start directly — the platform DB is Mongo (Prisma/Postgres removed in the cut-over); MongoService creates the
 # collections + indexes on first connect, so there is no migration step. Entry is dist/api/src/main.js (NOT
-# dist/main.js): @spot/api imports @spot/contracts via relative paths, so tsc's computed rootDir spans both
+# dist/main.js): @idlezero/api imports @idlezero/contracts via relative paths, so tsc's computed rootDir spans both
 # packages and nests the output under dist/api/src + dist/contracts/src (both copied together in ./dist).
 CMD ["node", "dist/api/src/main.js"]

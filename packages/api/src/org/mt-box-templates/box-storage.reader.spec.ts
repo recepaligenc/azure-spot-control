@@ -6,7 +6,7 @@ import type { OrgContext } from '../org.service';
 const ctx = { userId: 'u', orgId: 'o1', role: 'org-admin', subtreeIds: ['o1'] } as OrgContext;
 const SUB = '11111111-1111-1111-1111-111111111111';
 const RG = 'rg';
-const NONCE = 'n-org-1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 const vmId = `/subscriptions/${SUB}/resourceGroups/${RG}/providers/Microsoft.Compute/virtualMachines/box`;
 const diskId = (n: string) => `/subscriptions/${SUB}/resourceGroups/${RG}/providers/Microsoft.Compute/disks/${n}`;
 const acct = { _id: 'acc1', name: 'a', subscriptionId: SUB, scopeRg: RG, spOrgNonce: NONCE };

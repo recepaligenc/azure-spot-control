@@ -1,5 +1,5 @@
 import { MtPermissionsService } from './mt-permissions.module';
-import { CONNECT_GRANT_ROLES } from '@spot/contracts';
+import { CONNECT_GRANT_ROLES } from '@idlezero/contracts';
 import type { OrgContext } from '../org.service';
 
 const ctx: OrgContext = { userId: 'u', orgId: 'oeng', role: 'org-admin', subtreeIds: ['oeng'] };

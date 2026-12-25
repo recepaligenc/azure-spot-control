@@ -2,7 +2,7 @@
 // (GATE-B1 pick "A" 2026-07-04, design/gate-b1/connection-screens/). Same fail-loud contract as
 // gate-b-connect-wizard.mjs: drives the REAL app on mock data, measures real bounding boxes,
 // emits badge-annotated SVGs + manifest + index, renders every SVG back to PNG (§1.3).
-// Run: CHROME_BIN=/usr/bin/google-chrome yarn workspace @spot/web exec node visual/gate-b-connection-screens.mjs
+// Run: CHROME_BIN=/usr/bin/google-chrome yarn workspace @idlezero/web exec node visual/gate-b-connection-screens.mjs
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';

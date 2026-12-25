@@ -1,5 +1,5 @@
 import { Alert, Text } from '@mantine/core';
-import type { OwnershipOperationViewV1 } from '@spot/contracts';
+import type { OwnershipOperationViewV1 } from '@idlezero/contracts';
 import { ALERT_A11Y } from './alert-a11y';
 import { operationWords } from '../lib/ownershipOperation';
 

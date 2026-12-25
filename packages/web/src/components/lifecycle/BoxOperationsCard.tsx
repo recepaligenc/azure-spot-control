@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Alert, Button, Card, Collapse, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import type { BoxOperationV1 } from '@spot/contracts';
+import type { BoxOperationV1 } from '@idlezero/contracts';
 import { api } from '../../api';
 import { ALERT_A11Y } from '../alert-a11y';
 import { StatusBadge } from '../StatusBadge';

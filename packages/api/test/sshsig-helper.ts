@@ -31,7 +31,7 @@ export function makeEd25519Signer(comment = 'e2e@possession'): TestSshKey {
   const blob = Buffer.concat([wireString(Buffer.from('ssh-ed25519')), wireString(raw)]);
   return {
     publicKeyLine: `ssh-ed25519 ${blob.toString('base64')} ${comment}`,
-    sign: (payload: string, namespace = 'azure-spot-vm/key-possession/v1') =>
+    sign: (payload: string, namespace = 'idlezero/key-possession/v1') =>
       armor(signEnvelope(privateKey, blob, payload, namespace)),
   };
 }

@@ -6,7 +6,7 @@
  */
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { Issuer, generators, type Client } from 'openid-client';
-import type { AuthStrengthV1, IdpIdentityV1 } from '@spot/contracts';
+import type { AuthStrengthV1, IdpIdentityV1 } from '@idlezero/contracts';
 
 /** The non-secret result of a verified login — everything the BFF session stores. */
 export interface VerifiedLogin {

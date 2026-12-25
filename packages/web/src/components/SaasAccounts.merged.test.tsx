@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 
 // UI redesign wave 7 (Mock 2): ONE Cloud accounts list — Azure accounts and AWS connections — each card with its
 // health, its one-line consequence and its action; selecting an account opens its pages as tabs. Happy paths only.

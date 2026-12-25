@@ -159,7 +159,7 @@ async function runWorker() {
       if (!session && input.type === 'start') {
         const config = validateConfig(input.config);
         if (config.clientId !== process.env.AUTH_SSO_CLIENT_ID || config.redirectUri !== process.env.AZURE_INTERACTIVE_REDIRECT_URI) throw new Error('configuration-mismatch');
-        await loadVaultSecretsIntoEnv({ reads: [{ path: 'spot-api', required: ['AUTH_SSO_CLIENT_SECRET'] }], allowRootFallback: false },
+        await loadVaultSecretsIntoEnv({ reads: [{ path: 'idlezero-api', required: ['AUTH_SSO_CLIENT_SECRET'] }], allowRootFallback: false },
           (url, init) => fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10_000) }));
         const provider = new EntraOidcProvider();
         session = createProofSession({ config, identity: {

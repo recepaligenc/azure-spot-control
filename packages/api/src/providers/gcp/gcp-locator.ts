@@ -14,10 +14,10 @@
  *     (design §1 codex HIGH). GCP label KEYS must be `[a-z0-9_-]`, lowercase-first; the Azure camelCase tag keys
  *     (`managedBy`/`spotOrg`) are INVALID GCP labels, so the adapter stores `managed_by`/`spot_org` and INVERSE-MAPS
  *     each read label key back to its canonical camelCase tag key BEFORE feeding the pure `vmBelongsToOrgAccount`
- *     (which keys EXACTLY on `TAG.managedBy`/`TAG.spotOrg`, spot-org-gate.ts:42). The inverse is an explicit lookup,
+ *     (which keys EXACTLY on the tag names of ownership-names.ts; both generations are mapped). The inverse is an explicit lookup,
  *     NOT a lower-case (`managedBy` ≠ `managed_by` lexically). The nonce VALUE grammar is unchanged.
  */
-import { TAG } from '../../azure/vm-tags';
+import { OWNERSHIP_NAMES } from '../../azure/ownership-names';
 
 /** The canonical GCP full-resource-name grammar (design §1/§3.1). Project ids, zone names and instance names use
  *  `[a-z][a-z0-9-]*` (GCP rules); we additionally forbid any `/`, `.`, or path-traversal so an injected
@@ -76,8 +76,9 @@ export function parseGcpInstanceName(id: unknown): GcpInstanceCoords | null {
 // `casOverrideTag` (the activator path) emits VALID GCP labels. A key with no entry is passed through verbatim ONLY
 // if it is already a valid GCP label key (else `canonicalTagsToGcpLabels` throws — never emit an invalid label).
 const TAG_TO_LABEL: Record<string, string> = {
-  [TAG.managedBy]: 'managed_by',
-  [TAG.spotOrg]: 'spot_org',
+  [OWNERSHIP_NAMES[1].managedBy]: OWNERSHIP_NAMES[1].gcpManagedBy,
+  [OWNERSHIP_NAMES[1].owner]: OWNERSHIP_NAMES[1].gcpOwner,
+  [OWNERSHIP_NAMES[2].owner]: OWNERSHIP_NAMES[2].gcpOwner,
   manualOverride: 'manual_override',
   manualOverrideUntil: 'manual_override_until',
   manualOverrideMeta: 'manual_override_meta',

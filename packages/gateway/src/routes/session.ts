@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { Router, json, urlencoded, type NextFunction, type Request, type Response } from 'express';
 import type { Collection, Document } from 'mongodb';
 import type { Store } from 'express-session';
-import type { SessionCsrfV1, SessionMeV1 } from '@spot/contracts';
+import type { SessionCsrfV1, SessionMeV1 } from '@idlezero/contracts';
 import type { GatewayConfig } from '../config';
 import type { Csrf } from '../csrf';
 import { GatewayError } from '../errors';

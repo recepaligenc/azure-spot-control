@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert, Anchor, Badge, Box, Button, Card, Chip, Group, Loader, Modal, Select, SimpleGrid, Stack, Table, Text, VisuallyHidden,
 } from '@mantine/core';
-import type { CloudConnectionV1, CloudResourceV1 } from '@spot/contracts';
+import { CONNECTION_SCREEN_NAMES, type CloudConnectionV1, type CloudResourceV1 } from '@idlezero/contracts';
 import { StatusBadge } from './StatusBadge';
 import { api, type ObservedCostV1, type ObservedVmV1, type UnmanagedReportV1, type UnmanagedVmWithAccountV1 } from '../api';
 import type { SaasRole } from './SaasSidebar';
@@ -73,6 +73,10 @@ export function SaasGovernance({ role, onNavigate }: { role: SaasRole; onNavigat
   const [releaseErr, setReleaseErr] = useState<string | null>(null);
   const [observeOpen, setObserveOpen] = useState(false);
   const [howTo, setHowTo] = useState<AwsRow | null>(null);
+  // Tags are named only when the connection's own names are known; otherwise the text stays general.
+  const confirmGeneration = report.s === 'ok' ? report.d.accounts.find((a) => a.accountId === confirm?.accountId)?.nameGeneration : undefined;
+  const confirmTag = confirmGeneration ? CONNECTION_SCREEN_NAMES[confirmGeneration].managedTag : null;
+  const howToTag = howTo?.connection.awsControl?.ownershipTag.key ?? null;
   // §4.9 facets (FILTER axis — one-tap, distinct from sort): which rows, never reordering them.
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
   const [spotOnly, setSpotOnly] = useState(false);
@@ -310,7 +314,7 @@ export function SaasGovernance({ role, onNavigate }: { role: SaasRole; onNavigat
         <Stack gap="sm">
           <Text size="sm">Taking it under management brings this VM under the control plane. What happens:</Text>
           <Text size="sm" component="ul" style={{ margin: 0, paddingLeft: '1.2em' }}>
-            <li>The <b>managedBy=spot-gatekeeper</b> and organization tags are written onto the VM (and its disks/IP).</li>
+            <li>The {confirmTag ? <b>{confirmTag}</b> : 'management'} and organization tags are written onto the VM (and its disks/IP).</li>
             <li>The VM becomes <b>schedule-managed</b>: the worker may start/stop it per its schedule and overrides.</li>
             <li>It appears in <b>Machines</b> and leaves this list. Removing the tags releases it again.</li>
           </Text>
@@ -332,7 +336,7 @@ export function SaasGovernance({ role, onNavigate }: { role: SaasRole; onNavigat
           <Text size="sm" component="ol" style={{ margin: 0, paddingLeft: '1.2em' }}>
             <li>A workspace admin sets up the <b>control permission</b> for its AWS account ({howTo?.connection.name}) in
               Cloud accounts → Power setup — a separate access, verified on its own.</li>
-            <li>The machine gets the <b>ownership tag</b> (<code>spotOrg</code>) shown during that setup, in AWS.</li>
+            <li>The machine gets the <b>ownership tag</b>{howToTag ? <> (<code>{howToTag}</code>)</> : null} shown during that setup, in AWS.</li>
           </Text>
           <Text size="sm" c="dimmed">
             Power controls also need a persistent Spot request, persistent root storage, no local disks and disabled stop

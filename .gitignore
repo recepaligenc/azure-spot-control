@@ -2,7 +2,7 @@
 node_modules/
 
 # Yarn Berry (node-modules linker): commit .yarnrc.yml + yarn.lock; ignore the rest. (The cache is set to
-# /tmp/yarn-cache-spot via .yarnrc.yml, off the shared fs — so it never lands in the repo anyway.)
+# /tmp/yarn-cache-idlezero via .yarnrc.yml, off the shared fs — so it never lands in the repo anyway.)
 .yarn/*
 !.yarn/patches
 !.yarn/plugins

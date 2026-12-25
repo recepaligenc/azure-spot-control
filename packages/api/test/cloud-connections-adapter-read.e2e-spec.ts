@@ -91,7 +91,7 @@ describe('AWS reads through the C# adapter (real AwsLiveSdk, contract-speaking f
     const call = seen.find(s => s.path === '/v1/read/inventory')!;
     expect(call.credential).toBe(CREDENTIAL);
     expect(call.body).toMatchObject({ binding: { connectionId: connection.id, accountId: ACCOUNT, regions: ['eu-west-1'],
-      roleArn: `arn:aws:iam::${ACCOUNT}:role/spot-inventory-${connection.id}`, externalId: template.Parameters.ExternalId.Default, vendorPrincipal: VENDOR } });
+      roleArn: `arn:aws:iam::${ACCOUNT}:role/idlezero-inventory-${connection.id}`, externalId: template.Parameters.ExternalId.Default, vendorPrincipal: VENDOR } });
 
     seen.length = 0;
     const vm = (await a.agent.get(`/api/mt/cloud-connections/${connection.id}/vm`).query({ resourceId: RESOURCE }).expect(200)).body;

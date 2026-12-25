@@ -16,7 +16,7 @@ import type { OrgContext } from '../src/org/org.service';
  * The race: the reconcile worker passes in the window between Azure returning the id and the confirm writing it,
  * finds a live VM no row claims, and inserts its own mirror keyed `_id = azureId`. The confirm then collides.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oL03';
 const ctx = { orgId: ORG } as OrgContext;
 const REAL_ID = '/subscriptions/sub-l03/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/box-l03';
@@ -39,7 +39,7 @@ describe('create-confirm under the real unique azureId index (L03)', () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, never fixed: scripts/e2e.sh gives each RUN its own database and jest-e2e.setup.ts each WORKER its
     // own. A hard-coded name escapes both, and this suite drops what it uses.
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_l03`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_l03`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();

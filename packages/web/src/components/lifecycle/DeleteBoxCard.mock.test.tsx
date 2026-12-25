@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MOCK_UNSAVED_BOX_KEY, handle, resetMockState, setRole, setScenario, type Scenario } from '@spot/web-mock';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import { MOCK_UNSAVED_BOX_KEY, handle, resetMockState, setRole, setScenario, type Scenario } from '@idlezero/web-mock';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import type { MtVm } from '../../api';
 import { renderWithMock } from '../../test-utils';
 import { DeleteBoxCard } from './DeleteBoxCard';

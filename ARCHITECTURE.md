@@ -46,7 +46,7 @@ Interactive Azure connections have independent opaque IDs, including multiple Mi
   2026-07-07: ALL UI traffic — including Keycloak's browser endpoints — transits the gateway.
   ✅ authN + session + CSRF enforced · ◑ gateway coexistence staged.
 - **Web / UI** — `packages/web` (React 18 + Mantine 7 + TanStack Query). One set of components;
-  the dev-only mock layer is the isolated `@spot/web-mock` package (env-gated, proven absent
+  the dev-only mock layer is the isolated `@idlezero/web-mock` package (env-gated, proven absent
   from prod build). **Async-UI is still polling, not pushed** (§5).
 
 ---
@@ -76,7 +76,8 @@ no shared tenant-data collection to leak from.
   takes effect immediately. Suspended orgs are excluded from subtree reads and from the worker.
 - **The `spotOrg` nonce gate** (`azure/spot-org-gate.ts`) is the per-org **cloud-side** isolation
   boundary on a SHARED subscription/account. `managedBy=spot-gatekeeper` only says "this tool may
-  touch it"; the box must also carry `spotOrg=<account.spOrgNonce>`. The **read side**
+  touch it"; the box must also carry `spotOrg=<account.spOrgNonce>`. (These are the generation-1 names; a connection whose
+  code starts with `i` uses `managedBy=idlezero` and `idlezeroOrg`: `azure/ownership-names.ts`.) The **read side**
   (`vmBelongsToOrgAccount`/`selectOrgVms`) fails closed (missing/foreign/malformed nonce ⇒ leave
   it alone); the **write side** (`orgClaimTags`, the M-governance adoption path) stamps the nonce.
   An optional `MANAGED_NAME_PREFIX` name gate layers on top.
@@ -99,7 +100,7 @@ no shared tenant-data collection to leak from.
 A narrow, named, **versioned** seam (`packages/api/src/providers/provider-seam.ts`) — interfaces +
 cloud-agnostic canonical types only, no SDK import. EXTRACTED from the real Azure services (never
 re-decided); the spot taxonomy stays DISTINCT (`SpotBlockClass`/`LifecycleKind` re-exported from
-`@spot/contracts`, never collapsed).
+`@idlezero/contracts`, never collapsed).
 
 - **The four seams:** `PowerControlV1` (getManagedBox / start / stop / `casOverrideTag`) +
   `InventoryV1` (`listManagedBoxes` with tags), `ProviderEventAdapter` (= the M5 EventSource,
@@ -158,7 +159,7 @@ Several Track-B modules carry **throwing GATE-D stubs** for the live actions (Ia
 issue, role-create, live wake/deallocate, in-VM install) — built + mock-tested, owner-run only. The
 stub lives in a **module-specific port/guard file** (no single shared filename): e.g.
 `mt-domains/ports.ts` (`GATE_D_MESSAGE = "not wired live (GATE-D)"`), `mt-onboarding/cloud-probe.port.ts`,
-`mt-access/network-control.port.ts` (`GateDRequiredError`, owner opt-in `SPOT_ALLOW_LIVE_NETWORK_MUTATION`),
+`mt-access/network-control.port.ts` (`GateDRequiredError`, owner opt-in `IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION`),
 `mt-agent/gated-live.ts`. The default binding throws; an owner/integration deployment swaps in the
 live adapter.
 
@@ -230,17 +231,23 @@ live adapter.
   leaves the fields written so far, each complete, and the next start continues.
 - **Database access (SEC-P1-006, 2026-12-24).** MongoDB requires a login. The single-node replica set starts with a
   keyfile, which switches access control on. `vault-init` generates the keyfile and three passwords once into Vault
-  (`secret/spot-mongo`, a path only the `mongo-env` job's own scoped token can read) and keeps a copy of each
-  service's own password in that service's existing path (`secret/spot-api` / `secret/spot-gateway`, field
+  (`secret/idlezero-mongo`, a path only the `mongo-env` job's own scoped token can read) and keeps a copy of each
+  service's own password in that service's existing path (`secret/idlezero-api` / `secret/idlezero-gateway`, field
   `MONGO_PASSWORD`). `mongo-env` writes the keyfile to a volume only `db` mounts and the passwords to a volume only
   `db-init` mounts. `db-init` runs in the database's network namespace on every start: it initiates the replica set
   and creates the administrator through MongoDB's localhost exception when no user exists yet (a first start, or a
-  data volume from before this change — the stored documents are not touched), creates or updates `spot_api`
-  (`readWrite` on the platform database, nothing on `admin` or other databases) and `spot_gateway` (its registry and
+  data volume from before this change — the stored documents are not touched), creates or updates `idlezero_api2`
+  (`readWrite` on the platform database, nothing on `admin` or other databases) and `idlezero_gateway` (its registry and
   session collections only), then checks that a connection without a login is refused and that both logins work.
-  API and gateway take the user name from Compose (`MONGO_USER`) and the password from Vault at boot and pass both to
+  The API's user name is part of the program and the gateway's comes from Compose (`MONGO_USER`); both take the password from Vault at boot and pass both to
   the driver as options, never inside the address. No password or keyfile is in the repository, in Compose values, in
   `.env`, on a command line or in a log.
+  **Login generation (OSS-P2-005):** `idlezero_admin2`/`idlezero_api2` replaced `idlezero_root`/`idlezero_api`, which
+  `db-init` drops. This is a fence: a build that does not know the second set of cloud-side names cannot reach the
+  database. `db-init` writes `loginGeneration: 2` into the installation mark last; `NewNamesGuard`
+  (`packages/api/src/org/new-names/`) reads the mark, this process's own login and, for AWS, the adapter's
+  `namesTables` (`GET /v1/names`) before any connection or domain gets the second set, and refuses (409 `new-names-not-ready`) otherwise.
+  Going back: `infra/mongo/logins-back.js`, refused once a generation-2 record exists.
   Acceptance: (A1) credentials required, keyfile in use; (A2) least-privilege users for API and gateway; (A3) an
   unauthenticated connection is refused and `db-init` logs that check on every start; (A4) the host ports of
   MongoDB, Vault and Keycloak's admin console exist only in the local development override and are bound to
@@ -253,7 +260,7 @@ live adapter.
 - **Split trigger:** multi-tenant scale / a team / independent-deploy needs → extract the worker,
   cost, auth and the Track-B data-plane contexts as services behind a real broker. The seams
   (provider seam, OrgStore choke point, session-less registries, the M5/M6 contracts) and the
-  versioned contracts (`@spot/contracts`) land first, so the split is a **deployment change, not a
+  versioned contracts (`@idlezero/contracts`) land first, so the split is a **deployment change, not a
   rewrite**.
 
 ---

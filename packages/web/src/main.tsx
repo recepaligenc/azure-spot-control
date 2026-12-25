@@ -21,17 +21,20 @@ import '@fontsource/nunito/800.css';
 import { theme, aaContrastResolver } from './theme';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { migrateLegacyStorage } from './lib/legacyStorage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchInterval: 15_000, retry: 1 } },
 });
 
 async function bootstrap(): Promise<void> {
+  // First, so every later read of a renamed storage key already finds the value saved before the rename.
+  migrateLegacyStorage();
   // Mock-data prototype layer — dev-only package, dynamically imported ONLY when
   // __MOCK__ is true. __MOCK__ is a build-time literal, so this whole block (and the
   // import) is dead-code-eliminated from the production build.
   if (__MOCK__) {
-    await import('@spot/web-mock').then((m) => m.installMockFetch());
+    await import('@idlezero/web-mock').then((m) => m.installMockFetch());
   }
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

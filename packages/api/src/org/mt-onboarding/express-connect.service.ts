@@ -44,6 +44,8 @@ import type {
   DiscoveryResultV1, ExpressAvailabilityV1, ExpressConnectAttemptV1, ExpressFailureReason, ExpressGrantEvidenceV1, ExpressGrantJournalEntryV2,
   ExpressGrantPreviewV3, ExpressProviderJournalEntryV1, ExpressProviderResultV1,
 } from '../../../../contracts/src/m7-express-connect';
+import { generationOf, NEW_CONNECTION_GENERATION, type NameGeneration } from '../../azure/ownership-names';
+import { allowNames, NewNamesGuard, NewNamesNotReady } from '../new-names/new-names.guard';
 
 /**
  * The live Azure half of express connect, behind a seam.
@@ -64,7 +66,9 @@ export interface ExpressArmPort {
    * given. Returns the evidence a grant must leave behind.
    */
   grant(orgId: string, accountId: string, scope: string, progress?: (entry: ExpressGrantJournalEntryV2, beforeWrite: boolean) => Promise<void>,
-    providerStep?: ExpressProviderStep): Promise<ExpressGrantEvidenceV1>;
+    providerStep?: ExpressProviderStep,
+    /** The attempt's recorded name generation: the brand words in the role names. Absent = 1, as on an older attempt. */
+    names?: NameGeneration): Promise<ExpressGrantEvidenceV1>;
 }
 
 /** GRANT-1 W3 — what the provider-registration step needs from the orchestrator. */
@@ -90,11 +94,14 @@ export interface ExpressProviderStep {
  */
 export function expressPreviewV3(input: { tenantId: string; clientId: string; subscriptionId: string; scope: string;
   /** What an older grant on THIS target still holds — only when the app knows it (a bound account below manifest v2). */
-  retained?: readonly string[] }): ExpressGrantPreviewV3 {
+  retained?: readonly string[];
+  /** The attempt's recorded name generation; absent = 1. */
+  names?: NameGeneration }): ExpressGrantPreviewV3 {
   if (!isResourceGroupScope(input.scope)) throw new ExpressScopeRefused();
-  const machine = expressRoleDefinition(input.scope);
+  const names = input.names ?? 1;
+  const machine = expressRoleDefinition(input.scope, names);
   const subscriptionScope = `/subscriptions/${input.subscriptionId}`;
-  const reader = expressCostRoleDefinition(input.subscriptionId);
+  const reader = expressCostRoleDefinition(input.subscriptionId, names);
   const definitionId = (scope: string, name: string) =>
     `${scope}/providers/Microsoft.Authorization/roleDefinitions/${assignmentIdFor(scope, 'role-definition', name)}`;
   const value = {
@@ -169,6 +176,7 @@ export class ExpressConnectService {
     @Optional() private readonly interactive?: AzureInteractiveConnectService,
     /** GRANT-1 W2: the per-target lease. Registered in `MtOnboardingModule`; a grant refuses loudly without it. */
     @Optional() private readonly leases?: ExpressTargetLeaseRepo,
+    @Optional() private readonly newNames?: NewNamesGuard,
   ) {}
 
   availability(): ExpressAvailabilityV1 {
@@ -320,6 +328,8 @@ export class ExpressConnectService {
     }
     let tenantId = target.tenantId === undefined || target.tenantId === null ? 'common' : target.tenantId.trim().toLowerCase();
     let accountBinding: ExpressAccountBinding | undefined;
+    // The names this setup installs: the saved connection's own generation, or the one new connections get today.
+    let nameGeneration: NameGeneration = NEW_CONNECTION_GENERATION;
     if (bridged) tenantId = bridged.tenantId.toLowerCase();
     if ('accountId' in target) {
       const account = await this.accounts.get(ctx,target.accountId);
@@ -329,6 +339,9 @@ export class ExpressConnectService {
         || accountBinding.clientId.toLowerCase() !== requireExpressConfig().clientId.toLowerCase()) {
         throw new ConflictException('Only the saved Express application identity can be reauthorized. Open the matching connection or create a separate connection.');
       }
+      const stored = generationOf(account.spOrgNonce);
+      if (stored === null) throw new ConflictException('The saved connection has no valid ownership code. Create a separate connection.');
+      nameGeneration = stored;
       tenantId = account.azureTenantId;
     }
     if (target.tenantId !== undefined && target.tenantId !== null && (!isTenantRef(target.tenantId) || isPersonalAccountTenant(target.tenantId.trim()))) {
@@ -344,8 +357,9 @@ export class ExpressConnectService {
     if (bridged) await this.requireNewAccountAvailable(ctx, { name: bridged.name,
       scope: { clientId: requireExpressConfig().clientId, tenantId, ...bridged.scope } });
     else if ('pendingAccount' in target) await this.requireNewAccountAvailable(ctx, { name: target.pendingAccount.name });
-    const doc = await this.attempts.create(ctx, accountBinding ? { accountId: accountBinding.accountId, accountBinding }
-      : bridged ? { pendingAccount: { name: bridged.name } } : target as {pendingAccount:{name:string}});
+    const names = await allowNames(this.newNames, nameGeneration);
+    const doc = await this.attempts.create(ctx, accountBinding ? { accountId: accountBinding.accountId, accountBinding, nameGeneration: names }
+      : { pendingAccount: { name: bridged ? bridged.name : (target as { pendingAccount: { name: string } }).pendingAccount.name }, nameGeneration: names });
     if (bridged) {
       const suggestedScope = `/subscriptions/${bridged.scope.subscriptionId}${bridged.scope.resourceGroup ? `/resourceGroups/${bridged.scope.resourceGroup}` : ''}`;
       const saved = await this.attempts.patchLive(ctx, doc._id, doc.state, { suggestedScope }, { transition: 'setup-annotated' });
@@ -683,7 +697,7 @@ export class ExpressConnectService {
     // before any preview exists, and again at grant time.
     if (!parsed[2]) throw new BadRequestException(new ExpressScopeRefused().message);
     const preview = expressPreviewV3({ tenantId: doc.consentedTenantId!, clientId: config.clientId, subscriptionId: parsed[1], scope,
-      retained: await this.retainedOnTarget(ctx, doc) });
+      retained: await this.retainedOnTarget(ctx, doc), names: doc.nameGeneration ?? 1 });
     const saved = await this.attempts.patchLive(ctx,attemptId,doc.state,{scope,preview},{transition:'setup-annotated'});
     if (!saved) throw new BadRequestException('attempt changed before preview');
     return toView(saved);
@@ -819,13 +833,15 @@ export class ExpressConnectService {
     // The digest is recomputed from the CURRENT manifest: a v2 (pre-GRANT-1) preview or one built against another
     // manifest cannot be approved into this grant.
     const recomputed = expressPreviewV3({ tenantId: doc.consentedTenantId!, clientId: current.clientId,
-      subscriptionId: doc.selectedSubscriptionId!, scope: doc.scope, retained: await this.retainedOnTarget(ctx, doc) });
+      subscriptionId: doc.selectedSubscriptionId!, scope: doc.scope, retained: await this.retainedOnTarget(ctx, doc), names: doc.nameGeneration ?? 1 });
     if (recomputed.digest !== previewDigest) throw new BadRequestException('the permission manifest changed; review a new preview');
     await this.requireBoundAccount(ctx, doc, doc.scope!);
     // A different attempt may have completed after start. Refuse before a claim or any Azure credential/write.
     // This is a preflight, not atomic uniqueness for two different attempts completing simultaneously.
     if (!doc.accountId && doc.pendingAccount) await this.requireNewAccountAvailable(ctx, { name: doc.pendingAccount.name,
       scope: expressScopeOf(current.clientId, doc.consentedTenantId!, doc.selectedSubscriptionId!, doc.scope!) });
+    // Asked from the STORED generation, before anything is claimed or written; asked again before the account record.
+    await allowNames(this.newNames, doc.nameGeneration ?? 1);
     const claimed = await this.operations.claim(ctx,attemptId,previewDigest);
     if (!claimed?.operation) throw new BadRequestException('grant is already running, cancelled, expired or not ready');
     const owner = claimed.operation.owner;
@@ -879,12 +895,13 @@ export class ExpressConnectService {
               throw new ProviderCheckpointUncertain(err instanceof Error ? err.name : 'non-error value');
             }
           }, budgetMs);
-        } });
+        } }, claimed.nameGeneration ?? 1);
       if (claimed.actor?.kind === 'guest') await this.assertSponsor(ctx,claimed);
       const config = requireExpressConfig();
+      const names = await allowNames(this.newNames, claimed.nameGeneration ?? 1);
       const completed = await this.operations.complete(ctx,claimed,owner,
         { ...evidence, manifest: { version: EXPRESS_MANIFEST_VERSION, digest: previewDigest } },
-        {v:1,clientId:config.clientId,principalId,credentialRef:config.credentialRef}, lease);
+        {v:1,clientId:config.clientId,principalId,credentialRef:config.credentialRef}, lease, names);
       if (!completed) { await this.operations.fail(ctx,attemptId,owner,true); await this.leases.releaseQuietly(ctx, lease); return this.get(ctx,attemptId); }
       // GRANT-1: the grant is a mutating action on the customer's Azure, so it leaves an audit row a customer or support
       // can find later — what was written where, which manifest, each provider's outcome, and who acted. No secret.
@@ -908,6 +925,7 @@ export class ExpressConnectService {
         : err instanceof ExpressTargetTakenOver ? 'taken-over'
         : err instanceof ExpressTargetLeaseExpired ? 'timed-out'
         : err instanceof ExpressAccountNameTaken ? 'name-taken'
+        : err instanceof NewNamesNotReady ? 'names-not-ready'
         : err instanceof ConflictException ? 'grant-identity-mismatch' : classifyGrantFailure(err);
       try {
         await this.operations.fail(ctx,attemptId,owner,!(err instanceof ExpressGrantError) || err.kind !== 'refused',reason);
@@ -944,6 +962,8 @@ export class ExpressConnectService {
     const old = await this.mustGet(ctx, attemptId);
     if (!isResumable(old)) throw new BadRequestException('this setup cannot be finished here; start a new connection');
     if (old.accountId) await this.requireBoundAccount(ctx, old, old.scope!);
+    // The new setup continues with the stopped one's names. Asked first: a refusal leaves no reservation and no document.
+    const names = await allowNames(this.newNames, old.nameGeneration ?? 1);
     const nonce = randomBytes(12).toString('hex');
     const reserved = await this.attempts.reserveResume(ctx, attemptId, nonce);
     if (!reserved) throw new ConflictException('this setup was already finished or changed; reload it');
@@ -971,8 +991,8 @@ export class ExpressConnectService {
       // Every step that can fail happens BEFORE the old setup is closed (review F7): a failure leaves the old one
       // resumable and the new one cancelled, never both stranded.
       created = await this.attempts.create(ctx, old.accountBinding && old.accountId
-        ? { accountId: old.accountId, accountBinding: old.accountBinding }
-        : { pendingAccount: { name: old.pendingAccount?.name ?? 'Azure' } });
+        ? { accountId: old.accountId, accountBinding: old.accountBinding, nameGeneration: names }
+        : { pendingAccount: { name: old.pendingAccount?.name ?? 'Azure' }, nameGeneration: names });
       // R6A1-B1: the stopped setup's provider readings travel with it, so its recorded Retry-After is still honoured.
       const carried = providerEvidenceOf(old.priorProviders, old.operation?.providerJournal);
       const linked = await this.attempts.patchLive(ctx, created._id, created.state,

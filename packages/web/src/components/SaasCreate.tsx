@@ -9,7 +9,7 @@ import {
   PLAN_CATALOG_V1, smallestTierForServersV1, formatSizeSpec, sshPublicKeyError, sshSourceCidrError,
   type BoxTemplateV1, type CostEstimateResultV1, type CreateBoxRequestV1, type KeptDisksViewV1, type LiveVmSizeV1, type PlanTierV1,
   type SavedSshKeyV1, type SelectedSizePriceV1, type RegionV1, type CreateBoxResponseExtrasV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { SizeExplorer } from './SizeExplorer';
 import { PlacementHint, expressPlacementState, type ExpressPlacementState } from './PlacementHint';
 import { EXPRESS_NEW_CONNECTION_TEXT } from './ExpressAccountMarks';
@@ -43,7 +43,7 @@ import {
  * settings (max price · workload · idle) behind a collapsed "Advanced" row, and cost + Create together in one footer
  * bar. The M12 field set / grammars / server contract are UNCHANGED — this was a layout/IA-only wave.
  *
- * Money-honesty unchanged: the server provisions a MOCK unless BOTH SPOT_ALLOW_LIVE_CREATE and the per-run
+ * Money-honesty unchanged: the server provisions a MOCK unless BOTH IDLEZERO_ALLOW_LIVE_CREATE and the per-run
  * ALLOW_LIVE_VM_CREATE are on (GATE-D); a
  * mock result is BADGED from evidence (the azureId prefix), never passed off as live. Spot-only; min spot-capable
  * size default (B-series can't be spot). RBAC: admin-only (server enforces org-admin — codex R1-M8).
@@ -99,7 +99,7 @@ export function SaasCreate({ role, templateId = null, journalPollMs, onManageKey
 }) {
   const [accounts, setAccounts] = useState<AccountOption[] | null>(null);
   const [accountsError, setAccountsError] = useState(false); // load FAILURE ≠ successful empty list (§4.2 states)
-  // UI-F-008: the org's domains (GET /mt/domains), read once — the wizard offers the verified ones bound to the chosen account as
+  // UI-F-008: the org's domains (GET /v1/mt/domains), read once — the wizard offers the verified ones bound to the chosen account as
   // the new machine's wake address. null = still reading; 'error' = the read failed (said, never shown as "no domain").
   const [domainRows, setDomainRows] = useState<MtDomain[] | 'error' | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export function SaasCreate({ role, templateId = null, journalPollMs, onManageKey
   const [idle, setIdle] = useState(EFFECTIVE_IDLE);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // DEV per-box provision mode (M12-mode): 'mock' (safe, default) vs 'live' (a REAL Azure spot VM — SPENDS MONEY).
-  // 'live' is offered ONLY when the server can run one — BOTH SPOT_ALLOW_LIVE_CREATE and the per-run ALLOW_LIVE_VM_CREATE
+  // 'live' is offered ONLY when the server can run one — BOTH IDLEZERO_ALLOW_LIVE_CREATE and the per-run ALLOW_LIVE_VM_CREATE
   // are on (provision-config reports the two together, BOX-GATE-01); the server also enforces it.
   const [provisionMode, setProvisionMode] = useState<'mock' | 'live'>('mock');
   // a kept disk is only for a real box: leaving Live drops the choice rather than leaving an unsendable one selected
@@ -1005,7 +1005,7 @@ export function SaasCreate({ role, templateId = null, journalPollMs, onManageKey
             {isMock
               ? (liveCreateEnabled
                 ? 'You chose Mock, so the full create path ran without creating anything in Azure — nothing is billed.'
-                : 'The full create path ran as a mock — no Azure resources and no money. A real create needs BOTH server switches on: SPOT_ALLOW_LIVE_CREATE=1 and the owner\'s per-run ALLOW_LIVE_VM_CREATE=true.')
+                : 'The full create path ran as a mock — no Azure resources and no money. A real create needs BOTH server switches on: IDLEZERO_ALLOW_LIVE_CREATE=1 and the owner\'s per-run ALLOW_LIVE_VM_CREATE=true.')
               : `Provisioning ${created.size} in ${created.region} — the box appears in Boxes as it comes up.`}
           </Text>
           {/* UI-P1-003 W6: the box exists, but the workload type it was asked for was not applied — it keeps the default
@@ -1271,7 +1271,7 @@ export function SaasCreate({ role, templateId = null, journalPollMs, onManageKey
           <Text size="xs" mt={4}>Live create on this account: {liveCreateReason.replace(/\.$/, '')}.</Text>
         )}
         {!liveCreateEnabled && (
-          <Text size="xs" c="dimmed" mt={4}>“Live” is available only when both server switches are on: <b>SPOT_ALLOW_LIVE_CREATE=1</b> (this server may create real boxes) and <b>ALLOW_LIVE_VM_CREATE=true</b> (the owner’s consent to spend money, set for one run). Until then every create is a safe mock.</Text>
+          <Text size="xs" c="dimmed" mt={4}>“Live” is available only when both server switches are on: <b>IDLEZERO_ALLOW_LIVE_CREATE=1</b> (this server may create real boxes) and <b>ALLOW_LIVE_VM_CREATE=true</b> (the owner’s consent to spend money, set for one run). Until then every create is a safe mock.</Text>
         )}
         {provisionMode === 'live' && (
           <Text size="xs" c="red" mt={4}>This creates a REAL Azure spot VM — it spends real money (compute + disk{access === 'public' ? ' + IP' : ''}) and keeps billing until you delete it.</Text>
@@ -1678,7 +1678,7 @@ az role assignment create --assignee ${sp} \\
             )}
           </Stack>
           {/* DEV provision mode — mock (safe) vs live (a REAL Azure spot VM, spends money). 'live' is selectable ONLY
-              when the server can run one (SPOT_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE both on); the server also enforces it. */}
+              when the server can run one (IDLEZERO_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE both on); the server also enforces it. */}
           {provisionBlock}
           <Group justify="space-between" align="center" wrap="wrap">
             <Text size="xs" c="dimmed" style={{ flex: 1, minWidth: 260 }}>

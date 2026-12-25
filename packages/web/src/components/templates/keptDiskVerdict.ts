@@ -1,4 +1,4 @@
-import type { BoxPriorityV1, BoxTemplateV1, KeptDiskV1, KeptDisksViewV1 } from '@spot/contracts';
+import type { BoxPriorityV1, BoxTemplateV1, KeptDiskV1, KeptDisksViewV1 } from '@idlezero/contracts';
 import { heldByLine, knownValue, referenceBlockedReason } from '../../lib/boxTemplates';
 import { newBoxFits } from '../lifecycle/rules';
 

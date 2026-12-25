@@ -11,8 +11,8 @@ export PATH="$HOME/.local/bin:$PATH"
 
 API_DOMAIN="${1:-api-local.idlezero.example}"
 APP_DOMAIN="$(grep '^APP_DOMAIN=' .env | cut -d= -f2)"
-OLD_ISS="https://${APP_DOMAIN}/auth/realms/spot"
-NEW_ISS="https://${API_DOMAIN}/auth/realms/spot"
+OLD_ISS="https://${APP_DOMAIN}/auth/realms/idlezero"
+NEW_ISS="https://${API_DOMAIN}/auth/realms/idlezero"
 
 fail() { echo "✗ $1" >&2; exit 1; }
 
@@ -33,20 +33,20 @@ echo "▶ identity links: iss $OLD_ISS → $NEW_ISS (the issuer IS half of the i
 # the write runs there (as-root.js logs in from the mounted file; no password is typed or printed).
 docker compose run --rm -T --entrypoint mongosh db-init --quiet --norc "mongodb://127.0.0.1:27017/admin?directConnection=true" \
   --eval 'load("/init/as-root.js")' \
-  --eval "print('updated:', db.getSiblingDB(process.env.MONGO_DB || 'spotctl').idp_identities.updateMany({iss:'$OLD_ISS'},{\$set:{iss:'$NEW_ISS'}}).modifiedCount)"
+  --eval "print('updated:', db.getSiblingDB(process.env.MONGO_DB || 'idlezero').idp_identities.updateMany({iss:'$OLD_ISS'},{\$set:{iss:'$NEW_ISS'}}).modifiedCount)"
 
 echo "▶ waiting for keycloak + gateway health"
 for i in $(seq 1 60); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' azure-spot-control-keycloak-1 2>/dev/null)" = healthy ] &&
-  [ "$(docker inspect -f '{{.State.Health.Status}}' azure-spot-control-gateway-1 2>/dev/null)" = healthy ] && break
+  [ "$(docker inspect -f '{{.State.Health.Status}}' idlezero-keycloak-1 2>/dev/null)" = healthy ] &&
+  [ "$(docker inspect -f '{{.State.Health.Status}}' idlezero-gateway-1 2>/dev/null)" = healthy ] && break
   sleep 5
 done
 
 echo "▶ smoke"
-curl -sk -o /dev/null -w "  discovery (new issuer): %{http_code}\n" "https://$API_DOMAIN/auth/realms/spot/.well-known/openid-configuration"
+curl -sk -o /dev/null -w "  discovery (new issuer): %{http_code}\n" "https://$API_DOMAIN/auth/realms/idlezero/.well-known/openid-configuration"
 curl -sk -o /dev/null -w "  /session/csrf:          %{http_code}\n" "https://$API_DOMAIN/session/csrf"
 curl -sk -o /dev/null -w "  /auth/admin (blocked):  %{http_code}\n" "https://$API_DOMAIN/auth/admin/master/console"
 curl -sk -o /dev/null -w "  web SPA (app domain):   %{http_code}\n" "https://$APP_DOMAIN/"
-curl -sk "https://$API_DOMAIN/auth/realms/spot/.well-known/openid-configuration" | grep -q "\"issuer\":\"$NEW_ISS\"" \
+curl -sk "https://$API_DOMAIN/auth/realms/idlezero/.well-known/openid-configuration" | grep -q "\"issuer\":\"$NEW_ISS\"" \
   && echo "  issuer contract: ✓ $NEW_ISS" || fail "issuer mismatch — check keycloak hostname/env"
 echo "✓ split-domain active: web=https://$APP_DOMAIN · gateway/api/auth=https://$API_DOMAIN"

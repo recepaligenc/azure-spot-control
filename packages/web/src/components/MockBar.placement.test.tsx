@@ -16,7 +16,7 @@ import { render, cleanup, waitFor } from '@testing-library/react';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { MantineProvider } from '@mantine/core';
-import { MockBar } from '@spot/web-mock';
+import { MockBar } from '@idlezero/web-mock';
 
 const draw = () => render(<MantineProvider><MockBar /></MantineProvider>);
 afterEach(cleanup);

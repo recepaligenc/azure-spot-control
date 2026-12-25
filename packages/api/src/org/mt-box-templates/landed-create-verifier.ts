@@ -1,7 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { AzureDeleteOps, type ResourceInventory } from '../../azure/azure-delete-ops.service';
-import { claimedByOrg, unambiguousTagValue } from '../../azure/spot-org-gate';
-import { TAG } from '../../azure/vm-tags';
+import { claimedByOrg, markedCreateId } from '../../azure/spot-org-gate';
 import { MongoAccountsRepo } from '../repos/accounts.repo';
 import { MtAzureCredentialFactory } from '../mt-reconcile/mt-azure-credential.factory';
 import { trustedScopeFromContext } from '../trusted-org-scope';
@@ -43,7 +42,7 @@ export class AzureLandedCreateVerifier extends LandedCreateVerifier {
       }
       const vm = await this.azure.readVm(ref, target);
       if (!vm || vm.id.toLowerCase() !== target.toLowerCase() || vm.vmId !== row.createdVmId || vm.provisioningState !== 'Succeeded'
-          || !claimedByOrg(vm.tags, account.spOrgNonce) || unambiguousTagValue(vm.tags, TAG.spotCreateId) !== original) throw refused();
+          || !claimedByOrg(vm.tags, account.spOrgNonce) || markedCreateId(vm.tags) !== original) throw refused();
       const keys = [...new Set([...requiredKeys(progress.requested), ...progress.intended.map(i => i.key)])];
       const result: VerifiedResource[] = [], at = new Date().toISOString();
       for (const key of keys) {
@@ -55,7 +54,7 @@ export class AzureLandedCreateVerifier extends LandedCreateVerifier {
           if (!vm.nics.some(n => n.id.toLowerCase() === lower)) throw refused();
           const nic = await this.azure.readNic(ref, id);
           if (!nic || nic.provisioningState !== 'Succeeded' || !claimedByOrg(nic.tags, account.spOrgNonce)
-              || unambiguousTagValue(nic.tags, TAG.spotCreateId) !== original) throw refused();
+              || markedCreateId(nic.tags) !== original) throw refused();
           const nsg = progress.intended.find(i => i.key === 'nsg'), pip = progress.intended.find(i => i.key === 'public-ip');
           if ((nsg?.id && nic.nsgId?.toLowerCase() !== nsg.id.toLowerCase())
               || (pip?.id && !nic.ipConfigs.some(ip => ip.publicIpId?.toLowerCase() === pip.id!.toLowerCase()))) throw refused();
@@ -72,7 +71,7 @@ export class AzureLandedCreateVerifier extends LandedCreateVerifier {
               && (lower !== progress.requested.dataDisk.diskId.toLowerCase() || resource.instanceId !== progress.requested.dataDisk.instanceId)) throw refused();
         }
         if (key !== 'os-disk' && !(key === 'data-disk' && progress.requested.dataDisk.kind === 'kept')
-            && (!claimedByOrg(resource.tags, account.spOrgNonce) || unambiguousTagValue(resource.tags, TAG.spotCreateId) !== original)) throw refused();
+            && (!claimedByOrg(resource.tags, account.spOrgNonce) || markedCreateId(resource.tags) !== original)) throw refused();
         result.push({ key, instanceId: resource.instanceId, at });
       }
       return result;

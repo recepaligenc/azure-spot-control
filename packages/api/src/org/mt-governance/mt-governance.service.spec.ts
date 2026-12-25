@@ -113,7 +113,7 @@ describe('MtGovernanceService — org-scoped governance / adoption (Wave 3 port 
 
     const report = await h.svc.unmanagedReport(ctx);
 
-    expect(report).toEqual({ vms: [], accounts: [{ accountId: account._id, name: account.name, status: 'ok', vmCount: 0 }] });
+    expect(report).toEqual({ vms: [], accounts: [{ accountId: account._id, name: account.name, nameGeneration: 1, status: 'ok', vmCount: 0 }] });
     expect(h.connectionMetrics.recordExpressInventory).toHaveBeenCalledTimes(1);
     expect(h.connectionMetrics.recordExpressInventory).toHaveBeenCalledWith(ctx, account);
     expect(h.connectionMetrics.recordExpressInventory.mock.calls[0][1]).toBe(account);
@@ -137,8 +137,8 @@ describe('MtGovernanceService — org-scoped governance / adoption (Wave 3 port 
     expect(report.vms).toHaveLength(2);
     expect(report.vms.map((v) => v.accountId).sort()).toEqual(['a1', 'a2']);
     expect(report.accounts).toEqual([
-      { accountId: 'a1', name: 'eng-acct', status: 'ok', vmCount: 1 },
-      { accountId: 'a2', name: 'eng-acct', status: 'ok', vmCount: 1 },
+      { accountId: 'a1', name: 'eng-acct', nameGeneration: 1, status: 'ok', vmCount: 1 },
+      { accountId: 'a2', name: 'eng-acct', nameGeneration: 1, status: 'ok', vmCount: 1 },
     ]);
   });
 

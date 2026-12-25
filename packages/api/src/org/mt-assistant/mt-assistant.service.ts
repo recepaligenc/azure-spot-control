@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ASSISTANT_LIMITS, ASSISTANT_PAGE_TOPICS, ASSISTANT_QUESTION_MAX_CHARS, ASSISTANT_SOURCES, ASSISTANT_SOURCE_LABEL, ASSISTANT_TITLE_MAX_CHARS, ASSISTANT_VM_SOURCES } from '../../../../contracts/src/m-assistant';
-import type { AssistantAskRequestV1, AssistantAskResponseV1, AssistantMessageV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1, AssistantTopicV1, AssistantUsageV1 } from '@spot/contracts';
+import type { AssistantAskRequestV1, AssistantAskResponseV1, AssistantMessageV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1, AssistantTopicV1, AssistantUsageV1 } from '@idlezero/contracts';
 import { MtAuditService } from '../mt-audit/mt-audit.service';
 import { OrgStore } from '../org-store';
 import type { OrgContext } from '../org.service';

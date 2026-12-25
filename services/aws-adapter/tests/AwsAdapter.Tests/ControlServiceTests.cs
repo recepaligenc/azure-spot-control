@@ -161,6 +161,37 @@ public class ControlServiceTests
         Assert.DoesNotMatch(new Regex("Terminate|CreateTags|DeleteTags|iam:|sts:"), policy);
     }
 
+    /// <summary>OSS-P2-005 wave 4a, W4a-6: a second-generation connection uses only its own names, and its rule demands that the older owner is absent.</summary>
+    [Fact]
+    public async Task A_second_generation_box_is_stopped_under_its_own_role_names_and_condition()
+    {
+        var (svc, aws, w, _, _) = Service();
+        var nonce = "i" + new string('a', 24);
+        w.Vm.Tags = [new Tag("managedBy", "idlezero"), new Tag("idlezeroOrg", nonce)];
+        w.CustomerRole = $"idlezero-control-{Id}";
+        var bind = Bind() with { RoleArn = $"arn:aws:iam::{Customer}:role/idlezero-control-{Id}" };
+        var p = await svc.PreparePower(bind, nonce, Resource, "stop", false, PowerId, "2", default);
+        Assert.Equal(new DispatchAnswer("accepted", "stopping"), await svc.DispatchPower(bind, nonce, Resource, "stop", false, PowerId, "2", p.Token, default));
+        Assert.Single(Writes(aws));
+
+        using var doc = JsonDocument.Parse(Policy(aws)!);
+        var only = Assert.Single(doc.RootElement.GetProperty("Statement").EnumerateArray(), s => s.GetProperty("Resource")[0].GetString() != "*");
+        var condition = only.GetProperty("Condition");
+        Assert.Equal("idlezero", condition.GetProperty("StringEquals").GetProperty("aws:ResourceTag/managedBy").GetString());
+        Assert.Equal(nonce, condition.GetProperty("StringEquals").GetProperty("aws:ResourceTag/idlezeroOrg").GetString());
+        Assert.Equal("true", condition.GetProperty("Null").GetProperty("aws:ResourceTag/spotOrg").GetString());
+    }
+
+    [Theory, InlineData("n", "idlezero"), InlineData("i", "spot"), InlineData("x", "spot"), InlineData("x", "idlezero")]
+    public async Task A_role_of_the_other_generation_or_a_malformed_code_is_refused_before_any_aws_call(string code, string role)
+    {
+        var (svc, aws, _, _, _) = Service();
+        var bind = Bind() with { RoleArn = $"arn:aws:iam::{Customer}:role/{role}-control-{Id}" };
+        var e = await Assert.ThrowsAsync<AdapterException>(() => svc.PreparePower(bind, code + new string('a', 24), Resource, "stop", false, PowerId, "2", default));
+        Assert.Equal((403, "control-not-verified"), (e.Status, e.Code));
+        Assert.Empty(aws.Calls);
+    }
+
     [Fact]
     public async Task Starts_only_a_positively_user_stopped_persistent_request()
     {
@@ -189,6 +220,10 @@ public class ControlServiceTests
         { "unmanaged", "ownership-unverified", w => w.Vm.Tags = [] },
         { "foreign owner", "ownership-unverified", w => w.Vm.Tags = [new Tag("managedBy", "spot-gatekeeper"), new Tag("spotOrg", "n" + new string('c', 24))] },
         { "duplicate ownership", "ownership-unverified", w => w.Vm.Tags.Add(new Tag("SpotOrg", Nonce)) },
+        { "marks of both generations", "ownership-unverified", w => w.Vm.Tags.Add(new Tag("idlezeroOrg", Nonce)) },
+        { "new managed value, old owner key", "ownership-unverified", w => w.Vm.Tags = [new Tag("managedBy", "idlezero"), new Tag("spotOrg", Nonce)] },
+        { "creator of the other generation", "ownership-unverified", w => w.Vm.Tags.Add(new Tag("idlezeroCreatedBy", Nonce)) },
+        { "creation id of the other generation", "ownership-unverified", w => w.Vm.Tags.Add(new Tag("idlezeroCreateId", "r1")) },
         { "fleet", "controller-managed", w => w.Vm.Tags.Add(new Tag("aws:ec2spot:fleet-request-id", "sfr-1")) },
         { "autoscaling", "controller-managed", w => w.Vm.Tags.Add(new Tag("aws:autoscaling:groupName", "g")) },
         { "on-demand", "persistent-spot-required", w => w.Vm.InstanceLifecycle = null },

@@ -1,4 +1,4 @@
-import type { PlacementLevel, SpotPlacementScore } from '@spot/contracts';
+import type { PlacementLevel, SpotPlacementScore } from '@idlezero/contracts';
 
 /**
  * Pure ranking for spot placement answers (§3.6 domain-pure). Azure's per-region WORD in → ranked list + the best

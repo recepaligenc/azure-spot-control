@@ -15,15 +15,15 @@ import { settlementVerdict, TERMINAL_REFUND_STATUSES, isTerminalRefundStatus, ac
 import { EntitlementService } from './entitlement.service';
 import { PLAN_CATALOG, PLAN_TIERS, PlanTier, canDowngradeTo } from './plans';
 import type { BillingInterval } from './stripe.service';
-// RELATIVE, not '@spot/contracts', and deliberately so — the same shape `secrets/vault-secrets.ts` uses for
+// RELATIVE, not '@idlezero/contracts', and deliberately so — the same shape `secrets/vault-secrets.ts` uses for
 // `../../../vault-boot/src/index`. The api's build emits the sibling package's sources INTO its own dist, so a
-// relative import ships self-contained; a bare `@spot/contracts` specifier compiles to `require("@spot/contracts")`,
+// relative import ships self-contained; a bare `@idlezero/contracts` specifier compiles to `require("@idlezero/contracts")`,
 // which in the runtime image resolves through a symlink to `packages/contracts` that the image does not copy.
 // Measured the hard way (2026-09-24): every test and the whole build stayed green, the image BUILT fine, and the
 // api then crash-looped on boot with MODULE_NOT_FOUND. Ten `.spec.js` files in the dist had required it for months
 // without ever being loaded in production — this was the first PRODUCTION value import, so nothing had caught it.
 import { resolveBillingInterval } from '../../../contracts/src/billing-interval';
-import { subscriptionUpdateFromStripe, type StripeSubLike } from './stripe-mapping';
+import { decodeStripeLabel, subscriptionUpdateFromStripe, type StripeSubLike } from './stripe-mapping';
 
 class CheckoutDto {
   @IsIn(['standard', 'professional', 'enterprise']) tier!: Exclude<PlanTier, 'free'>;
@@ -431,9 +431,15 @@ export class StripeWebhookController {
    * succeeded checkpoints are kept). Matched by refund id inside the record's executed checkpoints.
    */
   private async settleRefund(event: Stripe.Event) {
-    const refund = event.data.object as { id?: string; status?: string; metadata?: { spotctlSubscription?: string } };
-    const subId = refund.metadata?.spotctlSubscription;
-    if (!subId || !refund.id || !refund.status) return;
+    const refund = event.data.object as { id?: string; status?: string; metadata?: Record<string, string> };
+    const owner = decodeStripeLabel(refund.metadata, 'subscription');
+    if (owner.state === 'conflict') {
+      // Acknowledged, not thrown: Stripe would redeliver the same labels for days. The record stays unsettled and visible.
+      this.log.warn(`refund ${refund.id ?? '?'} names two different subscriptions under its old and new label — not settled automatically`);
+      return;
+    }
+    if (owner.state !== 'value' || !refund.id || !refund.status) return;
+    const subId = owner.value;
     const refunds = this.mongo.registryCollection<PlatformRefundDoc>('platform_refunds');
     /**
      * B04 — a LATE event must not move a settled checkpoint backwards.

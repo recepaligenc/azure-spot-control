@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 vi.mock('../api', () => ({ api: { azureInteractive: { status: vi.fn(), groups: vi.fn(), configure: vi.fn() }, mt: { accounts: { recheck: vi.fn() }, express: { get: vi.fn(), start: vi.fn(), availability: vi.fn(), grant: vi.fn(), discover: vi.fn(), chooseScope: vi.fn(), abandon: vi.fn() } } } }));
 import { api } from '../api';

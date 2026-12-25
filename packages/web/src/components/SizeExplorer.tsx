@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Collapse, CloseButton, Group, Loader, ScrollArea, Select, Stack, Switch, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { VM_SIZE_CATEGORY_META, regionLabel, type LiveVmSizeV1, type SizePriceV1, type VmSizeCatalogV1, type VmSizeCategoryV1 } from '@spot/contracts';
+import { VM_SIZE_CATEGORY_META, regionLabel, type LiveVmSizeV1, type SizePriceV1, type VmSizeCatalogV1, type VmSizeCategoryV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { StatusBadge } from './StatusBadge'; // AA-contrast-guaranteed badge (§4.5) — a raw outline/teal badge fails
 import { SortBuilder } from '../list-view/SortBuilder';

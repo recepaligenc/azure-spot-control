@@ -65,7 +65,7 @@ export class NetworkError extends HttpException {
 /** The runtime GATE-D guard signal (§8.1) — a live mutator was invoked without the explicit owner GATE-D flag. */
 export class GateDRequiredError extends NetworkError {
   constructor(op: string, ids: NetworkErrorIds = {}) {
-    super('gate_d_required', op, ids, `live network mutation '${op}' blocked: SPOT_ALLOW_LIVE_NETWORK_MUTATION is not set`);
+    super('gate_d_required', op, ids, `live network mutation '${op}' blocked: IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION is not set`);
     this.name = 'GateDRequiredError';
   }
 }

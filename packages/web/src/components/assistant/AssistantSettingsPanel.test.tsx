@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { handle } from '@spot/web-mock';
-import type { AssistantSettingsV1 } from '@spot/contracts';
-import { ASSISTANT_SOURCES } from '@spot/contracts';
+import { handle } from '@idlezero/web-mock';
+import type { AssistantSettingsV1 } from '@idlezero/contracts';
+import { ASSISTANT_SOURCES } from '@idlezero/contracts';
 import { renderWithMock } from '../../test-utils';
 import { SaasSettings } from '../SaasSettings';
 

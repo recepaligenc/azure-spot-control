@@ -36,36 +36,36 @@ export NODE_ENV=test
 export E2E_MONGO_REQUIRED=1                     # a disconnected Mongo fails LOUDLY rather than silently skipping
 export E2E_LOCAL_MONGO_PORT="${E2E_LOCAL_MONGO_PORT:-27018}"
 case "$E2E_LOCAL_MONGO_PORT" in 27018|27019) ;; *) echo "e2e: unsupported isolated local Mongo port" >&2; exit 2 ;; esac
-export MONGO_URI="${MONGO_URI:-mongodb://localhost:${E2E_LOCAL_MONGO_PORT}/spotctl_test?directConnection=true}"
+export MONGO_URI="${MONGO_URI:-mongodb://localhost:${E2E_LOCAL_MONGO_PORT}/idlezero_test?directConnection=true}"
 # UNIQUE per run. MongoService selects the database from MONGO_DB, not from the URI path.
 #
 # pid+epoch alone is unique on ONE host and not across CI agents sharing a Mongo: two machines can hold the same
 # pid in the same second (review, 2026-08-31). A random 64-bit run id is PROBABILISTICALLY unique wherever it
 # runs — collision-resistant, not mathematically unique, and the difference is worth writing down rather than
-# claiming the stronger thing. The reserved `spotctl_e2e_` prefix is what a future sweep would key on.
+# claiming the stronger thing. The reserved `idlezero_e2e_` prefix is what a future sweep would key on.
 E2E_RUN_ID="$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # Fail rather than silently fall back to a shared name: a run without its own database is the hazard this exists
 # to remove, and a quiet degradation would restore it at exactly the wrong moment.
 [ "${#E2E_RUN_ID}" -eq 16 ] || { echo "could not generate a run id" >&2; exit 1; }
-export MONGO_DB="${MONGO_DB_OVERRIDE:-spotctl_e2e_${E2E_RUN_ID}}"
+export MONGO_DB="${MONGO_DB_OVERRIDE:-idlezero_e2e_${E2E_RUN_ID}}"
 
 echo "e2e database: ${MONGO_DB}"
 cleanup() {
   rm -f "${FP_COUNT:-}" 2>/dev/null || true   # the fingerprint's scratch file (see the single-trap note below)
   # BEST-EFFORT, not lifecycle management: a SIGKILL or a dead CI agent leaks one. That is acceptable while Mongo
   # is a disposable local container — a leaked database costs disk there and nothing else. On a SHARED, long-lived
-  # Mongo it would accumulate, and the answer is a janitor keyed on the `spotctl_e2e_` prefix with creation
+  # Mongo it would accumulate, and the answer is a janitor keyed on the `idlezero_e2e_` prefix with creation
   # metadata, never a decision from age or pid alone (review, 2026-08-31). Recorded rather than pre-built.
   # Every database THIS RUN created. The suites now run one database PER JEST WORKER (see test/jest-e2e.setup.ts),
   # so the run owns `${MONGO_DB}` and `${MONGO_DB}_w1`, `_w2`, … — a set, not a single name.
   #
   # Matching by prefix is safe ONLY because the prefix contains this run's own random id: it can take nothing but
-  # this run's databases. A match on the bare `spotctl_e2e_` prefix would take somebody else's run with it, which
+  # this run's databases. A match on the bare `idlezero_e2e_` prefix would take somebody else's run with it, which
   # is why the id is in the name at all.
   #
   # AND ONLY THOSE (same-model falsification T5, 2026-09-22). Two ways this used to delete what it did not create:
   #  · MONGO_DB_OVERRIDE puts a caller's name in place of the random one, so the prefix no longer carries this run's
-  #    id — `MONGO_DB_OVERRIDE=spotctl` dropped `spotctl` itself and every concurrent `spotctl_e2e_<id>` run. An
+  #    id — `MONGO_DB_OVERRIDE=idlezero` dropped `idlezero` itself and every concurrent `idlezero_e2e_<id>` run. An
   #    overridden database belongs to whoever named it: it is never dropped here, and the run says so.
   #  · the match was a bare PREFIX. It is now the exact name plus its per-worker `_w<n>` namespace and reserved fixture suffixes, never an arbitrary prefix.
   # And it only ever acts on the local test container: a MONGO_URI pointing anywhere else is not cleaned (and not
@@ -147,7 +147,7 @@ cd "$ROOT"
 # is the same defect it exists to catch, one level up, so it is written down rather than quietly corrected.
 E2E_SUMMARY="$(mktemp --suffix=.json)"
 set +e
-yarn workspace @spot/api test:e2e --json --outputFile="$E2E_SUMMARY" "$@"
+yarn workspace @idlezero/api test:e2e --json --outputFile="$E2E_SUMMARY" "$@"
 E2E_STATUS=$?
 set -e
 E2E_RAN="$(node -e "

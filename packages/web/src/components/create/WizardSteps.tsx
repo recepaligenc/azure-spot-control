@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Anchor, Badge, Button, Chip, Collapse, Group, NumberInput, Radio, SegmentedControl, Select, SimpleGrid, Stack, Text, TextInput, UnstyledButton,
 } from '@mantine/core';
-import { regionLabel, type BoxPriorityV1, type BoxTemplateV1 } from '@spot/contracts';
+import { regionLabel, type BoxPriorityV1, type BoxTemplateV1 } from '@idlezero/contracts';
 import { api } from '../../api';
 import { debugLog } from '../../lib/debug';
 import { hasReattachableDisk, knownValue, referenceBlockedReason, whatItCreatesLine } from '../../lib/boxTemplates';

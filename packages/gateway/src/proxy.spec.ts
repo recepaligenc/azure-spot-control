@@ -11,16 +11,42 @@ function fakeReq(headers: Record<string, string>): Request {
 }
 
 describe('forwardableHeaders (spoof + hop-by-hop hygiene, §3.3)', () => {
-  it('STRIPS every inbound x-spot-internal-* header — only the gateway may set the context', () => {
+  it('STRIPS every inbound x-idlezero-internal-* header — only the gateway may set the context', () => {
     const out = forwardableHeaders(
       fakeReq({
-        'x-spot-internal-context': 'forged-token',
-        'x-spot-internal-anything': 'nope',
+        'x-idlezero-internal-context': 'forged-token',
+        'x-idlezero-internal-anything': 'nope',
         accept: 'application/json',
       }),
       'api:6100',
     );
-    expect(Object.keys(out).some((k) => k.startsWith('x-spot-internal'))).toBe(false);
+    expect(Object.keys(out).some((k) => k.startsWith('x-idlezero-internal'))).toBe(false);
+    expect(out['accept']).toBe('application/json');
+  });
+
+  it('STRIPS the same headers under the name the product had before the rename', () => {
+    const out = forwardableHeaders(
+      fakeReq({
+        'x-spot-internal-context': 'forged-token', // rename-keep
+        'X-Spot-Internal-Anything': 'nope', // rename-keep
+        accept: 'application/json',
+      }),
+      'api:6100',
+    );
+    expect(Object.keys(out).filter((k) => k.includes('internal'))).toEqual([]);
+    expect(out['accept']).toBe('application/json');
+  });
+
+  it('never forwards the organisation header, new or old name: it is an input to the gateway only', () => {
+    const out = forwardableHeaders(
+      fakeReq({
+        'x-idlezero-org': 'oaaa',
+        'x-spot-org': 'oevil', // rename-keep
+        accept: 'application/json',
+      }),
+      'api:6100',
+    );
+    expect(Object.keys(out).filter((k) => k.endsWith('-org'))).toEqual([]);
     expect(out['accept']).toBe('application/json');
   });
 

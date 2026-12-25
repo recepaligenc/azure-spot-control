@@ -1,6 +1,6 @@
 import { handOverVerdict } from './create-attempt';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateAttemptCompletionV1, CompleteLandedAttemptResultV1 } from '@spot/contracts';
+import type { CreateAttemptCompletionV1, CompleteLandedAttemptResultV1 } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { BillingAdmissionService } from '../../billing/billing-admission.service';
 import { OrgStore } from '../org-store';

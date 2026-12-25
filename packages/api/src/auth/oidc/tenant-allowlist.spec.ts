@@ -1,6 +1,6 @@
 import { resolveTenant } from './tenant-allowlist';
 import { OidcError } from './oidc-provider.port';
-import type { SsoTenantAllowEntryV1 } from '@spot/contracts';
+import type { SsoTenantAllowEntryV1 } from '@idlezero/contracts';
 
 const list: SsoTenantAllowEntryV1[] = [
   { tid: 't-eng', orgId: 'o-eng', jitPolicy: 'jit', jitRole: 'operator' },

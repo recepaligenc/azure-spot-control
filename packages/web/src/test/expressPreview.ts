@@ -1,6 +1,6 @@
 import {
   EXPRESS_MACHINE_BUNDLES, EXPRESS_PROVIDER_NAMESPACES, EXPRESS_SUBSCRIPTION_BUNDLES, expressRoleActions, type ExpressGrantPreviewV3,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 /**
  * Test fixture: a manifest-v2 (`v: 3`) grant preview in the shape the API sends (GRANT-1), built from the contract's

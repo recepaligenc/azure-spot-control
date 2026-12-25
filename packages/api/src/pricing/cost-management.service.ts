@@ -1,3 +1,4 @@
+import { NAME_GENERATIONS, OWNERSHIP_NAMES, namesFor } from '../azure/ownership-names';
 import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { armFetch } from '../azure/arm-fetch';
@@ -11,12 +12,12 @@ export interface BilledActual {
 
 /** Outcome of a Cost Management query — distinguishes "$0 spent" from "couldn't read". */
 /**
- * RE-EXPORTED from `@spot/contracts` (2026-08-31). It was declared here AND there, byte-identically —
+ * RE-EXPORTED from `@idlezero/contracts` (2026-08-31). It was declared here AND there, byte-identically —
  * two declarations of one shape drift by construction, and this codebase has already paid for that twice
  * in one week. The name stays importable from here so no consumer moves; there is simply only one
  * definition now.
  */
-import type { BilledResult } from '@spot/contracts';
+import type { BilledResult } from '@idlezero/contracts';
 export type { BilledResult };
 
 // The 401 error.codes that mean "RBAC role missing" (grantable → 'forbidden'). Exact match only: codes like
@@ -329,8 +330,8 @@ export function monthWindow(monthKey: string): { from: string; to: string } {
 }
 
 /**
- * ActualCost query. `managedOnly` adds the managedBy=spot-gatekeeper tag filter (our slice); omitting it returns the
- * whole subscription's real spend. `orgNonce` ANDs the per-org spotOrg tag filter (multi-tenant org isolation in a
+ * ActualCost query. `managedOnly` adds the managedBy tag filter (our slice); omitting it returns the
+ * whole subscription's real spend. `orgNonce` ANDs the per-org owner tag filter (multi-tenant org isolation in a
  * shared subscription) — so the billed total is restricted to THIS org's claimed resources. `month` ("YYYY-MM")
  * switches the timeframe from MonthToDate (current month, partial) to a `Custom` window over that COMPLETE month —
  * the closed-month finalizer path, which captures the true final total after Cost Management's ~8–48h lag settles.
@@ -341,8 +342,10 @@ export function buildQueryBody(managedOnly: boolean, orgNonce?: string, month?: 
     aggregation: { totalCost: { name: 'Cost', function: 'Sum' } },
   };
   const filters: Array<Record<string, unknown>> = [];
-  if (managedOnly) filters.push({ tags: { name: 'managedBy', operator: 'In', values: ['spot-gatekeeper'] } });
-  if (orgNonce) filters.push({ tags: { name: 'spotOrg', operator: 'In', values: [orgNonce] } });
+  // with an ownership code: that code's names (a malformed one throws, never an unfiltered read); without: both managed values
+  const names = orgNonce ? namesFor(orgNonce) : null;
+  if (managedOnly) filters.push({ tags: { name: OWNERSHIP_NAMES[1].managedBy, operator: 'In', values: names ? [names.managedValue] : NAME_GENERATIONS.map((g) => OWNERSHIP_NAMES[g].managedValue) } });
+  if (names) filters.push({ tags: { name: names.owner, operator: 'In', values: [orgNonce] } });
   if (filters.length === 1) dataset.filter = filters[0];
   else if (filters.length > 1) dataset.filter = { and: filters };
   if (month) {

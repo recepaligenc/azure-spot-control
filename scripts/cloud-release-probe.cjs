@@ -103,7 +103,7 @@ async function probe(mode, deps = {}) {
     out.config.expressCallbacksValid = validHttps(env.EXPRESS_CODE_REDIRECT_URI) && validHttps(env.EXPRESS_CONSENT_REDIRECT_URI) &&
       (!env.EXPRESS_HANDOFF_CODE_REDIRECT_URI || validHttps(env.EXPRESS_HANDOFF_CODE_REDIRECT_URI)) &&
       (!env.APP_BASE_URL || validHttps(env.APP_BASE_URL, true)) &&
-      (!env.EXPRESS_CREDENTIAL_REF || env.EXPRESS_CREDENTIAL_REF === 'vault:spot-api:EXPRESS_CLIENT_SECRET');
+      (!env.EXPRESS_CREDENTIAL_REF || env.EXPRESS_CREDENTIAL_REF === 'vault:idlezero-api:EXPRESS_CLIENT_SECRET');
     out.config.awsVendorRoleValid = /^arn:aws:iam::[0-9]{12}:role\/(?:[A-Za-z0-9+=,.@_-]+\/)*[A-Za-z0-9+=,.@_-]+$/.test(env.AWS_VENDOR_ROLE_ARN || '');
     // Absence here does NOT disprove workload/instance credentials. No AWS metadata endpoint is called.
     out.config.awsCredentialEnvironmentPresent = ['AWS_ACCESS_KEY_ID', 'AWS_ROLE_ARN', 'AWS_WEB_IDENTITY_TOKEN_FILE',
@@ -111,7 +111,7 @@ async function probe(mode, deps = {}) {
     out.config.gcpIssuerValid = validHttps(env.GCP_WIF_ISSUER) && !env.GCP_WIF_ISSUER.endsWith('/');
     out.config.gcpKeyIdPresent = !!env.GCP_WIF_KEY_ID?.trim();
   }
-  const file = `/vault-${mode}/spot-${mode}-token.txt`;
+  const file = `/vault-${mode}/idlezero-${mode}-token.txt`;
   out.vault.tokenMountValid = env.VAULT_CREDENTIALS_FILE === file;
   let token;
   if (out.vault.tokenMountValid) {
@@ -128,7 +128,7 @@ async function probe(mode, deps = {}) {
   if (token && address) {
     out.vault.attempted = true;
     try {
-      const response = await fetcher(`${address}/v1/secret/data/spot-${mode}`, {
+      const response = await fetcher(`${address}/v1/secret/data/idlezero-${mode}`, {
         method: 'GET', headers: { 'X-Vault-Token': token }, redirect: 'error', signal: AbortSignal.timeout(5000),
       });
       out.vault.httpStatus = response.status;
@@ -150,7 +150,7 @@ async function probe(mode, deps = {}) {
       }
       if (mode === 'api') {
         // Boot also consumes this optional path. Omitting it can accept a GCP key reused by gateway context.
-        const context = await fetcher(`${address}/v1/secret/data/spot-context-public`, {
+        const context = await fetcher(`${address}/v1/secret/data/idlezero-context-public`, {
           method: 'GET', headers: { 'X-Vault-Token': token }, redirect: 'error', signal: AbortSignal.timeout(5000),
         });
         if (context.status === 404) contextReadComplete = true;

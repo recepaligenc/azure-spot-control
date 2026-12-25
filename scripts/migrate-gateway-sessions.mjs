@@ -58,7 +58,7 @@ export async function migrateGatewaySessions(collection, codec, { apply = false,
 async function main() {
   const args = new Set(process.argv.slice(2));
   if (args.has('--help')) {
-    console.log('Usage: node scripts/migrate-gateway-sessions.mjs [--apply] [--rotate]\nDefault: dry-run (no database writes). Requires GATEWAY_SESSION_MIGRATION_URI, GATEWAY_SESSION_MIGRATION_DB, GATEWAY_SESSION_KEYRING_JSON and a built @spot/gateway. Output contains counts and index metadata only. --rotate rewrites old encrypted keys using activeKid; --apply performs compare-and-set updates AND updates the logout join TTL to eight days (collMod maintenance privilege required on an existing index).');
+    console.log('Usage: node scripts/migrate-gateway-sessions.mjs [--apply] [--rotate]\nDefault: dry-run (no database writes). Requires GATEWAY_SESSION_MIGRATION_URI, GATEWAY_SESSION_MIGRATION_DB, GATEWAY_SESSION_KEYRING_JSON and a built @idlezero/gateway. Output contains counts and index metadata only. --rotate rewrites old encrypted keys using activeKid; --apply performs compare-and-set updates AND updates the logout join TTL to eight days (collMod maintenance privilege required on an existing index).');
     return;
   }
   if ([...args].some(arg => !['--apply', '--rotate'].includes(arg))) throw new Error('unsupported option');

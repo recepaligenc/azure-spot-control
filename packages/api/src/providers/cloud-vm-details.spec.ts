@@ -44,11 +44,11 @@ describe('allowlisted VM facts never imply a power permission or managed admissi
     expect(() => gcpVmDetails(connection, zone, { ...raw, selfLink: `https://www.googleapis.com/compute/v1/projects/customer-project/${zone}/instances/different-name` })).toThrow();
   });
   it.each([
-    [{ InstanceId: 'i-123abc' }, 'unknown', 'unknown', 'unknown'],
+    [{ InstanceId: 'i-123abc' }, 'regular', 'unknown', 'unknown'],
     [{ InstanceId: 'i-123abc', InstanceLifecycle: 'spot', RootDeviceType: 'ebs' }, 'spot', 'persistent', 'unknown'],
-    [{ InstanceId: 'i-123abc', RootDeviceType: 'instance-store' }, 'unknown', 'ephemeral', 'present'],
+    [{ InstanceId: 'i-123abc', RootDeviceType: 'instance-store' }, 'regular', 'ephemeral', 'present'],
     [{ InstanceId: 'i-123abc', InstanceLifecycle: 'future-kind', State: { Name: 'future-state' }, RootDeviceType: 'future-root' }, 'unknown', 'unknown', 'unknown'],
-  ])('only derives AWS facts present in the current response', (vm, provisioning, rootStorage, localStorage) => {
+  ])('derives AWS facts from the current response; an omitted lifecycle is an on-demand VM', (vm, provisioning, rootStorage, localStorage) => {
     expect(awsVmDetails({ ...connection, provider: 'aws', scopeId: '123456789012' }, 'eu-west-1', vm as Instance)).toMatchObject({ provisioning, rootStorage, localStorage, state: 'unknown' });
   });
 });

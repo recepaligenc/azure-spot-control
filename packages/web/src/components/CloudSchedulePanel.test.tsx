@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { CloudConnectionV1, CloudIntentResultV1, CloudScheduleViewV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudIntentResultV1, CloudScheduleViewV1 } from '@idlezero/contracts';
 import { api, ApiError } from '../api';
 import { CloudSchedulePanel } from './CloudSchedulePanel';
 vi.mock('../api', async () => {

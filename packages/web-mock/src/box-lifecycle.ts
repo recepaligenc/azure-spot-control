@@ -13,7 +13,7 @@ import {
   isOpen, placementFits,
   type BoxOperationStateV1, type BoxOperationStepKindV1, type BoxOperationStepV1, type BoxOperationV1,
   type DataDiskChoiceV1, type DeleteKeptDiskResultV1, type KeptDiskStatusV1, type KeptDiskV1, type KeptDisksViewV1, type Vm,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { MockResult } from './handlers';
 import { audit, db, MOCK_SUBSCRIPTION_ID } from './data';
 import { DISK_ID_SHAPE, diskArmId, diskCost, disksFor, newInstanceId, resourceGroupOf, zonesOf, type MockDisk } from './disks';

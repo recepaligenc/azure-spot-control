@@ -40,7 +40,7 @@ public class SecretsTests : IDisposable
     {
         var handler = new ScriptedHandler(answer);
         var log = new ListLogger<VaultSecretSource>();
-        return (new VaultSecretSource(new HttpClient(handler), "http://vault:8200", credsPath, "secret/data/spot-aws-adapter", log), handler, log);
+        return (new VaultSecretSource(new HttpClient(handler), "http://vault:8200", credsPath, "secret/data/idlezero-aws-adapter", log), handler, log);
     }
 
     private static void AssertNoSecretIn(IEnumerable<string> lines)
@@ -58,7 +58,7 @@ public class SecretsTests : IDisposable
         Assert.NotNull(fields);
         Assert.Equal("AKIAABCDEFGHIJKLMNOP", fields!["VENDOR_ACCESS_KEY_ID"]);
         Assert.False(fields.ContainsKey("N")); // only string fields are taken
-        Assert.Equal(["GET /v1/secret/data/spot-aws-adapter token=scoped-token-value"], h.Seen);
+        Assert.Equal(["GET /v1/secret/data/idlezero-aws-adapter token=scoped-token-value"], h.Seen);
         AssertNoSecretIn(log.Lines);
     }
 

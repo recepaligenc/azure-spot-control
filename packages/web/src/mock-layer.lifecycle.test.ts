@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handle, resetMockState, setRole, setScenario } from '@spot/web-mock';
-import type { BoxOperationV1, KeptDisksViewV1, VmDisk } from '@spot/contracts';
+import { handle, resetMockState, setRole, setScenario } from '@idlezero/web-mock';
+import type { BoxOperationV1, KeptDisksViewV1, VmDisk } from '@idlezero/contracts';
 
 type Body = { error?: string; message?: string };
 const msg = (r: { body: unknown }) => (r.body as Body).message;

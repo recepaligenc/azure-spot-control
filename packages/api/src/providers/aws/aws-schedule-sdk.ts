@@ -12,6 +12,7 @@ import { AwsDispatchNotSent } from './aws-adapter-client';
 import { ec2Tags, intentObserved, intentPrepared, verified } from './aws-adapter-control';
 import type { AwsRoute } from './aws-control-sdk';
 import type { AwsAdapterIntentRequestV1, AwsAdapterTargetRequestV1 } from '../../../../contracts/src/aws-adapter';
+import { isAwsRoleArn } from '../../azure/ownership-names';
 
 export type AwsIntentPatch = { kind: 'schedule'; schedule: NormalizedScheduleInput; tz: string }
   | { kind: 'override'; override: 'none' | 'run' | 'stop'; requestId: string };
@@ -35,7 +36,7 @@ export class AwsScheduleSdk extends AwsLiveSdk {
     if (!this.enabled()) throw new ServiceUnavailableException({ code: 'schedule-disabled', message: 'AWS scheduling is disabled in this deployment.' });
     if (!binding || connection.provider !== 'aws' || !/^cc[a-f0-9]{24}$/.test(connection._id) || connection.status !== 'connected' || binding.status !== (verifying ? 'prepared' : 'verified')
         || connection.aws?.control?.status !== 'verified' || knownAwsOwnershipNonce(connection) !== binding.nonce
-        || !/^n[a-f0-9]{24}$/.test(binding.nonce) || binding.roleArn !== `arn:aws:iam::${connection.scopeId}:role/spot-schedule-${connection._id}`
+        || !isAwsRoleArn('schedule', binding.nonce, connection.scopeId, connection._id, binding.roleArn)
         || !/^[a-f0-9]{64}$/.test(binding.externalId) || (!verifying && (!(binding.verifiedAt instanceof Date) || !Number.isFinite(binding.verifiedAt.getTime())))) throw new ForbiddenException('A current verified AWS schedule binding is required');
     return { ...connection, aws: { ...connection.aws!, roleArn: binding.roleArn, externalId: binding.externalId } };
   }

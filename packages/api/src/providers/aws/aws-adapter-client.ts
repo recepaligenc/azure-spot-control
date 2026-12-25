@@ -124,6 +124,25 @@ export class AwsAdapterClient {
     return raw;
   }
 
+  /**
+   * The name tables the running adapter holds (OSS-P2-005 wave 4). An adapter from before this route answers
+   * 404: null. Anything else that is not a readable 200 answer throws, so "could not ask" never reads as an answer.
+   */
+  async namesTables(timeoutMs = 5_000): Promise<number[] | null> {
+    const unavailable = () => new ServiceUnavailableException({ code: 'aws-adapter-unavailable', message: 'AWS adapter did not say which name tables it holds' });
+    const url = `${this.base()}/v1/names`, credential = this.credential();
+    let res: Response, parsed: unknown;
+    try {
+      res = await this.fetchImpl(url, { headers: { [AWS_ADAPTER_CREDENTIAL_HEADER]: credential }, signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
+      if (res.status === 404) return null;
+      parsed = await res.json();
+    } catch { throw unavailable(); }
+    if (res.status !== 200 || !parsed || typeof parsed !== 'object') throw unavailable();
+    const tables = (parsed as { namesTables?: unknown }).namesTables;
+    if (!Array.isArray(tables) || !tables.every((t): t is number => Number.isInteger(t))) throw unavailable();
+    return tables;
+  }
+
   async post<T>(path: AwsAdapterPath, body: unknown, timeoutMs = 70_000): Promise<T> {
     const credential = this.credential();
     let res: Response;

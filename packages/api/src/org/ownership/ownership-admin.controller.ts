@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, HttpCode, HttpStatus, Param, PipeTransform, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import type { OwnershipAbandonResultV1, OwnershipOverrideResultV1 } from '@spot/contracts';
+import type { OwnershipAbandonResultV1, OwnershipOverrideResultV1 } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Code, CopyButton, Group, Loader, Paper, Seg
 import {
   sshKeyLabelError, sshPublicKeyError, SSH_POSSESSION_NAMESPACE,
   type SavedSshKeyV1, type SshKeyScopeV1, type SshKeyListV1, type SshVerifyChallengeV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { api } from '../api';
 
 /**
@@ -200,9 +200,9 @@ function friendlyVerifyError(e: unknown): string {
 
 /** Default private-key paths per OS — the SAME dedicated file the how-to guide creates. */
 const VERIFY_DEFAULT_PATH: Record<string, string> = {
-  macOS: '~/.ssh/id_ed25519_spotctl',
-  Linux: '~/.ssh/id_ed25519_spotctl',
-  Windows: '$env:USERPROFILE\\.ssh\\id_ed25519_spotctl',
+  macOS: '~/.ssh/id_ed25519_idlezero',
+  Linux: '~/.ssh/id_ed25519_idlezero',
+  Windows: '$env:USERPROFILE\\.ssh\\id_ed25519_idlezero',
 };
 
 /**
@@ -227,9 +227,9 @@ function verifyCommands(os: string, keyPath: string, payloadToken: string): stri
     // silently pointed at a literal '$env:…' file name that does not exist.
     const f = keyPath === VERIFY_DEFAULT_PATH.Windows ? `"${keyPath}"` : `'${keyPath}'`;
     return [
-      `Set-Content -NoNewline -Path "$env:TEMP\\spotctl-challenge.txt" -Value '${payloadToken}'`,
-      `ssh-keygen -Y sign -f ${f} -n ${SSH_POSSESSION_NAMESPACE} "$env:TEMP\\spotctl-challenge.txt"`,
-      `Get-Content "$env:TEMP\\spotctl-challenge.txt.sig"`,
+      `Set-Content -NoNewline -Path "$env:TEMP\\idlezero-challenge.txt" -Value '${payloadToken}'`,
+      `ssh-keygen -Y sign -f ${f} -n ${SSH_POSSESSION_NAMESPACE} "$env:TEMP\\idlezero-challenge.txt"`,
+      `Get-Content "$env:TEMP\\idlezero-challenge.txt.sig"`,
     ];
   }
   const f = keyPath.startsWith('~/')
@@ -267,7 +267,7 @@ function VerifyFlow({ k, onDone, onCancel }: { k: SavedSshKeyV1; onDone: () => P
   const pathErr = /['"]/.test(keyPath)
     ? 'the key path cannot contain quote characters'
     : os === 'Windows' && keyPath !== VERIFY_DEFAULT_PATH.Windows && /[`$]/.test(keyPath)
-      ? 'use a literal path (e.g. C:\\Users\\you\\.ssh\\id_ed25519_spotctl) — PowerShell variables are not expanded here'
+      ? 'use a literal path (e.g. C:\\Users\\you\\.ssh\\id_ed25519_idlezero) — PowerShell variables are not expanded here'
       : null;
   const switchOs = (next: string) => {
     setOs(next);
@@ -298,7 +298,7 @@ function VerifyFlow({ k, onDone, onCancel }: { k: SavedSshKeyV1; onDone: () => P
           <TextInput
             label="Private key path" size="xs" value={keyPath} error={pathErr}
             onChange={(e) => { setPathTouched(true); setKeyPath(e.currentTarget.value); }}
-            description="Must point at the PRIVATE key that matches this saved key. Created it with the guide above? The default is already right."
+            description="Must point at the PRIVATE key that matches this saved key. Created it with the guide above? The default is already right. A key made with an older guide is named id_ed25519_spotctl."
             styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
           />
           <Text size="xs" c="dimmed">
@@ -398,7 +398,7 @@ function CmdRow({ cmd }: { cmd: string }) {
 }
 
 /**
- * Per-OS steps. The generate command uses a DEDICATED file name (`id_ed25519_spotctl`) so it cannot touch a
+ * Per-OS steps. The generate command uses a DEDICATED file name (`id_ed25519_idlezero`) so it cannot touch a
  * default key, AND an existence guard over BOTH output paths (the private file and its .pub — ssh-keygen
  * O_TRUNCs the .pub even when only it exists) grouped so the guard runs only after a successful mkdir
  * (codex R1-B1 + R2-B1 + R3-B1/B2 — `a && { b || c; }`, never `a && b || c`). Step 2 prints exactly that file.
@@ -406,20 +406,20 @@ function CmdRow({ cmd }: { cmd: string }) {
 const HOWTO: Record<string, { intro: string; gen: string; show: string; note: string }> = {
   macOS: {
     intro: 'Open Terminal and run (a passphrase is optional):',
-    gen: 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_spotctl ] || [ -e ~/.ssh/id_ed25519_spotctl.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_spotctl -C "you@example.com"; }',
-    show: 'cat ~/.ssh/id_ed25519_spotctl.pub',
+    gen: 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_idlezero ] || [ -e ~/.ssh/id_ed25519_idlezero.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_idlezero -C "you@example.com"; }',
+    show: 'cat ~/.ssh/id_ed25519_idlezero.pub',
     note: 'Safe to re-run: it skips generation if either key file already exists — nothing is ever overwritten. Already have a key? Paste your existing ~/.ssh/id_ed25519.pub instead — no need to create another. Copy the whole single line starting with ssh-ed25519.',
   },
   Linux: {
     intro: 'Open your terminal and run (a passphrase is optional):',
-    gen: 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_spotctl ] || [ -e ~/.ssh/id_ed25519_spotctl.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_spotctl -C "you@example.com"; }',
-    show: 'cat ~/.ssh/id_ed25519_spotctl.pub',
+    gen: 'mkdir -p ~/.ssh && { [ -e ~/.ssh/id_ed25519_idlezero ] || [ -e ~/.ssh/id_ed25519_idlezero.pub ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_idlezero -C "you@example.com"; }',
+    show: 'cat ~/.ssh/id_ed25519_idlezero.pub',
     note: 'Safe to re-run: it skips generation if either key file already exists — nothing is ever overwritten. Already have a key? Paste your existing ~/.ssh/id_ed25519.pub instead — no need to create another. Copy the whole single line starting with ssh-ed25519.',
   },
   Windows: {
     intro: 'Open PowerShell and run (if ssh-keygen is not found, first install the OpenSSH Client: Settings → System → Optional features → add "OpenSSH Client"):',
-    gen: 'mkdir "$env:USERPROFILE\\.ssh" -Force | Out-Null; if (!(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl") -and !(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl.pub")) { ssh-keygen -t ed25519 -f "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl" -C "you@example.com" }',
-    show: 'type "$env:USERPROFILE\\.ssh\\id_ed25519_spotctl.pub"',
+    gen: 'mkdir "$env:USERPROFILE\\.ssh" -Force | Out-Null; if (!(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero") -and !(Test-Path "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero.pub")) { ssh-keygen -t ed25519 -f "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero" -C "you@example.com" }',
+    show: 'type "$env:USERPROFILE\\.ssh\\id_ed25519_idlezero.pub"',
     note: 'Safe to re-run: it skips generation if either key file already exists — nothing is ever overwritten (a passphrase is optional). Copy the whole single line. PuTTY users: in PuTTYgen pick Ed25519 and copy the one-line "public key for pasting into OpenSSH" text box — not the saved .ppk file.',
   },
 };

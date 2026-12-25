@@ -11,6 +11,7 @@ import { parseHolidays } from '../../reconcile-shared/now';
 import { AwsDispatchNotSent } from './aws-adapter-client';
 import { ec2Tags, powerPrepared, verified } from './aws-adapter-control';
 import type { AwsAdapterPowerRequestV1 } from '../../../../contracts/src/aws-adapter';
+import { isAwsRoleArn } from '../../azure/ownership-names';
 
 /**
  * Where one safety record's AWS calls go (plan §4): `path` is pinned on the record when it is created; `orgId` and
@@ -31,9 +32,9 @@ export class AwsControlSdk extends AwsLiveSdk {
   private controlConnection(connection: CloudConnectionDoc, verifying: boolean): CloudConnectionDoc {
     const control = connection.aws?.control;
     if (connection.provider !== 'aws' || connection.status !== 'connected' || !control ||
-        control.status !== (verifying ? 'prepared' : 'verified') || (connection.aws?.ownershipNonce !== undefined && connection.aws.ownershipNonce !== control.nonce) || !/^n[a-f0-9]{24}$/.test(control.nonce) ||
-        !/^arn:aws:iam::[0-9]{12}:role\/spot-control-cc[a-f0-9]{24}$/.test(control.roleArn) ||
-        control.roleArn !== `arn:aws:iam::${connection.scopeId}:role/spot-control-${connection._id}` ||
+        control.status !== (verifying ? 'prepared' : 'verified') || (connection.aws?.ownershipNonce !== undefined && connection.aws.ownershipNonce !== control.nonce) ||
+        !/^[0-9]{12}$/.test(connection.scopeId) || !/^cc[a-f0-9]{24}$/.test(connection._id) ||
+        !isAwsRoleArn('control', control.nonce, connection.scopeId, connection._id, control.roleArn) ||
         !/^[a-f0-9]{64}$/.test(control.externalId) || (!verifying && !control.verifiedAt)) {
       throw new ForbiddenException({ code: 'control-not-verified', message: 'An active verified AWS control binding is required.' });
     }

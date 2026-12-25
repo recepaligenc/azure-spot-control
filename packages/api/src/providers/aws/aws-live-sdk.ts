@@ -3,10 +3,12 @@ import { STSClient, AssumeRoleCommand, GetCallerIdentityCommand } from '@aws-sdk
 import { EC2Client, type Instance, DescribeInstancesCommand, DescribeInstanceTypesCommand, DescribeInstanceAttributeCommand, DescribeSpotInstanceRequestsCommand } from '@aws-sdk/client-ec2';
 import type { CloudConnectionDoc } from '../../org/mt-cloud-connections/cloud-connections.repo';
 import { awsVmDetails, awsVmTarget } from '../cloud-vm-details';
+import { awsRuntimeCredentials } from './aws-identity-certificate';
 import { awsControlPolicy } from './aws-control-policy';
 import type { CloudInventoryV1, CloudVmDetailsV1 } from '../../../../contracts/src/cloud-connections';
 import type { AwsAdapterBindingV1, AwsAdapterInventoryRequestV1, AwsAdapterInventoryV1, AwsAdapterVmRequestV1, AwsAdapterVmV1 } from '../../../../contracts/src/aws-adapter';
 import { AwsAdapterClient } from './aws-adapter-client';
+import { generationOf, INSTALLED_NAMES, isAwsRoleArn, otherGeneration } from '../../azure/ownership-names';
 
 const ROLE = /^arn:aws:iam::([0-9]{12}):role\/(?:[A-Za-z0-9+=,.@_-]+\/)*([A-Za-z0-9+=,.@_-]+)$/;
 const denied = (e: unknown) => ['AccessDenied', 'AccessDeniedException'].includes((e as { name?: string })?.name ?? '');
@@ -38,6 +40,15 @@ function adapterInventory(value: unknown, connection: CloudConnectionDoc): Cloud
   });
   if (value.complete !== (errors.length === 0)) throw bad();
   return { resources, complete: value.complete, errors, asOf: value.asOf };
+}
+
+/** True when the role's brand is that of the OTHER name generation than the connection's ownership code (where it has one). */
+function otherBrandRole(roleName: string, code: string | undefined): boolean {
+  if (code === undefined) return false; // connections made before the code existed: nothing to compare with
+  const generation = generationOf(code);
+  if (generation === null) return true;
+  const other = INSTALLED_NAMES[otherGeneration(generation)];
+  return [other.awsInventoryRole, other.awsControlRole, other.awsScheduleRole, other.awsBillingRole].some(prefix => roleName.startsWith(prefix));
 }
 
 const CONNECTION_ID = /^cc[a-f0-9]{24}$/;
@@ -87,7 +98,8 @@ export class AwsLiveSdk {
   protected checkedBinding(connection: CloudConnectionDoc): { aws: NonNullable<CloudConnectionDoc['aws']>; expected: RegExpExecArray; vendor: RegExpExecArray; binding: AwsAdapterBindingV1 } {
     const aws = connection.aws, expected = ROLE.exec(aws?.roleArn ?? '');
     const vendor = ROLE.exec(this.vendorPrincipal())!;
-    if (!aws || connection.provider !== 'aws' || !expected || expected[1] !== connection.scopeId || aws.vendorPrincipal !== this.vendorPrincipal() || !connection.regions.length) {
+    if (!aws || connection.provider !== 'aws' || !expected || expected[1] !== connection.scopeId || aws.vendorPrincipal !== this.vendorPrincipal() || !connection.regions.length ||
+        otherBrandRole(expected[2], aws.ownershipNonce)) {
       throw new ForbiddenException({ code: 'identity-binding-invalid', message: 'AWS connection identity does not match its configured trust' });
     }
     return { aws, expected, vendor, binding: { connectionId: connection._id, accountId: connection.scopeId, regions: connection.regions, roleArn: aws.roleArn, externalId: aws.externalId, vendorPrincipal: aws.vendorPrincipal } };
@@ -95,7 +107,7 @@ export class AwsLiveSdk {
   protected async withCredentials<T>(connection: CloudConnectionDoc, checkTrust: boolean, read: (credentials: { accessKeyId: string; secretAccessKey: string; sessionToken: string; expiration: Date }, signal: AbortSignal) => Promise<T>, sessionPolicy?: string): Promise<T> {
     const { aws, expected, vendor } = this.checkedBinding(connection);
     const signal = AbortSignal.timeout(60_000);
-    const sts = new STSClient({ region: connection.regions[0], maxAttempts: 2 });
+    const sts = new STSClient({ region: connection.regions[0], credentials: awsRuntimeCredentials(), maxAttempts: 2 });
     try {
       const runtime = await sts.send(new GetCallerIdentityCommand({}), { abortSignal: signal });
       if (runtime.Account !== vendor[1] || !runtime.Arn?.startsWith(`arn:aws:sts::${vendor[1]}:assumed-role/${vendor[2]}/`)) {
@@ -170,8 +182,8 @@ export class AwsLiveSdk {
     let readConnection = connection, sessionPolicy: string | undefined;
     if (control?.status === 'verified') {
       if (connection.status !== 'connected' || !/^cc[a-f0-9]{24}$/.test(connection._id) ||
-          control.roleArn !== `arn:aws:iam::${connection.scopeId}:role/spot-control-${connection._id}` ||
-          !/^[a-f0-9]{64}$/.test(control.externalId) || !/^n[a-f0-9]{24}$/.test(control.nonce) ||
+          !isAwsRoleArn('control', control.nonce, connection.scopeId, connection._id, control.roleArn) ||
+          !/^[a-f0-9]{64}$/.test(control.externalId) ||
           (connection.aws?.ownershipNonce !== undefined && connection.aws.ownershipNonce !== control.nonce) ||
           !(control.verifiedAt instanceof Date) || !Number.isFinite(control.verifiedAt.getTime())) {
         throw new ForbiddenException({ code: 'control-not-verified', message: 'VM safety reads require the exact verified control binding.' });

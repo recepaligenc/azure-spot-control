@@ -49,7 +49,7 @@ Microsoft kimliği doğrulanması tek başına Azure kaynak erişimi değildir. 
 |---|---|
 | `AZURE_INTERACTIVE_ENABLED` | API/gateway etkileşimli Azure bağlantısı; uygulama girişini değiştirmez. |
 | `AUTH_SSO_CLIENT_ID` | Etkileşimli bağlantıyı yapan Entra uygulaması. |
-| `AUTH_SSO_CLIENT_SECRET` | Aynı uygulamanın backend sırrı; Vault `secret/spot-api`. Tarayıcıya, loga veya inceleme kaydına yazılmaz. |
+| `AUTH_SSO_CLIENT_SECRET` | Aynı uygulamanın backend sırrı; Vault `secret/idlezero-api`. Tarayıcıya, loga veya inceleme kaydına yazılmaz. |
 | `AZURE_INTERACTIVE_REDIRECT_URI` | Backend Web callback: `https://<api-host>/api/mt/azure-interactive/callback`. Entra kaydıyla birebir eşleşir. |
 | `AZURE_INTERACTIVE_WEB_ORIGIN` | İsteğe bağlı HTTPS SPA origin'i; path/query içermez. |
 | `EXPRESS_CLIENT_ID`, `EXPRESS_CLIENT_SECRET` | Kalıcı Express otomasyon bağlantısının ayrı client-credentials sözleşmesi. Etkileşimli kullanıcı token'ının yerine kullanılamaz. |
@@ -57,7 +57,7 @@ Microsoft kimliği doğrulanması tek başına Azure kaynak erişimi değildir. 
 
 Compose ortamı ve Vault yüklemesi birlikte doğrulanmalıdır. `.env` varlığı veya sağlıklı eski konteyner yeterli değildir. Sırların güncel son kullanma tarihi Entra/Vault operatöründen doğrulanır; tarihsel bir kayıt güncel credential kanıtı sayılmaz.
 
-Native API oturumu `spot.sid`, BFF oturumu `spot.gw.sid` kullanır. BFF cookie'si mevcutsa gateway doğrulaması önceliklidir; bozuk cookie başka oturuma düşmez. **Bulut callback'i anonim bir yetkilendirme istisnası değildir:** native oturum veya doğrulanmış signed gateway context üzerinden aynı actor/org/session tekrar doğrulanır; state, nonce ve PKCE kontrolleri ayrıca uygulanır. Oturum kaybı/iptal/actor değişimi yeni hesap veya üyelik üretmeden reddedilir. Native API ve gateway callback yolları ayrı ayrı test edilir.
+Native API oturumu `idlezero.sid`, BFF oturumu `idlezero.gw.sid` kullanır. BFF cookie'si mevcutsa gateway doğrulaması önceliklidir; bozuk cookie başka oturuma düşmez. **Bulut callback'i anonim bir yetkilendirme istisnası değildir:** native oturum veya doğrulanmış signed gateway context üzerinden aynı actor/org/session tekrar doğrulanır; state, nonce ve PKCE kontrolleri ayrıca uygulanır. Oturum kaybı/iptal/actor değişimi yeni hesap veya üyelik üretmeden reddedilir. Native API ve gateway callback yolları ayrı ayrı test edilir.
 
 ## Entra/Azure ön koşulları
 

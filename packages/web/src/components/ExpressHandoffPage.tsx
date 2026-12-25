@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Code, Container, Loader, Select, Stack, Text, Title } from '@mantine/core';
-import type { DiscoveryResultV1, ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { DiscoveryResultV1, ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { expressFailureMessage, expressFailureTitle } from './ExpressConnectFlow';
 import { ExpressGrantPreviewBody, ExpressProviderAdvisory, ExpressProviderResults, NO_RESOURCE_GROUP, OUT_OF_DATE_PREVIEW, PICK_OWN_GROUP, grantPermissionNotice, isCurrentPreview } from './ExpressGrantReview';
 

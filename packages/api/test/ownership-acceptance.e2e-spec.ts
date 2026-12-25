@@ -9,6 +9,7 @@ import { OwnershipOperationsService, type BeginInput } from '../src/org/ownershi
 import { OperationLostError } from '../src/org/ownership/ownership-fence';
 import { OP_MAX_AGE_MS } from '../src/org/ownership/ownership-record';
 import { boot, shutdown, seedUsers, adminOfNewOrg, armId, claimDoc, seedBox, CrashError, type Booted, type Actor, SUB, RG } from './ownership-ops-harness';
+import { NAMES, strangerCode } from './connection-names';
 
 describe('ownership acceptance completion rights (real Mongo)', () => {
   let b: Booted;
@@ -275,7 +276,7 @@ describe('ownership acceptance completion rights (real Mongo)', () => {
 
   it.each(['foreign', 'unmanaged', 'absent', 'unreadable', 'ours'] as const)('resumed repair re-proves parent ownership before touching a child (parent=%s)', async parent => {
     const req = input(); const name = req.azure.name;
-    b.azure.addVm(name, { tags: { managedBy: 'spot-gatekeeper', spotOrg: A.nonce } });
+    b.azure.addVm(name, { tags: { managedBy: NAMES.managedValue, [NAMES.owner]: A.nonce } });
     b.azure.diskIds = [req.vmAzureId.replace(`/virtualMachines/${name}`, `/disks/${name}-disk`)]; b.azure.diskTagged.clear();
     b.azure.sends = { claim: 0, remove: 0, disk: 0, ip: 0 };
     const gov = b.app.get(MtGovernanceService); const advance = ops().advance.bind(ops());
@@ -287,7 +288,7 @@ describe('ownership acceptance completion rights (real Mongo)', () => {
     finally { crash.mockRestore(); noCompensation.mockRestore(); }
     expect(await claimDoc(b, req.vmAzureId)).toMatchObject({ op: { phase: 'resolving', kind: 'repair' } });
     await b.mongo.registryCollection('vm_claims').updateOne({ _id: req.azure.resourceId, orgId: A.orgId } as never, { $set: { 'op.renewedAt': new Date(0) } });
-    if (parent === 'foreign') b.azure.vm(name).tags = { managedBy: 'spot-gatekeeper', spotOrg: 'n' + 'b'.repeat(24) };
+    if (parent === 'foreign') b.azure.vm(name).tags = { managedBy: NAMES.managedValue, [NAMES.owner]: strangerCode('b') };
     if (parent === 'unmanaged') b.azure.vm(name).tags = {};
     if (parent === 'absent') b.azure.vm(name).exists = false;
     if (parent === 'unreadable') b.azure.revokedStatus = 403;
@@ -310,7 +311,7 @@ describe('ownership acceptance completion rights (real Mongo)', () => {
       const req = input(); const name = req.azure.name;
       const gov = b.app.get(MtGovernanceService);
       const box = mode === 'recovery' ? await seedBox(b, A, name, { quarantinedAt: new Date(), quarantineVersion: 1, quarantineReason: 'tag-drift' }) : null;
-      b.azure.addVm(name, { tags: mode === 'recovery' ? { managedBy: 'spot-gatekeeper' } : {} });
+      b.azure.addVm(name, { tags: mode === 'recovery' ? { managedBy: NAMES.managedValue } : {} });
       b.azure.diskIds = [req.vmAzureId.replace(`/virtualMachines/${name}`, `/disks/${name}-disk`)]; b.azure.diskTagged.clear();
       b.azure.sends = { claim: 0, remove: 0, disk: 0, ip: 0 };
       const advance = ops().advance.bind(ops());
@@ -325,8 +326,8 @@ describe('ownership acceptance completion rights (real Mongo)', () => {
       const before = await claimDoc(b, req.vmAzureId);
       expect(before).toMatchObject({ state: 'op', op: { phase: mode === 'recovery' ? 'resolving' : 'admitted', writes: [expect.objectContaining({ state: 'verified' })] } });
       await b.mongo.registryCollection('vm_claims').updateOne({ _id: req.azure.resourceId, orgId: A.orgId } as never, { $set: { 'op.renewedAt': new Date(0) } });
-      const parentTags: Record<string, string> = parent === 'foreign' ? { managedBy: 'spot-gatekeeper', spotOrg: 'n' + 'c'.repeat(24) }
-        : parent === 'unmanaged' ? {} : { managedBy: 'spot-gatekeeper', spotOrg: A.nonce };
+      const parentTags: Record<string, string> = parent === 'foreign' ? { managedBy: NAMES.managedValue, [NAMES.owner]: strangerCode('c') }
+        : parent === 'unmanaged' ? {} : { managedBy: NAMES.managedValue, [NAMES.owner]: A.nonce };
       b.azure.vm(name).tags = parentTags;
       const sends = { ...b.azure.sends };
       try {

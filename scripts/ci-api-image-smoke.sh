@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Boot an already-built API image without source mounts or any application infrastructure.
-# Usage: CI_API_IMAGE=spot-api:ci scripts/ci-api-image-smoke.sh [--dry-run]
+# Usage: CI_API_IMAGE=idlezero-api:ci scripts/ci-api-image-smoke.sh [--dry-run]
 # Optional: CI_SMOKE_TIMEOUT_SECONDS (30..900), CI_SMOKE_ARTIFACT_DIR (artifact parent).
 set -euo pipefail
 
@@ -17,8 +17,8 @@ smoke_timeout="${CI_SMOKE_TIMEOUT_SECONDS:-240}"
 
 smoke_run_id="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 [[ ${#smoke_run_id} -eq 16 ]] || exit 2
-smoke_project="spot-api-smoke-${smoke_run_id}"
-export CI_API_IMAGE="${CI_API_IMAGE:-spot-api:ci}"
+smoke_project="idlezero-api-smoke-${smoke_run_id}"
+export CI_API_IMAGE="${CI_API_IMAGE:-idlezero-api:ci}"
 smoke_compose=(docker compose --env-file /dev/null --project-directory "$smoke_root"
   --project-name "$smoke_project" --file "$smoke_root/docker-compose.ci-smoke.yml")
 
@@ -99,15 +99,15 @@ done
 
 # Seed only disposable platform values. Cloud/payment secrets are deliberately absent.
 dc exec -T vault sh -eu -c '
-  vault kv put secret/spot-api \
+  vault kv put secret/idlezero-api \
     SESSION_SECRET=ci-smoke-session-secret-0000000000000000 \
     CSRF_SECRET=ci-smoke-csrf-secret-0000000000000000000 \
     COOKIE_SECRET=ci-smoke-cookie-secret-00000000000000000 \
     SECRETS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
     ADMIN_PASSWORD=Ci-Smoke-Only-Password-123456 >/dev/null
   vault policy write ci-api-smoke - >/dev/null <<POLICY
-path "secret/data/spot-api" { capabilities = ["read"] }
-path "secret/data/spot-context-public" { capabilities = ["read"] }
+path "secret/data/idlezero-api" { capabilities = ["read"] }
+path "secret/data/idlezero-context-public" { capabilities = ["read"] }
 POLICY
   vault token create -id=ci-smoke-api-only -policy=ci-api-smoke -no-default-policy -ttl=20m >/dev/null
 ' >"$smoke_artifacts/vault-seed.log" 2>&1

@@ -5,7 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { ConnectAccountWizard } from './ConnectAccountWizard';
 import { api } from '../api';
 import type { MtAccount } from '../api';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 
 vi.mock('../api', () => ({ api: { mt: { express: { availability: vi.fn(), start: vi.fn(), directories: vi.fn() }, vms: { list: vi.fn() } } } }));
 const tenant = '11111111-2222-3333-4444-555555555555';

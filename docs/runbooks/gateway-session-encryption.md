@@ -2,7 +2,7 @@
 
 APP-CLOUD-20260926-R1 encrypts the complete `gw_sessions.session` payload. Refresh tokens, ID-token hints and pending PKCE verifiers remain server-side. AES-GCM is provided by the installed `connect-mongo` Web Crypto adapter. The envelope binds its key id and the Mongo session id; plaintext, unknown keys and authentication failures are refused.
 
-`GATEWAY_SESSION_KEYRING_JSON` is required and is stored in `secret/spot-gateway`, separately from `SESSION_SECRET`. Schema: `{"activeKid":"key-id","keys":{"key-id":"base64-encoded-32-random-bytes"}}`. Keep one active write key and at most seven distinct previous read keys. Never print the value, commit it, or put it in command arguments. The Vault initializer seeds a missing field only; it must not replace an existing keyring.
+`GATEWAY_SESSION_KEYRING_JSON` is required and is stored in `secret/idlezero-gateway`, separately from `SESSION_SECRET`. Schema: `{"activeKid":"key-id","keys":{"key-id":"base64-encoded-32-random-bytes"}}`. Keep one active write key and at most seven distinct previous read keys. Never print the value, commit it, or put it in command arguments. The Vault initializer seeds a missing field only; it must not replace an existing keyring.
 
 ## Existing sessions and rollout
 

@@ -15,7 +15,7 @@
  */
 import { ConflictException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import type { ClientSession } from 'mongodb';
-import type { OwnershipAbandonResultV1, OwnershipOverrideResultV1 } from '@spot/contracts';
+import type { OwnershipAbandonResultV1, OwnershipOverrideResultV1 } from '@idlezero/contracts';
 import { BillingAdmissionService } from '../../billing/billing-admission.service';
 import { AzureComputeService } from '../../azure/azure-compute.service';
 import { safeAzureMessage } from '../../azure/azure-error';

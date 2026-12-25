@@ -21,7 +21,7 @@
 import { ConflictException, NotFoundException, Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { ClientSession } from 'mongodb';
-import type { OwnershipOperationStateV1, OwnershipOperationViewV1 } from '@spot/contracts';
+import type { OwnershipOperationStateV1, OwnershipOperationViewV1 } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { BillingAdmissionService } from '../../billing/billing-admission.service';
 import { MongoAuditRepo, type AuditDoc } from '../repos/audit.repo';
@@ -30,8 +30,8 @@ import { AzureComputeService } from '../../azure/azure-compute.service';
 import { AzureDiskService, DiskTagPollPendingError } from '../../azure/azure-disk.service';
 import { OwnershipWriteAnswerError } from '../../azure/ownership-write-token';
 import { safeAzureMessage } from '../../azure/azure-error';
-import { claimedByOrg, isBlankTagValue, isOwnershipTagName, tagValues } from '../../azure/spot-org-gate';
-import { TAG, resourceGroupFromId } from '../../azure/vm-tags';
+import { claimedByOrg, namesNoOwner, isOwnershipTagName } from '../../azure/spot-org-gate';
+import { resourceGroupFromId } from '../../azure/vm-tags';
 import type { AccountRef } from '../../azure/azure-credential';
 import { NamedOperationChangedError, OwnershipScopeMismatchError, OwnershipRepo } from './ownership.repo';
 import { OperationLostError, UnresolvedWriteError, type FenceKey } from './ownership-fence';
@@ -83,7 +83,7 @@ export function isThrottledRefusal(err: unknown): boolean {
 
 /**
  * What a fresh read of one VM shows, as the ledger's SETTLE evidence needs it (§13.4). Reads only. `ours` follows the
- * shared ownership read rule; `unmanaged` = no spelling of `managedBy` or `spotOrg` holds a value; anything else is
+ * shared ownership read rule; `unmanaged` = no spelling of `managedBy` or of either generation's owner tag holds a value; anything else is
  * `other-owner`. Tag NAMES only — never values.
  */
 export async function observeVm(
@@ -94,7 +94,7 @@ export async function observeVm(
   if (!vm) return { observed: 'resource-absent', tagNames: [], readAt };
   const tagNames = Object.keys(vm.tags).filter(isOwnershipTagName);
   if (claimedByOrg(vm.tags, nonce)) return { observed: 'ours', tagNames, readAt };
-  const blank = tagValues(vm.tags, TAG.managedBy).every(isBlankTagValue) && tagValues(vm.tags, TAG.spotOrg).every(isBlankTagValue);
+  const blank = namesNoOwner(vm.tags);
   return { observed: blank ? 'unmanaged' : 'other-owner', tagNames, readAt };
 }
 

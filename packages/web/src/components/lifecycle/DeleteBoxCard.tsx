@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Group, List, Loader, Radio, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import type { BoxOperationV1, DataDiskChoiceV1, DeleteBoxInputV1, VmDisk } from '@spot/contracts';
+import type { BoxOperationV1, DataDiskChoiceV1, DeleteBoxInputV1, VmDisk } from '@idlezero/contracts';
 import { api, ApiError, type MtVm } from '../../api';
 import { ALERT_A11Y } from '../alert-a11y';
 import { TypedNameConfirm } from '../TypedNameConfirm';

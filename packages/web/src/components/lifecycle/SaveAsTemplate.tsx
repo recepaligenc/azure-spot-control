@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Group, Stack, Text, TextInput, Textarea } from '@mantine/core';
-import { SSH_KEY_LABEL_MAX, sshKeyLabelError, sshPublicKeyError, sshPublicKeyFingerprint, type SavedSshKeyV1 } from '@spot/contracts';
+import { SSH_KEY_LABEL_MAX, sshKeyLabelError, sshPublicKeyError, sshPublicKeyFingerprint, type SavedSshKeyV1 } from '@idlezero/contracts';
 import { api, type MtVm } from '../../api';
 import { TEMPLATE_NAME_ALLOWED, TEMPLATE_NAME_MAX, suggestTemplateName, templateNameError } from '../../lib/boxTemplates';
 

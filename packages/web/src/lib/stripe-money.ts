@@ -6,7 +6,7 @@
  * configured prices. Unknown encodings (including three-decimal Global Payouts currencies)
  * must not silently inherit a charge scale or enable amount-based consent.
  */
-import { stripeCurrencyInfo as currencyInfo } from '@spot/contracts';
+import { stripeCurrencyInfo as currencyInfo } from '@idlezero/contracts';
 
 export function hasKnownStripeAmount(amount: unknown, currency: unknown): boolean {
   return typeof amount === 'number' && Number.isSafeInteger(amount) && currencyInfo(currency) !== null;

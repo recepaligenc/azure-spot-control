@@ -1,9 +1,9 @@
 {
-  "name": "@spot/vault-boot",
+  "name": "@idlezero/vault-boot",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Boot-time HashiCorp Vault secret loader shared by @spot/api and @spot/gateway — per-consumer read specs (path + required/optional/map), fail-closed when VAULT_ADDR is set, AppRole self-heal, env-override precedence. Dependency-light: node-stdlib fetch/fs only (§1.4 one engine; design/VAULT-SENSITIVE-KEYS-PLAN.md §4).",
+  "description": "Boot-time HashiCorp Vault secret loader shared by @idlezero/api and @idlezero/gateway — per-consumer read specs (path + required/optional/map), fail-closed when VAULT_ADDR is set, AppRole self-heal, env-override precedence. Dependency-light: node-stdlib fetch/fs only (§1.4 one engine; design/VAULT-SENSITIVE-KEYS-PLAN.md §4).",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {

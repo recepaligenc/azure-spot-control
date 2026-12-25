@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { classifyAzureLifecycle, type CallerKind, type NormalizedAzureEvent } from './event-classify';
 import { reconcileDecision } from './event-reconcile';
 import { dedupeKeyOf, recordIdOf, isReplayStale } from './dedupe-key';
-import { verifyStaticSecret, verifyRelayHmac } from './ingest-auth';
+import { presentedStaticSecret, verifyStaticSecret, verifyRelayHmac } from './ingest-auth';
 import { newCorrelationId, type DeliveryTrace } from './ingest-delivery-log';
 import { AzureEventAdapter } from './azure-event-adapter';
 import {
@@ -46,6 +46,7 @@ import type {
 } from '../../../contracts/src/m5-event-ingestion';
 import { trustedScopeFromContext } from '../org/trusted-org-scope';
 import { ProviderStopCapture } from './stop-runtime/provider-capture';
+import { generationOfManagedValue } from '../azure/ownership-names';
 
 /** The typed ingest error (design §3.5 single envelope). Carries the safe code; the controller maps it to a status. */
 export class EventIngestError extends Error implements IngestErrorShape {
@@ -70,7 +71,7 @@ const BODY_MAX_BYTES = 256 * 1024; // raw-body cap (T4 / §5.1) — an oversized
 // number to park a record whose drainer keeps dying. A private copy here plus a copy there is how the next
 // correction reaches one and not the other (author's-half rule 2 — one canonical rule per contract).
 const MAX_ATTEMPTS = MAX_DRAIN_ATTEMPTS;
-const ARM_PRINCIPAL_HINT = 'spot-gatekeeper'; // resolve a caller app id against the tool's own SP later (M7 onboarding)
+// resolve a caller app id against the tool's own SP later (M7 onboarding)
 // hmac-relay ONLY (§6.1 / codex M11): the signed-timestamp ±skew half-window. 5 min, matching SKEW_MAX_MS (m9) and
 // dedupe-key.spec. Non-finite/missing → isReplayStale fails closed (no window → reject, never a silent accept).
 const REPLAY_SKEW_SECONDS = 300;
@@ -252,10 +253,11 @@ export class MtEventsService {
     if (!VERIFIABLE_INGEST_AUTH_MODES.includes(source.authMode)) return false;
     try {
       if (source.authMode === 'eventgrid-secret') {
+        const presented = presentedStaticSecret(headers);
         const expected = this.crypto.decrypt(source.ingestSecretEnc);
-        if (verifyStaticSecret(expected, headers['x-spot-secret'])) return true;
+        if (verifyStaticSecret(expected, presented)) return true;
         // accept the previous secret during a rotation overlap (§6.4)
-        if (source.prevSecretEnc) return verifyStaticSecret(this.crypto.decrypt(source.prevSecretEnc), headers['x-spot-secret']);
+        if (source.prevSecretEnc) return verifyStaticSecret(this.crypto.decrypt(source.prevSecretEnc), presented);
         return false;
       }
       if (source.authMode === 'hmac-relay') {
@@ -857,7 +859,7 @@ export class MtEventsService {
   private resolveCallerKind(callerAppId: string | null | undefined, toolSpClientId: string | undefined): CallerKind {
     if (!callerAppId) return 'platform'; // a platform-driven event carries no caller app id
     if (toolSpClientId && callerAppId === toolSpClientId) return 'tool-sp';
-    if (callerAppId === ARM_PRINCIPAL_HINT) return 'tool-sp';
+    if (generationOfManagedValue(callerAppId) !== null) return 'tool-sp';
     return 'customer';
   }
 }

@@ -42,7 +42,7 @@ describe('app account → scoped cloud connection → real Mongo lifecycle (prov
   beforeAll(async () => {
     process.env.AWS_CONTROL_ENABLED = 'true';
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Run through scripts/e2e.sh or the isolated CI test Mongo job');
     delete process.env.GCP_WIF_SIGNING_KEYRING_JSON;
     process.env.GCP_WIF_ISSUER = 'https://gateway.test/oidc/cloud'; process.env.GCP_WIF_KEY_ID = 'e2e';
@@ -89,7 +89,7 @@ describe('app account → scoped cloud connection → real Mongo lifecycle (prov
       const template = JSON.parse(setup.content);
       expect(template.Parameters.CustomerAccountId.Default).toBe('123456789012');
       expect(template.Parameters.ExternalId.Default).toMatch(/^[a-f0-9]{64}$/);
-      expect(template.Parameters.RoleName.Default).toBe(`spot-inventory-${connection.id}`);
+      expect(template.Parameters.RoleName.Default).toBe(`idlezero-inventory-${connection.id}`);
       // The committed template (infra/onboarding/aws/connection.yaml) trusts the vendor principal in two statements
       // since 2026-11-06: AssumeRole bound to the external id, plus SetSourceIdentity and TagSession so the session
       // keeps its source identity. Same exact shape as connection-artifacts.service.spec.ts pins.
@@ -205,11 +205,11 @@ describe('app account → scoped cloud connection → real Mongo lifecycle (prov
     await a.agent.post(base + '/control/prepare').set('x-csrf-token', a.csrf).send({ expectedGeneration: 1, nonce: 'caller-selected' }).expect(400);
     const first = (await a.agent.post(base + '/control/prepare').set('x-csrf-token', a.csrf).send({ expectedGeneration: 1 }).expect(201)).body;
     const prepared = await col.findOne({ _id: connection.id });
-    expect(prepared).toMatchObject({ generation: 2, aws: { roleArn: before!.aws!.roleArn, externalId: before!.aws!.externalId, control: { status: 'prepared', nonce: expect.stringMatching(/^n[a-f0-9]{24}$/) } } });
+    expect(prepared).toMatchObject({ generation: 2, aws: { roleArn: before!.aws!.roleArn, externalId: before!.aws!.externalId, control: { status: 'prepared', nonce: expect.stringMatching(/^i[a-f0-9]{24}$/) } } });
     expect(prepared!.aws!.control!.externalId).not.toBe(before!.aws!.externalId);
     const repeat = (await a.agent.post(base + '/control/prepare').set('x-csrf-token', a.csrf).send({ expectedGeneration: 2 }).expect(201)).body;
     expect(repeat).toEqual(first); expect(await col.findOne({ _id: connection.id })).toEqual(prepared);
-    const template = JSON.parse(first.artifact.content); expect(template.Resources.InventoryRole).toBeUndefined(); expect(template.Parameters.RoleName.Default).toBe(`spot-control-${connection.id}`);
+    const template = JSON.parse(first.artifact.content); expect(template.Resources.InventoryRole).toBeUndefined(); expect(template.Parameters.RoleName.Default).toBe(`idlezero-control-${connection.id}`);
     await a.agent.post(base + '/control/verify').set('x-csrf-token', a.csrf).send({ expectedGeneration: 2, resourceId: awsResource, setupApplied: false }).expect(400);
     await b.agent.get(base + '/control/setup').expect(404);
     await b.agent.post(base + '/control/prepare').set('x-csrf-token', b.csrf).send({ expectedGeneration: 2 }).expect(404);
@@ -340,7 +340,7 @@ describe('app account → scoped cloud connection → real Mongo lifecycle (prov
     expect(doc.aws!.billing!.externalId).not.toBe(doc.aws!.externalId);
     const stack = JSON.parse(h.result.artifact.content);
     expect(stack.Resources.InventoryRole).toBeUndefined(); expect(stack.Resources.BillingRole).toBeDefined();
-    expect(stack.Parameters.RoleName.Default).toBe(`spot-billing-${h.row.id}`);
+    expect(stack.Parameters.RoleName.Default).toBe(`idlezero-billing-${h.row.id}`);
     const policy = stack.Resources.BillingRole.Properties.Policies[0].PolicyDocument;
     expect(policy.Statement).toContainEqual({ Effect: 'Allow', Action: ['ce:GetCostAndUsage'], Resource: ['arn:aws:billing::123456789012:billingview/primary'] });
     expect(JSON.stringify(policy)).not.toMatch(/ec2:|Create|Update|Delete|Modify/);

@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { AssistantSourceV1, StopCauseSummary } from '@spot/contracts';
+import type { AssistantSourceV1, StopCauseSummary } from '@idlezero/contracts';
 import { canonicalStopResource } from '../../mt-events/stop-runtime/evidence-store';
 import { StopCauseReadStore } from '../../mt-events/stop-runtime/read-store';
 import { StopRuntimeMode } from '../../mt-events/stop-runtime/runtime-mode';

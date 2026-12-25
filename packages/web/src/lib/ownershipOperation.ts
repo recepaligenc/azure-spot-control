@@ -1,4 +1,4 @@
-import type { OwnershipOperationRequestV1, OwnershipOperationViewV1, ReadoptRefusalReasonV1 } from '@spot/contracts';
+import type { OwnershipOperationRequestV1, OwnershipOperationViewV1, ReadoptRefusalReasonV1 } from '@idlezero/contracts';
 
 /**
  * The words of the ownership protocol (design/MULTI-TENANT-DESIGN.md §13.6.1, §13.13 AC12, §14.5), in one place: the box

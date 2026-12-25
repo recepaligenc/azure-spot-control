@@ -10,7 +10,7 @@ import { StatusBadge } from './StatusBadge';
 import { ManagedResourceGroups } from './ManagedResourceGroups';
 import { TypedNameConfirm } from './TypedNameConfirm';
 import { GrantStepsV1 } from './GrantStepsV1';
-import { requiredCapability } from '@spot/contracts';
+import { CONNECTION_SCREEN_NAMES, NEW_CONNECTION_GENERATION, requiredCapability } from '@idlezero/contracts';
 
 /** A4 (B3): the advanced custom-role action list — DERIVED from the canonical permission model, exported for the
  *  kept parity test (a hand-typed drift here once shipped a non-existent `query/action` string). */
@@ -34,6 +34,9 @@ import type {
   OnboardingProvider, OnboardingTier, IacForm, OnboardingBindV1, DryRunPlanV1,
   OnboardedAccountV1, CompleteBindV1, MtAccount, ExpectedAccountV1,
 } from '../api';
+
+/** The names the API gives a connection made now. */
+const NEW_NAMES = CONNECTION_SCREEN_NAMES[NEW_CONNECTION_GENERATION];
 
 /**
  * Connect / manage account WIZARD (M7 onboarding) — conforms to design/saas-mockups.html #accounts (the 3-step
@@ -142,7 +145,7 @@ export function VerifyChecksPanel({ row, onRetry, retrying, retryLabel = '“Re-
             ? `Unknowable right now — sign-in is failing, so RBAC cannot be checked.${row.lastRoleOkAt ? ` Last verified ${hhmm(row.lastRoleOkAt)} — NOT re-verified by this check.` : ''}`
             : roleOk
               ? row.lastRoleBoxCount === 0
-                ? `Role usable (ok · ${row.lastRoleOkAt ? hhmm(row.lastRoleOkAt) : '—'}) — 0 managed VMs visible yet (NOT an error; tag boxes managedBy=spot-gatekeeper to manage them).`
+                ? `Role usable (ok · ${row.lastRoleOkAt ? hhmm(row.lastRoleOkAt) : '—'}) — 0 managed VMs visible yet (NOT an error; ${row.nameGeneration ? `boxes tagged ${CONNECTION_SCREEN_NAMES[row.nameGeneration].managedTag} are managed` : 'take a box under management to see it here'}).`
                 : `Role usable (ok · ${row.lastRoleOkAt ? hhmm(row.lastRoleOkAt) : '—'}) — ${row.lastRoleBoxCount} managed VM${row.lastRoleBoxCount === 1 ? '' : 's'} visible.`
               : roleBlocked
                 ? `${row.lastRoleError} — sign-in alone cannot catch this (a valid token says nothing about RBAC).`
@@ -776,6 +779,8 @@ function LegacyConnectAccountWizard({ opened, managing, onClose, onChanged, onRo
   const [spErrors, setSpErrors] = useState<Record<string, string>>({});
   const [spSubmitting, setSpSubmitting] = useState(false);
   const [spResult, setSpResult] = useState<MtAccount | null>(null);
+  // Once the account is saved its own names count; until then, the names a new connection gets.
+  const spManagedTag = CONNECTION_SCREEN_NAMES[spResult?.nameGeneration ?? NEW_CONNECTION_GENERATION].managedTag;
   const [spRechecking, setSpRechecking] = useState(false);
   const [spHelp, setSpHelp] = useState(false); // the collapsible "how do I create these?" (Azure Portal + az) panel
   // Step 5 (Resource group) — the THREE-WAY scope choice (wizard-v2 Round-3). The chosen RG is SENT to the API
@@ -962,8 +967,8 @@ function LegacyConnectAccountWizard({ opened, managing, onClose, onChanged, onRo
       // provider has NO derivable default (it needs the project NUMBER, not the id), so it stays empty with a format
       // placeholder the customer pastes their WIF output into.
       const acct = accountId.trim();
-      setAwsRoleArn(provider === 'aws' ? `arn:aws:iam::${acct}:role/spot-gatekeeper-role` : '');
-      setGcpSaEmail(provider === 'gcp' ? `spot-runtime@${acct}.iam.gserviceaccount.com` : '');
+      setAwsRoleArn(provider === 'aws' ? `arn:aws:iam::${acct}:role/${NEW_NAMES.guideAwsRole}` : '');
+      setGcpSaEmail(provider === 'gcp' ? `${NEW_NAMES.guidePrefix}runtime@${acct}.iam.gserviceaccount.com` : '');
       setGcpWifProvider('');
       setApplyError(null);
       setActive(1);
@@ -1908,10 +1913,10 @@ az role assignment create \\
                         <Text size="xs" c="dimmed">
                           Portal:{' '}
                           <Anchor href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">App registrations</Anchor>{' '}
-                          → <b>New registration</b> → name it (e.g. <i>spot-gatekeeper</i>), <b>Single tenant</b>, no redirect URI → <b>Register</b>. Its <b>Overview</b> page then shows the two ids above.
+                          → <b>New registration</b> → name it (e.g. <i>{NEW_NAMES.guideApp}</i>), <b>Single tenant</b>, no redirect URI → <b>Register</b>. Its <b>Overview</b> page then shows the two ids above.
                         </Text>
                         <Text size="xs" fw={600} mt="sm" mb={4}>…or one `az` command (creates the app + a secret):</Text>
-                        <Code block style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{`az ad sp create-for-rbac --name spot-gatekeeper --years 1
+                        <Code block style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{`az ad sp create-for-rbac --name ${NEW_NAMES.guideApp} --years 1
 # output: appId=Client id · password=Client secret · tenant=Tenant id`}</Code>
                         <Text size="xs" c="dimmed" mt={4}>
                           Run it on <b>your own machine</b> (the secret stays with you); paste <b>appId</b>/<b>tenant</b> here and the
@@ -2017,7 +2022,7 @@ az role assignment create \\
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSpScopeChoice('subscription'); } }}>
                       <Text size="sm" fw={600}>{spScopeChoice === 'subscription' ? '◉' : '○'} No group — grant subscription-wide</Text>
                       <Text size="xs" c="dimmed">
-                        One grant covers every RG. We still only ever touch VMs tagged <b>managedBy=spot-gatekeeper</b> (an
+                        One grant covers every RG. We still only ever touch VMs tagged <b>{spManagedTag}</b> (an
                         app-side filter). <Text span c="orange.8" fw={600}>Widest Azure-level scope of the three — prefer a dedicated group.</Text>
                       </Text>
                     </Paper>
@@ -2049,7 +2054,7 @@ az role assignment create \\
                     is an APP-side filter, not an Azure boundary. Don't imply Azure limits it; state the real posture. */}
                 <Text size="xs" mt={6} c="dimmed">
                   🔒 Note the scope: at the Azure level this role grants VM permissions across the <b>whole resource group</b>.
-                  We then only ever act on VMs tagged <b>managedBy=spot-gatekeeper</b> (plus your optional name prefix) — an
+                  We then only ever act on VMs tagged <b>{spManagedTag}</b> (plus your optional name prefix) — an
                   app-side filter, not an Azure limit. For hard isolation, put your managed boxes in their <b>own resource group</b>.
                 </Text>
 
@@ -2130,7 +2135,7 @@ az role assignment create \\
                       <Text size="xs" c="dimmed">⚠️ Pick <b>Virtual Machine Contributor</b> — <b>not</b> “<i>Classic</i> Virtual Machine Contributor” (that's for old classic/ASM VMs).</Text>
                     </Timeline.Item>
                     <Timeline.Item bullet={<Text span size="xs" fw={700} c="dimmed">4</Text>} title={<Text size="xs" fw={600}>Members → your app</Text>}>
-                      <Text size="xs" c="dimmed">Assign access to <b>User, group, or service principal</b> → <b>+ Select members</b> → search your app <b>by its display name</b> (e.g. <i>{spName.trim() || 'spot-gatekeeper'}</i>) → Select.</Text>
+                      <Text size="xs" c="dimmed">Assign access to <b>User, group, or service principal</b> → <b>+ Select members</b> → search your app <b>by its display name</b> (e.g. <i>{spName.trim() || NEW_NAMES.guideApp}</i>) → Select.</Text>
                     </Timeline.Item>
                     <Timeline.Item bullet={<Text span size="xs" fw={700} c="dimmed">5</Text>} title={<Text size="xs" fw={600}>Review + assign</Text>}>
                       <Text size="xs" c="dimmed">Click <b>Review + assign</b>. RBAC can take a few minutes to propagate.</Text>
@@ -2162,7 +2167,7 @@ az role assignment create \\
                     <Table.Tbody>
                       <Table.Tr>
                         <Table.Td>
-                          <Text size="xs" fw={600}>{spName.trim() || 'spot-gatekeeper'}</Text>
+                          <Text size="xs" fw={600}>{spName.trim() || NEW_NAMES.guideApp}</Text>
                           <Text size="xs" c="dimmed" td="line-through" style={{ fontSize: 10 }} aria-label="object id, hidden">
                             ••••••••-••••-••••-••••-••••••••••••
                           </Text>
@@ -2409,7 +2414,7 @@ az role assignment create \\
                 {provider === 'aws' ? (
                   <TextInput
                     label="Role ARN (StackSet / Terraform output)"
-                    placeholder="arn:aws:iam::123456789012:role/spot-gatekeeper-role"
+                    placeholder={`arn:aws:iam::123456789012:role/${NEW_NAMES.guideAwsRole}`}
                     value={awsRoleArn}
                     onChange={(e) => { setAwsRoleArn(e.currentTarget.value); setApplyError(null); }}
                     error={applyError?.field === 'arn' ? applyError.message : undefined}
@@ -2418,14 +2423,14 @@ az role assignment create \\
                   <Stack gap="xs">
                     <TextInput
                       label="Workload-Identity provider (Terraform / Console output)"
-                      placeholder="//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/spot/providers/p1"
+                      placeholder={`//iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/${NEW_NAMES.guidePrefix}pool/providers/p1`}
                       value={gcpWifProvider}
                       onChange={(e) => { setGcpWifProvider(e.currentTarget.value); setApplyError(null); }}
                       error={applyError?.field === 'wif' ? applyError.message : undefined}
                     />
                     <TextInput
                       label="Runtime service-account email"
-                      placeholder="spot-runtime@my-project.iam.gserviceaccount.com"
+                      placeholder={`${NEW_NAMES.guidePrefix}runtime@my-project.iam.gserviceaccount.com`}
                       value={gcpSaEmail}
                       onChange={(e) => { setGcpSaEmail(e.currentTarget.value); setApplyError(null); }}
                       error={applyError?.field === 'sa' ? applyError.message : undefined}

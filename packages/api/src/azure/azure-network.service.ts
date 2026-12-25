@@ -1,18 +1,18 @@
 import { createResourceId, journalCreateWrite, type CreateWriteJournal } from './azure-create-operation';
 import { Injectable, Logger } from '@nestjs/common';
 import { NetworkManagementClient } from '@azure/arm-network';
-import type { VmNetwork, NsgRule } from '@spot/contracts';
+import type { VmNetwork, NsgRule } from '@idlezero/contracts';
 import { assertInGrantScope, type GrantScope } from '../org/capabilities/grant-scope';
 import { AccountRef, boundGrantScope, credentialFor, listingScopeOf, type AzureListingScope } from './azure-credential';
 import { azureOperationError, safeAzureMessage, SafeAzureError } from './azure-error';
+import { orgClaimTags, newResourceTags, withManagedMark, foreignOwnershipTag, managedByApp, claimedByOrg, ownerClaim, withOrgClaim, carriesOrgClaim } from './spot-org-gate';
+import { installedNamesFor } from './ownership-names';
 import { creationMarkerTags } from './creation-provenance';
 import { assertLiveTagWriteAllowed } from './live-tag-write-gate';
 import { computePosture } from './network-posture';
 import { cidrContains, cidrsOverlap } from './cidr';
-import { MANAGED_BY_VALUE, TAG } from './vm-tags';
 import { LedgerSendRefusedError, classifyThrownError, tagIntent, type LedgerToken } from '../org/ownership/ownership-ledger';
 import { OwnershipWriteAnswerError, assertLedgerToken } from './ownership-write-token';
-import { carriesOrgClaim, claimedByOrg, foreignOwnershipTag, managedByApp, tagHoldsExactly, unambiguousTagValue, withOrgClaim } from './spot-org-gate';
 
 /** Resource coordinates resolved during describe(), reused by the gated mutations (no stale refs). */
 export interface NetworkRefs {
@@ -162,7 +162,7 @@ export class AzureNetworkService {
         nsgName = ref.name;
         const nsg = await client.networkSecurityGroups.get(ref.rg, ref.name);
         nsgManaged = managedByApp(nsg.tags); // the NSG's OWN isolation tag, no conflicting spelling
-        nsgOrgNonce = unambiguousTagValue(nsg.tags, TAG.spotOrg); // the NSG's OWN org claim; a conflicted claim reads as none
+        nsgOrgNonce = ownerClaim(nsg.tags); // the NSG's OWN org claim; a conflicted claim reads as none
         nsgInbound = (nsg.securityRules ?? [])
           .filter((r) => (r.direction ?? '').toLowerCase() === 'inbound')
           .map((r) => ({
@@ -198,7 +198,7 @@ export class AzureNetworkService {
         try {
           const v = parseResourceId(vnetId);
           const vnetObj = await client.virtualNetworks.get(v.rg, v.name);
-          vnetOrgNonce = unambiguousTagValue(vnetObj.tags, TAG.spotOrg); // a conflicted claim reads as none → refused
+          vnetOrgNonce = ownerClaim(vnetObj.tags); // a conflicted claim reads as none → refused
         } catch {
           vnetOrgNonce = undefined;
         }
@@ -260,12 +260,12 @@ export class AzureNetworkService {
         location: region,
         ipConfigurations: [{ name: 'ipconfig1', subnet: { id: subnetId }, privateIPAllocationMethod: 'Dynamic' }],
         ...(opts?.nsgId ? { networkSecurityGroup: { id: opts.nsgId } } : {}),
-        tags: { ...tags, [TAG.managedBy]: MANAGED_BY_VALUE }, // managedBy LAST — never overridable (review)
+        tags: withManagedMark(tags), // managedBy LAST — never overridable (review)
       })) : await client.networkInterfaces.beginCreateOrUpdateAndWait(rg, name, {
         location: region,
         ipConfigurations: [{ name: 'ipconfig1', subnet: { id: subnetId }, privateIPAllocationMethod: 'Dynamic' }],
         ...(opts?.nsgId ? { networkSecurityGroup: { id: opts.nsgId } } : {}),
-        tags: { ...tags, [TAG.managedBy]: MANAGED_BY_VALUE }, // managedBy LAST — never overridable (review)
+        tags: withManagedMark(tags), // managedBy LAST — never overridable (review)
       }));
       return nic.id ?? '';
     } catch (err) {
@@ -281,7 +281,7 @@ export class AzureNetworkService {
    * reused/edited (codex R1-B1/M9). Returns the subnet id. ⛔ LIVE (creates when absent); tests mock the SDK.
    */
   async ensureVnetSubnet(account: AccountRef, rg: string, region: string, orgNonce: string): Promise<string> {
-    const VNET = 'spot-vnet';
+    const VNET = installedNamesFor(orgNonce).azureNetwork;
     const SUBNET = 'default';
     try {
       const client = this.clientFor(account);
@@ -291,14 +291,14 @@ export class AzureNetworkService {
         if (!managedByApp(tags)) {
           throw new SafeAzureError(`vnet "${VNET}" exists in ${rg} but is not managed by this tool — refusing to reuse it`);
         }
-        if (!tagHoldsExactly(tags, TAG.spotOrg, orgNonce)) {
+        if (!claimedByOrg(tags, orgNonce)) {
           throw new SafeAzureError(`vnet "${VNET}" in ${rg} belongs to another organization — refusing to share network plumbing across orgs`);
         }
       } else {
         await client.virtualNetworks.beginCreateOrUpdateAndWait(rg, VNET, {
           location: region,
           addressSpace: { addressPrefixes: ['10.20.0.0/16'] },
-          tags: { [TAG.spotOrg]: orgNonce, [TAG.managedBy]: MANAGED_BY_VALUE }, // managedBy LAST — never overridable
+          tags: orgClaimTags(orgNonce),
         });
       }
       const subnet = await getOrNull(client.subnets.get(rg, VNET, SUBNET));
@@ -339,7 +339,7 @@ export class AzureNetworkService {
             sourceAddressPrefix: '*', sourcePortRange: '*', destinationAddressPrefix: '*', destinationPortRange: '*',
           },
         ],
-        tags: { ...tags, [TAG.managedBy]: MANAGED_BY_VALUE }, // managedBy LAST — never overridable
+        tags: withManagedMark(tags), // managedBy LAST — never overridable
       })) : await client.networkSecurityGroups.beginCreateOrUpdateAndWait(rg, name, {
         location: region,
         securityRules: [
@@ -353,7 +353,7 @@ export class AzureNetworkService {
             sourceAddressPrefix: '*', sourcePortRange: '*', destinationAddressPrefix: '*', destinationPortRange: '*',
           },
         ],
-        tags: { ...tags, [TAG.managedBy]: MANAGED_BY_VALUE }, // managedBy LAST — never overridable
+        tags: withManagedMark(tags), // managedBy LAST — never overridable
       }));
       if (!nsg.id) throw new Error('NSG create returned no id');
       return nsg.id;
@@ -456,7 +456,7 @@ export class AzureNetworkService {
           location: p.region,
           sku: { name: 'Standard' },
           publicIPAllocationMethod: 'Static',
-          tags: { [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+          tags: { ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
         });
         made.pip = `${p.bastionName}-pip`;
         pipId = pip.id;
@@ -468,7 +468,7 @@ export class AzureNetworkService {
         // a reused host keeps its own tags exactly (rewriting them could drop an earlier creation marker)
         tags: existingHost
           ? ((existingHost.tags ?? {}) as Record<string, string>)
-          : { [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+          : { ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
       });
       return host.id ?? '';
     } catch (err) {
@@ -540,13 +540,13 @@ export class AzureNetworkService {
           sku: { name: 'Standard' },
           publicIPAllocationMethod: 'Static',
           // extraTags FIRST so the isolation claims always win (create-box passes spotCreateId provenance — R3-M4)
-          tags: { ...extraTags, [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+          tags: { ...extraTags, ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
         })) : await client.publicIPAddresses.beginCreateOrUpdateAndWait(nicRg, ipName, {
           location: region,
           sku: { name: 'Standard' },
           publicIPAllocationMethod: 'Static',
           // extraTags FIRST so the isolation claims always win (create-box passes spotCreateId provenance — R3-M4)
-          tags: { ...extraTags, [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+          tags: { ...extraTags, ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
         }));
         createdThisCall = true;
         ipId = created.id;

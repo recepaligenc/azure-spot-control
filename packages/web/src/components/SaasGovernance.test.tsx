@@ -33,7 +33,7 @@ const REGULAR = { ...SPOT, azureId: SPOT.azureId.replace('legacy-1', 'ondemand-1
 
 const ok = (over: Partial<UnmanagedReportV1> = {}): UnmanagedReportV1 => ({
   vms: [SPOT, REGULAR],
-  accounts: [{ accountId: 'a1', name: 'eng-acct', status: 'ok', vmCount: 2 }],
+  accounts: [{ accountId: 'a1', name: 'eng-acct', nameGeneration: 1, status: 'ok', vmCount: 2 }],
   ...over,
 });
 
@@ -113,6 +113,15 @@ describe('SaasGovernance (GAP-CONN A1 — Existing VMs)', () => {
     arm(ok({ vms: [], accounts: [{ accountId: 'a1', name: 'eng-acct', status: 'ok', vmCount: 0 }] }));
     renderIt();
     expect(await screen.findByText(/All accounts read successfully — no unmanaged VMs found/)).toBeInTheDocument();
+  });
+
+  it.each([[2, 'managedBy=idlezero'], [undefined, null]] as const)('taking under management names the tag of the machine\'s own connection (generation %s)', async (nameGeneration, tag) => {
+    arm(ok({ vms: [SPOT], accounts: [{ accountId: 'a1', name: 'eng-acct', nameGeneration, status: 'ok', vmCount: 1 }] }));
+    renderIt('admin');
+    await userEvent.click(await screen.findByRole('button', { name: 'Take legacy-1 under management' }));
+    const line = (await screen.findByText(/organization tags are written/)).textContent;
+    expect(line).toContain(tag ? `The ${tag} and organization tags` : 'The management and organization tags');
+    expect(line).not.toContain('spot-gatekeeper');
   });
 
   it('admin adopt: opens the consequence modal and posts accountId + azureId (account binding)', async () => {

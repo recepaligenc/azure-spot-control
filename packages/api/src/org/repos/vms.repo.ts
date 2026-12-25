@@ -1,7 +1,7 @@
-import type { BoxEnvironmentV1, StartOperatorAction, WorkloadType } from '@spot/contracts';
+import type { BoxEnvironmentV1, StartOperatorAction, WorkloadType } from '@idlezero/contracts';
 import { randomBytes } from 'node:crypto';
-import { unambiguousTagValue } from '../../azure/spot-org-gate';
-import { TAG } from '../../azure/vm-tags';
+import { NAME_GENERATIONS, OWNERSHIP_NAMES } from '../../azure/ownership-names';
+import { markedCreateId } from '../../azure/spot-org-gate';
 import type { ClientSession } from 'mongodb';
 import { Injectable } from '@nestjs/common';
 import type { Document } from 'mongodb';
@@ -277,7 +277,7 @@ export class MongoVmsRepo extends OrgScopedRepo<VmDoc> {
       (!current.vmId || current.vmId === token.vmId) && !!token.vmId &&
       ((current.createId === current._id && current.createdVmId === token.vmId) ||
         (!current.createdVmId && current.createNameLock === true &&
-          unambiguousTagValue(doc.tagsJson, TAG.spotCreateId) === current._id));
+          markedCreateId(doc.tagsJson) === current._id));
     if ((current.observedPowerVersion ?? 0) !== token.powerVersion - 1 && !firstCreatedObservation) return false;
     const replacement = !!token.vmId && !!current.vmId && token.vmId !== current.vmId;
     if (replacement && current.vmIdSeenAt && new Date(current.vmIdSeenAt) >= token.readStartedAt) return false;
@@ -625,7 +625,7 @@ export class MongoVmsRepo extends OrgScopedRepo<VmDoc> {
             this.assertOrgStamp(ctx, discovered);
             if (discovered._id !== azureId || discovered.accountId !== reservation.accountId || discovered.deleting ||
               (reservation.createdVmId && discovered.vmId && reservation.createdVmId !== discovered.vmId) ||
-              (discovered.vmId && !reservation.createdVmId && unambiguousTagValue(discovered.tagsJson, TAG.spotCreateId) !== id)) {
+              (discovered.vmId && !reservation.createdVmId && markedCreateId(discovered.tagsJson) !== id)) {
               throw new Error(`server ${id} could not be confirmed: ${azureId} is held by a row this confirm must not remove`);
             }
             // Transfer observation identity/version and complete marker/version pairs together.
@@ -704,7 +704,7 @@ export class MongoVmsRepo extends OrgScopedRepo<VmDoc> {
     // the decision above was made on a SNAPSHOT (review W4B-C2): the write applies only while the destination row still
     // is what was judged — the same instance id and still naming this reservation as its create — otherwise nothing
     const r = await this.coll(ctx).updateOne(
-      { _id: landed._id, vmId: landed.vmId ?? null, [`tagsJson.${'spotCreateId'}`]: reservation._id } as never,
+      { _id: landed._id, vmId: landed.vmId ?? null, $or: NAME_GENERATIONS.map((g) => ({ [`tagsJson.${OWNERSHIP_NAMES[g].createId}`]: reservation._id })) } as never,
       { $set: set } as never,
       session ? { session } : undefined,
     );

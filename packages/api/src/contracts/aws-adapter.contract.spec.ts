@@ -6,7 +6,7 @@ import {
   type AwsAdapterErrorCode,
   type AwsAdapterHealthV1,
   type AwsAdapterInventoryV1,
-  type AwsAdapterVendorStatusV1,
+  type AwsAdapterNamesV1, AwsAdapterVendorStatusV1,
   type AwsAdapterVmV1,
   type AwsAdapterPowerPreparedV1,
   type AwsAdapterIntentPreparedV1,
@@ -16,7 +16,8 @@ import {
   type AwsAdapterTagV1,
   type AwsAdapterCostPreparedV1,
   type AwsAdapterCostDispatchV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
+import { NAME_GENERATIONS } from '../azure/ownership-names';
 import { awsBillingPolicy } from '../providers/aws/aws-billing-policy';
 import { awsManagedCostSnapshot } from '../providers/aws/aws-cost-snapshot';
 import type { CloudConnectionDoc } from '../org/mt-cloud-connections/cloud-connections.repo';
@@ -65,6 +66,7 @@ const HEALTH_STATUSES: Record<AwsAdapterHealthV1['status'], true> = { ok: true, 
 const errorKeys: Record<keyof AwsAdapterError, true> = { code: true, message: true };
 const healthKeys: Record<keyof AwsAdapterHealthV1, true> = { status: true };
 const vendorKeys: Record<keyof AwsAdapterVendorStatusV1, true> = { vendor: true };
+const namesKeys: Record<keyof AwsAdapterNamesV1, true> = { namesTables: true };
 const inventoryKeys: Record<keyof AwsAdapterInventoryV1, true> = { resources: true, complete: true, errors: true, asOf: true };
 const vmKeys: Record<keyof AwsAdapterVmV1, true> = { region: true, instance: true, localStorage: true, powerFacts: true };
 const vmInstanceKeys: Record<keyof AwsAdapterVmV1['instance'], true> = { instanceId: true, name: true, state: true, instanceType: true, instanceLifecycle: true, rootDeviceType: true };
@@ -82,6 +84,7 @@ const FIXTURES: Fixture[] = [
   { file: 'health-ok.json', keys: Object.keys(healthKeys) },
   { file: 'health-degraded.json', keys: Object.keys(healthKeys) },
   { file: 'vendor-configured.json', keys: Object.keys(vendorKeys) },
+  { file: 'names-tables.json', keys: Object.keys(namesKeys) },
   { file: 'error-vendor-unconfigured.json', keys: Object.keys(errorKeys) },
   { file: 'error-unauthenticated.json', keys: Object.keys(errorKeys) },
   { file: 'error-adapter-unconfigured.json', keys: Object.keys(errorKeys) },
@@ -147,6 +150,10 @@ describe('aws-adapter wire contract fixtures', () => {
 
   it('the vendor fixture says configured', () => {
     expect((JSON.parse(read('vendor-configured.json')) as AwsAdapterVendorStatusV1).vendor).toBe('configured');
+  });
+
+  it('the names fixture lists every name generation this API knows', () => {
+    expect((JSON.parse(read('names-tables.json')) as AwsAdapterNamesV1).namesTables).toEqual([...NAME_GENERATIONS]);
   });
 
   it('the read answers carry exactly the nested keys of their types', () => {

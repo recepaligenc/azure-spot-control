@@ -2,8 +2,8 @@
 
 Owner decision, 2026-11-03: **400 KiB (409,600 bytes), warning only**.
 
-`corepack yarn workspace @spot/web build` measures the production output automatically.
-To measure an existing build, run `corepack yarn workspace @spot/web bundle:budget`.
+`corepack yarn workspace @idlezero/web build` measures the production output automatically.
+To measure an existing build, run `corepack yarn workspace @idlezero/web bundle:budget`.
 The build writes `dist/bundle-budget.json` with each counted asset and its size.
 
 The metric sums separately gzip-compressed (level 9) JavaScript and CSS files in

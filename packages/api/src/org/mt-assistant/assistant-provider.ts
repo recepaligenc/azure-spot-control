@@ -1,4 +1,4 @@
-import type { AssistantSourceV1 } from '@spot/contracts';
+import type { AssistantSourceV1 } from '@idlezero/contracts';
 import type { ToolCall } from './assistant-tools';
 
 /**

@@ -12,7 +12,7 @@ import {
   type DeleteBoxInputV1,
   type RenameBoxTemplateRequestV1,
   type TemplateSettingV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 const known = <T>(value: T): TemplateSettingV1<T> => ({ kind: 'known', value });
 

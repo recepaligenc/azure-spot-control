@@ -1,4 +1,4 @@
-import type { AuditEntry } from '@spot/contracts';
+import type { AuditEntry } from '@idlezero/contracts';
 
 /** The server returns at most this many rows, org-wide (`listRecentByActions(…, 200)` in mt-saas-feed.module.ts). */
 export const EVICTION_HISTORY_LIMIT = 200;

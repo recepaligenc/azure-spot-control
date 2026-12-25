@@ -9,7 +9,7 @@ import {
   mergeProviderResult, providerNeedsAction,
   type DiscoveryResultV1, type ExpressGrantPreviewV2, type ExpressGrantPreviewV3, type ExpressProviderJournalEntryV1,
   type ExpressProviderResultV1, type MtAccountExpressStatusV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { Scenario } from './scenarios';
 
 /** The API's `ExpressScopeRefused` message, verbatim (a web test reads the API source and pins it). */

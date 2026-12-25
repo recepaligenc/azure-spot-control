@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
-import type { AssistantSettingsV1 } from '@spot/contracts';
+import type { AssistantSettingsV1 } from '@idlezero/contracts';
 import { ASSISTANT_SETTINGS_DEFAULTS } from '../../../../contracts/src/m-assistant';
 import type { MtAuditService } from '../mt-audit/mt-audit.service';
 import type { OrgStore } from '../org-store';

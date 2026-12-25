@@ -16,7 +16,7 @@ import type { OrgContext } from '../src/org/org.service';
  * representative case is "baseline 0 must match a MISSING `quarantineVersion`", which a fresh-collection test with
  * the field always present would never exercise.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oQuarVer';
 const ctx = { orgId: ORG } as OrgContext;
 const VM = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/box';
@@ -40,7 +40,7 @@ describe('quarantineVersion — compare-and-set against EXISTING rows that have 
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, never fixed: e2e.sh gives each RUN its own database and jest-e2e.setup.ts each WORKER its own.
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_quarver`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_quarver`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();

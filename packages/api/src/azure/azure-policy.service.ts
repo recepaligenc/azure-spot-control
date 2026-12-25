@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PolicyInsightsClient } from '@azure/arm-policyinsights';
-import type { VmPolicyCompliance } from '@spot/contracts';
+import type { VmPolicyCompliance } from '@idlezero/contracts';
 import { AccountRef, credentialFor } from './azure-credential';
 import { safeAzureMessage } from './azure-error';
 

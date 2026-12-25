@@ -1,4 +1,4 @@
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 import type { ConnectionChip } from './connectionState';
 

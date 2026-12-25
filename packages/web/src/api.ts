@@ -1,29 +1,29 @@
-import type { CompleteLandedAttemptResultV1 } from '@spot/contracts';
-import type { RefundHoldReviewV1, RefundReviewRequestV1, RefundDecisionPreviewV1, RefundDecisionConfirmV1, RefundOutsideAttestationV1 } from '@spot/contracts';
-import type { CloudConnectionInput, CloudConnectionV1, CloudInventoryV1, CloudReadinessV1, CloudSetupArtifactV1, GcpSigningKeyMetadataV1, GcpSigningKeyVerifyV1 } from '@spot/contracts';
-import type { AzureInteractiveConnectionV1, AzureInteractiveVmV1, AzureInteractivePowerResultV1 } from '@spot/contracts';
-import type { SizePriceListV1, EvictionHistory, QuotaIncreaseResult, SystemHealth, VmPlan } from '@spot/contracts';
+import type { CompleteLandedAttemptResultV1 } from '@idlezero/contracts';
+import type { RefundHoldReviewV1, RefundReviewRequestV1, RefundDecisionPreviewV1, RefundDecisionConfirmV1, RefundOutsideAttestationV1 } from '@idlezero/contracts';
+import type { CloudConnectionInput, CloudConnectionV1, CloudInventoryV1, CloudReadinessV1, CloudSetupArtifactV1, GcpSigningKeyMetadataV1, GcpSigningKeyVerifyV1 } from '@idlezero/contracts';
+import type { AzureInteractiveConnectionV1, AzureInteractiveVmV1, AzureInteractivePowerResultV1 } from '@idlezero/contracts';
+import type { SizePriceListV1, EvictionHistory, QuotaIncreaseResult, SystemHealth, VmPlan } from '@idlezero/contracts';
 import type {
   EventSourceView, EventDeliveryPageV1, EventSourcePrereqV1, CreateEventSourceRequestV1, EventSourceCreatedV1,
-} from '@spot/contracts';
-import type { ExpressConnectAttemptV1, DiscoveryResultV1, MtConnectorHealthV1 } from '@spot/contracts';
-import type { OwnershipOperationViewV1, OwnershipReceiptV1, ReleaseResponseV1 } from '@spot/contracts';
-import type { SshKeyListV1, SavedSshKeyV1, SaveSshKeyRequestV1, SshVerifyChallengeV1, BoxSshKeysV1 } from '@spot/contracts';
-import type { DiscoveredVmV1, ObservationScopeV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1 } from '@spot/contracts';
-import type { VmSizeCatalogV1, SelectedSizePriceV1, RegionListV1 } from '@spot/contracts';
-import type { ProjectBudgets, ScopedBudget } from '@spot/contracts';
-import type { CapabilityStatusV1, ToggleableCapabilityKey } from '@spot/contracts';
+} from '@idlezero/contracts';
+import type { ExpressConnectAttemptV1, DiscoveryResultV1, MtConnectorHealthV1 } from '@idlezero/contracts';
+import type { OwnershipOperationViewV1, OwnershipReceiptV1, ReleaseResponseV1 } from '@idlezero/contracts';
+import type { SshKeyListV1, SavedSshKeyV1, SaveSshKeyRequestV1, SshVerifyChallengeV1, BoxSshKeysV1 } from '@idlezero/contracts';
+import type { DiscoveredVmV1, ObservationScopeV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1 } from '@idlezero/contracts';
+import type { VmSizeCatalogV1, SelectedSizePriceV1, RegionListV1 } from '@idlezero/contracts';
+import type { ProjectBudgets, ScopedBudget } from '@idlezero/contracts';
+import type { CapabilityStatusV1, ToggleableCapabilityKey } from '@idlezero/contracts';
 import type {
   BoxOperationV1, ConfirmKeptDiskDeleteGoneResultV1, DeleteBoxInputV1, DeleteKeptDiskInputV1, DeleteKeptDiskResultV1, KeptDiskStatusV1, KeptDisksViewV1,
   ReleaseKeptDiskHoldResultV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type {
   AssistantAskRequestV1, AssistantAskResponseV1, AssistantSettingsV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type {
   BoxTemplateV1, CreateAttemptLeftoverV1, CreateAttemptStatusResolvedV1, CreateBoxTemplateRequestV1,
   MarkAttemptCheckedResultV1, RenameBoxTemplateRequestV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 // Thin fetch wrapper. Same-origin (Caddy serves UI + proxies /api), so the
 // session cookie rides along automatically. Handles the double-submit CSRF
 // contract and 401 (session expiry) centrally so no call site can forget them.
@@ -278,10 +278,10 @@ function throwForStatus(res: Response, body: unknown): never {
   throw new ApiError(res.status, messageOf(eb, res.statusText), eb?.code, eb?.retryAfterSec, planLimit, structured);
 }
 
-// ---- types — the shared API contracts live in @spot/contracts and are re-exported
+// ---- types — the shared API contracts live in @idlezero/contracts and are re-exported
 // here, so existing call sites keep importing them from '../api' (bidirectional
 // isolation, §4.0: the mock layer imports the SAME contracts, never this app's code).
-export type * from '@spot/contracts';
+export type * from '@idlezero/contracts';
 import { currentMtdRange } from './lib/mtdRange';
 import type {
   Health,
@@ -323,7 +323,7 @@ import type {
   CostEstimateResultV1,
   BoxEnvironmentV1,
   CreateBoxResponseExtrasV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 export type PlanTier = 'free' | 'standard' | 'professional' | 'enterprise';
 export interface BillingMe {
@@ -341,7 +341,7 @@ export interface OrgMember {
   role: string;
 }
 /** The org-scoped VM projection returned by the multi-tenant `mt-*` routes (SafeVm) — a subset of `Vm`,
- *  used during the rank-3 UI migration. Kept local (not in @spot/contracts) until the migration settles. */
+ *  used during the rank-3 UI migration. Kept local (not in @idlezero/contracts) until the migration settles. */
 /**
  * One row of a box's TIMELINE — the org's own audit rows for this VM, newest first.
  *
@@ -349,7 +349,7 @@ export interface OrgMember {
  * the actor may be a removed user, or may never have been one — `system:reconcile` and `system:access-watch`
  * are the platform acting on its own. The screen shows the recorded id in that case rather than inventing a name.
  */
-export interface MtVmAuditEntry { stopCause?: import('@spot/contracts').StopCauseProvenance;
+export interface MtVmAuditEntry { stopCause?: import('@idlezero/contracts').StopCauseProvenance;
   id: string;
   actorUserId: string;
   actorName: string | null;
@@ -359,7 +359,7 @@ export interface MtVmAuditEntry { stopCause?: import('@spot/contracts').StopCaus
 }
 
 export interface MtVm {
-  stopCauseMarker?: import('@spot/contracts').StopCauseMarker;
+  stopCauseMarker?: import('@idlezero/contracts').StopCauseMarker;
   id: string;
   azureId: string;
   /** The org account this box is reached through (lets an account's removal say how many boxes it takes). */
@@ -417,8 +417,8 @@ export interface MtVm {
   ownershipOperation?: OwnershipOperationViewV1;
 }
 // ── Per-box detail view shapes (M9 idle / workload + M10 access + schedule). The idle/access shapes are the
-// shared @spot/contracts DTOs (VmIdleStatus / VmIdlePolicyView / AccessViewV1 / KeepAwakeResult — re-exported
-// above via `export type * from '@spot/contracts'`); the mock serves them FAITHFULLY so the seam-swap to the
+// shared @idlezero/contracts DTOs (VmIdleStatus / VmIdlePolicyView / AccessViewV1 / KeepAwakeResult — re-exported
+// above via `export type * from '@idlezero/contracts'`); the mock serves them FAITHFULLY so the seam-swap to the
 // real /mt/idle/* + /v1/mt/vms/:id/access* routes is mechanical. Only the per-box schedule view (which the
 // legacy single-tenant client carries as part of `Vm`) is declared locally for the mt projection. ──
 export interface MtVmSchedule {
@@ -433,11 +433,11 @@ export interface MtVmSchedule {
 export interface MtEvictionRow { sku: string; region: string; evictions: number; advisory: string }
 /** Spot advisory summary — evictions, capacity-blocks and quota-blocks kept DISTINCT (DOMAIN §4). */
 export interface MtEviction { evictions30d: number; capacityBlockedNow: number; quotaBlockedNow: number; perSku: MtEvictionRow[];
-  causeCoverage?: import('@spot/contracts').StopCauseSummary | { provenance: 'legacy' } }
+  causeCoverage?: import('@idlezero/contracts').StopCauseSummary | { provenance: 'legacy' } }
 // `vmId`/`vmName` (UI-F-010, additive, optional): the machine a machine event is about, set by the server feed — the
 // platform machine id while the machine is mirrored, and its name (the Azure name for one no longer mirrored). Absent on an
 // organisation notice and on data from a server that predates the field.
-export interface MtNotification { stopCause?: import('@spot/contracts').StopCauseProvenance; id: string; kind: 'eviction' | 'idle' | 'budget' | 'health' | 'cost'; text: string; at: string;
+export interface MtNotification { stopCause?: import('@idlezero/contracts').StopCauseProvenance; id: string; kind: 'eviction' | 'idle' | 'budget' | 'health' | 'cost'; text: string; at: string;
   vmId?: string; vmName?: string }
 // Matches the REAL org activity feed (GET /mt/activity, MtSaasFeedModule → audit rows adapted to actor/action/target).
 export interface MtActivityEntry { id: string; at: string; actor: string; action: string; target: string }
@@ -450,6 +450,8 @@ export interface MtAccount { id: string; cloud: 'azure' | 'aws' | 'gcp'; name: s
   source?: 'sp-secret' | 'sp-cert' | 'wif' | 'express-app';
   // The account's subscription id (real API rows carry it) — shown/pre-filled by the Manage → Edit form.
   subscriptionId?: string;
+  /** Which name set this connection writes on the cloud side; absent or null = not known. */
+  nameGeneration?: import('@idlezero/contracts').NameGeneration | null;
   /** Directory routing hint only; Microsoft must authorize the current user's access separately. */
   azureTenantId?: string | null;
   // The SP application (client) id — non-secret; pre-fills the verify panel's cost-grant az command. Null for WIF.
@@ -481,7 +483,7 @@ export interface MtAccount { id: string; cloud: 'azure' | 'aws' | 'gcp'; name: s
   lastMonitoringError?: string | null;
   lastMonitoringErrorCategory?: 'forbidden' | 'unauthorized' | 'transient' | null;
   /** GRANT-1 W4: present ONLY on express accounts — which permission manifest it holds and its provider readiness. */
-  express?: import('@spot/contracts').MtAccountExpressStatusV1;
+  express?: import('@idlezero/contracts').MtAccountExpressStatusV1;
 }
 // The REAL /mt/accounts row (the API's SafeMtAccount): STRUCTURED health + no display fields. The mock returns the
 // display row (MtAccount) directly, so the projection below normalizes BOTH shapes — before it existed the Manage
@@ -489,6 +491,7 @@ export interface MtAccount { id: string; cloud: 'azure' | 'aws' | 'gcp'; name: s
 interface SafeMtAccountRow {
   id: string; name: string; subscriptionId: string; source: 'wif' | 'sp-cert' | 'sp-secret' | 'express-app'; isDefault: boolean;
   createdAt: string; lastTokenOkAt: string | null; lastError: string | null;
+  nameGeneration?: import('@idlezero/contracts').NameGeneration | null;
   azureTenantId?: string | null;
   scopeRg?: string | null; lastRoleOkAt?: string | null; lastRoleError?: string | null; lastRoleBoxCount?: number | null;
   lastCostOkAt?: string | null; lastCostError?: string | null; lastCostErrorCategory?: 'forbidden' | 'unauthorized' | 'transient' | null;
@@ -497,7 +500,7 @@ interface SafeMtAccountRow {
   costAcknowledgedAt?: string | null;
   declaredGrants?: { networkContributor?: string | null; monitoringReader?: string | null };
   clientId?: string | null;
-  express?: import('@spot/contracts').MtAccountExpressStatusV1;
+  express?: import('@idlezero/contracts').MtAccountExpressStatusV1;
   health: { status: 'ok' | 'token-error' | 'role-blocked' | 'cost-blocked' | 'secret-expired' | 'secret-expiring' | 'unchecked'; detail: string; secretDaysLeft: number | null };
 }
 const ACCOUNT_IDENTITY: Record<SafeMtAccountRow['source'], string> = {
@@ -517,6 +520,7 @@ function toAccountRow(row: MtAccount | SafeMtAccountRow): MtAccount {
   return {
     id: r.id, cloud: 'azure', name: r.name, subscriptionId: r.subscriptionId,
     azureTenantId: r.azureTenantId ?? null,
+    nameGeneration: r.nameGeneration ?? null,
     identity: ACCOUNT_IDENTITY[r.source] ?? r.source,
     health: ACCOUNT_HEALTH_DISPLAY[r.health.status] ?? 'degraded',
     healthStatus: r.health.status,
@@ -540,18 +544,18 @@ function toAccountRow(row: MtAccount | SafeMtAccountRow): MtAccount {
   };
 }
 /** Cost summary — billed lags, recent days are a GAP not $0; idle = disk + public IP (compute off) — never "free" (DOMAIN §3). */
-// `MtCost` is imported from @spot/contracts — it used to be re-declared here and had already drifted from the
+// `MtCost` is imported from @idlezero/contracts — it used to be re-declared here and had already drifted from the
 // API's copy (see the contracts declaration). One shape, one home.
-import type { MtCost } from '@spot/contracts';
+import type { MtCost } from '@idlezero/contracts';
 export type { MtCost };
-export type { EventSourceView, EventDeliveryPageV1, EventDeliveryRowV1, EventSourcePrereqV1, CreateEventSourceRequestV1, EventSourceCreatedV1 } from '@spot/contracts';
+export type { EventSourceView, EventDeliveryPageV1, EventDeliveryRowV1, EventSourcePrereqV1, CreateEventSourceRequestV1, EventSourceCreatedV1 } from '@idlezero/contracts';
 // `comparable=false` (estimate undercount or cross-currency) ⇒ the UI must NOT show a confident over/under verdict
 // (cost gate). `unbudgeted` marks a spend row with no target (untagged 'Unallocated' or an un-budgeted project) so it
 // renders as spend-without-verdict, never "0% · OK".
 export interface MtBudgetRow { scope: string; budgetUsd: number; spentUsd: number; thresholdPct: number; currency: string; spentBasis?: 'estimate' | 'billed'; comparable?: boolean; currencyMismatch?: boolean; unbudgeted?: boolean }
 /**
  * GET /mt/budget — the ORGANISATION-WIDE budget and this month's spend against it (MtBudgetService.get; the API's
- * `BudgetView`, which lives outside @spot/contracts). `target` 0 = no org budget set. `spent` is billed when
+ * `BudgetView`, which lives outside @idlezero/contracts). `target` 0 = no org budget set. `spent` is billed when
  * `spentBasis` is 'billed', otherwise the compute + disk + IP estimate that leaves network out. `comparable` is true only
  * for a complete billed spend in the budget's currency — anything else gets no over/under verdict (DOMAIN §3).
  */
@@ -565,13 +569,13 @@ export interface MtOrgBudget {
 export interface MtFinanceRow { account: string; cloud: 'azure' | 'aws' | 'gcp'; wholeSubMtdUsd: number | null; managedSliceUsd: number | null; currency: string; access: 'ok' | 'forbidden' | 'unauthorized' | 'unavailable' }
 export interface MtMember { id: string; name: string; scope: string; role: string; status: 'active' | 'invited' }
 export interface MtOrgSummary { id: string; name: string; boxes: number; spend: number | null /* null = cost aggregation not wired: renders "—", never $0 */; currency: string; state: 'active' | 'suspended' | 'review' }
-// One row of GET /mt/domains — exactly the server's MtDomainV1 (UI-F-014: the web copy had drifted to a string `tls` and a
+// One row of GET /v1/mt/domains — exactly the server's MtDomainV1 (UI-F-014: the web copy had drifted to a string `tls` and a
 // short ownership union, so the real list crashed the Domains screen while the mock, which faked the same drift, stayed green).
 // `boxes` (UI-F-009): the hosts mapped under the domain with whether each one routes — the box page's only source of a
 // box's address. Absent from an older server, so a reader treats "absent" as "unknown", never as a host.
 // `accountId` (UI-F-008): the account the domain is bound to — the create wizard offers a domain only for its account.
 export type MtDomain = MtDomainV1;
-import type { MtDomainV1, DomainChallengeV1, DomainCapabilitiesV1 } from '@spot/contracts';
+import type { MtDomainV1, DomainChallengeV1, DomainCapabilitiesV1 } from '@idlezero/contracts';
 export interface MtSettings { idleDev: boolean; idleServing: boolean; defaultSchedule: string; defaultAccess: 'public' | 'private'; resourceCap: number; retentionDays: number; theme: string; scheduleTzDefault: string /* org-default IANA tz for box schedules (TZ-4); a per-box scheduleTz overrides it */;
   /* C1 §5.5 on-demand spend guardrails (USD/month, compute-only). null = that guard is OFF. Enforced server-side on create. */
   onDemandConfirmThresholdUsd?: number | null; onDemandMonthlyCapUsd?: number | null }
@@ -580,8 +584,8 @@ export interface MtSettings { idleDev: boolean; idleServing: boolean; defaultSch
 export interface MtPermissionRow { capability: string; requiredRole: string; status: 'required' | 'optional-default-on' | 'optional-contextual' | 'covered' | 'requested-ahead' | 'denied'; scope?: 'rg' | 'subscription' | 'user-choice'; requestedAt?: 'connect-step-6' | 'contextual' | null; evidence?: { kind: 'live-probed' | 'disclosed-not-provable' | 'none'; state?: 'ok' | 'blocked' | 'unauthorized' | 'unknowable'; at?: string } }
 // Per-seat PRICE is owned by Stripe (not modelled server-side), so it is intentionally absent — no fabricated
 // currency/amount (DOMAIN §3 honesty). seatsTotal null = unlimited (Enterprise); renews null = Free/no sub.
-export type { BillingInterval } from '@spot/contracts'; // ONE declaration (see contracts/billing-interval.ts)
-import type { BillingInterval } from '@spot/contracts';
+export type { BillingInterval } from '@idlezero/contracts'; // ONE declaration (see contracts/billing-interval.ts)
+import type { BillingInterval } from '@idlezero/contracts';
 export interface PlatformSubRow {
   rootOrgId: string; orgName: string; planTier: string; planLabel: string; status: string;
   billingInterval: BillingInterval | null; currentPeriodEnd: string | null; pendingDowngradeTier: string | null;
@@ -649,13 +653,13 @@ export interface PlatformRefundOutcome {
 
 export const api = {
   cloudConnections: {
-    cost: (id: string) => request<import('@spot/contracts').CloudCostCacheV1>(`/mt/cloud-connections/${id}/cost`),
-    approveCost: (id: string, input: { expectedGeneration: number; approvalId: string; maxRequests: number; acknowledgePaidQueries: boolean }) => request<import('@spot/contracts').CloudCostAllowanceV1>(`/mt/cloud-connections/${id}/cost/approve`, { method: 'POST', body: JSON.stringify(input) }),
+    cost: (id: string) => request<import('@idlezero/contracts').CloudCostCacheV1>(`/mt/cloud-connections/${id}/cost`),
+    approveCost: (id: string, input: { expectedGeneration: number; approvalId: string; maxRequests: number; acknowledgePaidQueries: boolean }) => request<import('@idlezero/contracts').CloudCostAllowanceV1>(`/mt/cloud-connections/${id}/cost/approve`, { method: 'POST', body: JSON.stringify(input) }),
     queryCost: (id: string, input: { expectedGeneration: number; budgetId: string; requestId: string; acknowledgePaidQuery: boolean }) => request<unknown>(`/mt/cloud-connections/${id}/cost/query`, { method: 'POST', body: JSON.stringify(input) }),
     revokeCost: (id: string, input: { expectedGeneration: number; budgetId: string }) => request<{ revoked: boolean }>(`/mt/cloud-connections/${id}/cost/revoke`, { method: 'POST', body: JSON.stringify(input) }),
-    prepareBilling: (id: string, input: import('@spot/contracts').AwsBillingPrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/billing/prepare`, { method: 'POST', body: JSON.stringify(input) }),
-    verifyBilling: (id: string, input: import('@spot/contracts').AwsBillingVerifyV1) => request<{ generation: number; trustVerified: boolean; costPermissionChecked: false; billedQueries: 0 }>(`/mt/cloud-connections/${id}/billing/verify`, { method: 'POST', body: JSON.stringify(input) }),
-    revokeBilling: (id: string, input: import('@spot/contracts').AwsBillingPrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/billing/revoke`, { method: 'POST', body: JSON.stringify(input) }),
+    prepareBilling: (id: string, input: import('@idlezero/contracts').AwsBillingPrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/billing/prepare`, { method: 'POST', body: JSON.stringify(input) }),
+    verifyBilling: (id: string, input: import('@idlezero/contracts').AwsBillingVerifyV1) => request<{ generation: number; trustVerified: boolean; costPermissionChecked: false; billedQueries: 0 }>(`/mt/cloud-connections/${id}/billing/verify`, { method: 'POST', body: JSON.stringify(input) }),
+    revokeBilling: (id: string, input: import('@idlezero/contracts').AwsBillingPrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/billing/revoke`, { method: 'POST', body: JSON.stringify(input) }),
     readiness: () => request<CloudReadinessV1>('/mt/cloud-connections/readiness'),
     list: () => request<CloudConnectionV1[]>('/mt/cloud-connections'),
     create: (input: CloudConnectionInput) => request<CloudConnectionV1>('/mt/cloud-connections', { method: 'POST', body: JSON.stringify(input) }),
@@ -664,36 +668,36 @@ export const api = {
     verifySigningKey: (id: string, input: GcpSigningKeyVerifyV1) => request<{ connection: CloudConnectionV1; inventory: CloudInventoryV1 }>(`/mt/cloud-connections/${id}/signing-key/verify`, { method: 'POST', body: JSON.stringify(input) }),
     verify: (id: string) => request<{ connection: CloudConnectionV1; inventory: CloudInventoryV1 }>(`/mt/cloud-connections/${id}/verify`, { method: 'POST', body: '{}' }),
     inventory: (id: string) => request<CloudInventoryV1>(`/mt/cloud-connections/${id}/inventory`),
-    vm: (id: string, resourceId: string) => request<import('@spot/contracts').CloudVmDetailsV1>(`/mt/cloud-connections/${id}/vm?resourceId=${encodeURIComponent(resourceId)}`),
-    prepareControl: (id: string, input: import('@spot/contracts').AwsControlPrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/control/prepare`, { method: 'POST', body: JSON.stringify(input) }),
+    vm: (id: string, resourceId: string) => request<import('@idlezero/contracts').CloudVmDetailsV1>(`/mt/cloud-connections/${id}/vm?resourceId=${encodeURIComponent(resourceId)}`),
+    prepareControl: (id: string, input: import('@idlezero/contracts').AwsControlPrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/control/prepare`, { method: 'POST', body: JSON.stringify(input) }),
     controlSetup: (id: string) => request<CloudSetupArtifactV1>(`/mt/cloud-connections/${id}/control/setup`),
-    verifyControl: (id: string, input: import('@spot/contracts').AwsControlVerifyV1) => request<{ connectionId: string; generation: number; verified: boolean }>(`/mt/cloud-connections/${id}/control/verify`, { method: 'POST', body: JSON.stringify(input) }),
-    revokeControl: (id: string, input: import('@spot/contracts').AwsControlPrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/control/revoke`, { method: 'POST', body: JSON.stringify(input) }),
-    power: (id: string, input: import('@spot/contracts').CloudPowerInputV1) => request<import('@spot/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power`, { method: 'POST', body: JSON.stringify(input) }),
-    powerResult: (id: string, requestId: string) => request<import('@spot/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power/${requestId}`),
-    pendingPower: (id: string, resourceId: string) => request<import('@spot/contracts').CloudPowerPendingV1>(`/mt/cloud-connections/${id}/power-pending?resourceId=${encodeURIComponent(resourceId)}`),
-    powerRequests: (id: string) => request<import('@spot/contracts').CloudPowerResultV1[]>(`/mt/cloud-connections/${id}/power-requests`),
-    resolvePower: (id: string, requestId: string, input: import('@spot/contracts').CloudPowerResolveV1) => request<import('@spot/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power/${requestId}/resolve`, { method: 'POST', body: JSON.stringify(input) }),
-    prepareSchedule: (id: string, input: import('@spot/contracts').AwsSchedulePrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/schedule-access/prepare`, { method: 'POST', body: JSON.stringify(input) }),
+    verifyControl: (id: string, input: import('@idlezero/contracts').AwsControlVerifyV1) => request<{ connectionId: string; generation: number; verified: boolean }>(`/mt/cloud-connections/${id}/control/verify`, { method: 'POST', body: JSON.stringify(input) }),
+    revokeControl: (id: string, input: import('@idlezero/contracts').AwsControlPrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/control/revoke`, { method: 'POST', body: JSON.stringify(input) }),
+    power: (id: string, input: import('@idlezero/contracts').CloudPowerInputV1) => request<import('@idlezero/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power`, { method: 'POST', body: JSON.stringify(input) }),
+    powerResult: (id: string, requestId: string) => request<import('@idlezero/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power/${requestId}`),
+    pendingPower: (id: string, resourceId: string) => request<import('@idlezero/contracts').CloudPowerPendingV1>(`/mt/cloud-connections/${id}/power-pending?resourceId=${encodeURIComponent(resourceId)}`),
+    powerRequests: (id: string) => request<import('@idlezero/contracts').CloudPowerResultV1[]>(`/mt/cloud-connections/${id}/power-requests`),
+    resolvePower: (id: string, requestId: string, input: import('@idlezero/contracts').CloudPowerResolveV1) => request<import('@idlezero/contracts').CloudPowerResultV1>(`/mt/cloud-connections/${id}/power/${requestId}/resolve`, { method: 'POST', body: JSON.stringify(input) }),
+    prepareSchedule: (id: string, input: import('@idlezero/contracts').AwsSchedulePrepareV1) => request<{ connectionId: string; generation: number; artifact: CloudSetupArtifactV1 }>(`/mt/cloud-connections/${id}/schedule-access/prepare`, { method: 'POST', body: JSON.stringify(input) }),
     scheduleSetup: (id: string) => request<CloudSetupArtifactV1>(`/mt/cloud-connections/${id}/schedule-access/setup`),
-    verifySchedule: (id: string, input: import('@spot/contracts').AwsScheduleVerifyV1) => request<{ connectionId: string; generation: number; verified: boolean }>(`/mt/cloud-connections/${id}/schedule-access/verify`, { method: 'POST', body: JSON.stringify(input) }),
-    revokeSchedule: (id: string, input: import('@spot/contracts').AwsSchedulePrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/schedule-access/revoke`, { method: 'POST', body: JSON.stringify(input) }),
-    schedule: (id: string, resourceId: string) => request<import('@spot/contracts').CloudScheduleViewV1>(`/mt/cloud-connections/${id}/schedule?resourceId=${encodeURIComponent(resourceId)}`),
-    saveSchedule: (id: string, input: import('@spot/contracts').CloudScheduleInputV1) => request<import('@spot/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule`, { method: 'POST', body: JSON.stringify(input) }),
-    scheduleOverride: (id: string, input: import('@spot/contracts').CloudOverrideInputV1) => request<import('@spot/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/override`, { method: 'POST', body: JSON.stringify(input) }),
-    scheduleResult: (id: string, requestId: string) => request<import('@spot/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/requests/${requestId}`),
-    resolveSchedule: (id: string, requestId: string, input: import('@spot/contracts').CloudPowerResolveV1) => request<import('@spot/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/requests/${requestId}/resolve`, { method: 'POST', body: JSON.stringify(input) }),
+    verifySchedule: (id: string, input: import('@idlezero/contracts').AwsScheduleVerifyV1) => request<{ connectionId: string; generation: number; verified: boolean }>(`/mt/cloud-connections/${id}/schedule-access/verify`, { method: 'POST', body: JSON.stringify(input) }),
+    revokeSchedule: (id: string, input: import('@idlezero/contracts').AwsSchedulePrepareV1) => request<{ revoked: boolean; generation: number }>(`/mt/cloud-connections/${id}/schedule-access/revoke`, { method: 'POST', body: JSON.stringify(input) }),
+    schedule: (id: string, resourceId: string) => request<import('@idlezero/contracts').CloudScheduleViewV1>(`/mt/cloud-connections/${id}/schedule?resourceId=${encodeURIComponent(resourceId)}`),
+    saveSchedule: (id: string, input: import('@idlezero/contracts').CloudScheduleInputV1) => request<import('@idlezero/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule`, { method: 'POST', body: JSON.stringify(input) }),
+    scheduleOverride: (id: string, input: import('@idlezero/contracts').CloudOverrideInputV1) => request<import('@idlezero/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/override`, { method: 'POST', body: JSON.stringify(input) }),
+    scheduleResult: (id: string, requestId: string) => request<import('@idlezero/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/requests/${requestId}`),
+    resolveSchedule: (id: string, requestId: string, input: import('@idlezero/contracts').CloudPowerResolveV1) => request<import('@idlezero/contracts').CloudIntentResultV1>(`/mt/cloud-connections/${id}/schedule/requests/${requestId}/resolve`, { method: 'POST', body: JSON.stringify(input) }),
     disconnect: (id: string) => request<{ disconnected: true }>(`/mt/cloud-connections/${id}/disconnect`, { method: 'POST', body: '{}' }),
   },
   azureInteractive: {
-    status: () => request<{ enabled: boolean; connections: AzureInteractiveConnectionV1[]; metricContext?: string; directoryHistory?: import('@spot/contracts').AzureDirectoryHistoryV1; discovery?: { configured: boolean; pending: import('@spot/contracts').AzureInteractiveDiscoveryV1[] } }>('/mt/azure-interactive/status'),
+    status: () => request<{ enabled: boolean; connections: AzureInteractiveConnectionV1[]; metricContext?: string; directoryHistory?: import('@idlezero/contracts').AzureDirectoryHistoryV1; discovery?: { configured: boolean; pending: import('@idlezero/contracts').AzureInteractiveDiscoveryV1[] } }>('/mt/azure-interactive/status'),
     selectDirectory: (discovery: string, tenantId: string) => request<{ authorizeUrl: string; metricAttemptId: string }>('/mt/azure-interactive/select-directory', { method: 'POST', body: JSON.stringify({ discovery, tenantId }) }),
     cancelDiscovery: (discovery: string) => request<{ cancelled: true }>('/mt/azure-interactive/cancel-discovery', { method: 'POST', body: JSON.stringify({ discovery }) }),
     forgetDirectory: (tenantId: string) => request<{ forgotten: true }>('/mt/azure-interactive/forget-directory', { method: 'POST', body: JSON.stringify({ tenantId }) }),
     start: (connection?: string, tenantId?: string, metricAttemptId?: string) => request<{ authorizeUrl: string; metricAttemptId: string }>('/mt/azure-interactive/start', { method: 'POST', body: JSON.stringify({ connection, tenantId, metricAttemptId }) }),
     disconnectSession: () => request('/mt/azure-interactive/disconnect-session', { method: 'POST' }),
     disconnect: (connection?: string) => request('/mt/azure-interactive/disconnect', { method: 'POST', body: JSON.stringify({ connection }) }),
-    configure: (input: import('@spot/contracts').AzureInteractiveConfigureV1) => request<AzureInteractiveConnectionV1>('/mt/azure-interactive/configure', { method: 'POST', body: JSON.stringify(input) }),
+    configure: (input: import('@idlezero/contracts').AzureInteractiveConfigureV1) => request<AzureInteractiveConnectionV1>('/mt/azure-interactive/configure', { method: 'POST', body: JSON.stringify(input) }),
     renew: (connection: string) => request<AzureInteractiveConnectionV1>('/mt/azure-interactive/renew', { method: 'POST', body: JSON.stringify({ connection }) }),
     reauthorize: (connection: string) => request<{ authorizeUrl: string; metricAttemptId: string }>('/mt/azure-interactive/reauthorize', { method: 'POST', body: JSON.stringify({ connection }) }),
     groups: (connection: string, subscription: string) => request<Array<{ name: string }>>(`/mt/azure-interactive/resource-groups?${new URLSearchParams({ connection, subscription })}`),
@@ -874,7 +878,7 @@ export const api = {
     vms: {
       list: () => request<MtVm[]>('/mt/vms'),
       get: (id: string) => request<MtVm>(`/mt/vms/${id}`),
-      // DEV: whether the server can run a live create — BOTH SPOT_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE on — drives the create wizard's
+      // DEV: whether the server can run a live create — BOTH IDLEZERO_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE on — drives the create wizard's
       // per-box "live" toggle (live is offered only when this is true; the server also enforces it).
       // spendEnabled: the money switch for box actions that create or enlarge a billed resource (LIFE-1 Part G)
       provisionConfig: () => request<{ liveCreateEnabled: boolean; spendEnabled?: boolean }>('/mt/vms/provision-config'),
@@ -888,7 +892,7 @@ export const api = {
           `/mt/vms/placement?accountId=${encodeURIComponent(accountId)}&size=${encodeURIComponent(size)}&regions=${encodeURIComponent(regions.join(','))}`,
         ),
       // Create box (M12, design/CREATE-BOX-LIVE-DESIGN.md): org-admin + CSRF on the server. SAFE by default —
-      // the server provisions a MOCK unless SPOT_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE are both on (GATE-D); a mock creation is
+      // the server provisions a MOCK unless IDLEZERO_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE are both on (GATE-D); a mock creation is
       // recognizable by its azureId prefix '/subscriptions/mock/'.
       create: (input: CreateBoxRequestV1) => request<MtVm & CreateBoxResponseExtrasV1>('/mt/vms', { method: 'POST', body: JSON.stringify(input) }), // UI-P1-003 W6: + workloadNotApplied
       // The readable state of one journaled create (REQ-BOX-TEMPLATE, org-admin). A 404 means "not reserved yet" — the
@@ -993,7 +997,7 @@ export const api = {
     // lives under /v1.
     connector: () => request<MtConnectorHealthV1>('/v1/mt/connector'),
     eviction: () => request<MtEviction>('/mt/eviction'),
-    stopSummary: (id: string) => request<import('@spot/contracts').StopCauseSummary | { provenance: 'legacy' }>(`/mt/stop-causes/vm/${encodeURIComponent(id)}`),
+    stopSummary: (id: string) => request<import('@idlezero/contracts').StopCauseSummary | { provenance: 'legacy' }>(`/mt/stop-causes/vm/${encodeURIComponent(id)}`),
     // The org's recent eviction/recovery/capacity rows (newest-first, at most 200) — read per box by the Spot health
     // card, which used to show a made-up count instead (2026-09-19).
     evictionHistory: () => request<EvictionHistory>('/mt/eviction-history'),
@@ -1063,7 +1067,7 @@ export const api = {
        * The "new subscription" form carries only non-secret identifiers — express exists so no client secret or
        * certificate has to change hands, and the account row is created server-side only once the grant lands.
        */
-      availability: () => request<import('@spot/contracts').ExpressAvailabilityV1>('/mt/express/availability'),
+      availability: () => request<import('@idlezero/contracts').ExpressAvailabilityV1>('/mt/express/availability'),
       start: (target: (({ accountId: string } | { name: string }) & { tenantId?: string }) | { interactiveConnection: string }) =>
         request<ExpressConnectAttemptV1 & { consentUrl?: string; authorizationUrl?: string }>('/mt/express/start', { method: 'POST', body: JSON.stringify(target) }),
       /** Entra POSTs the identity token here; the server reads the directory from it and returns the consent URL. */
@@ -1124,9 +1128,9 @@ export const api = {
     cost: Object.assign(() => request<MtCost>('/mt/cost'), {
       // The rich per-box month-to-date breakdown (compute · disk · public IP estimates, per box, with its basis and
       // gaps) — `GET /mt/cost/detail`, the same org-admin / finops / auditor roles as the summary. Read by the machines list.
-      detail: () => request<import('@spot/contracts').CostSummary>('/mt/cost/detail'),
+      detail: () => request<import('@idlezero/contracts').CostSummary>('/mt/cost/detail'),
       // ONE box's month-to-date estimate (`GET /mt/cost/:vmId`, the same roles) — what the box detail's "This month" reads.
-      vm: (vmId: string) => request<import('@spot/contracts').VmCostEstimate>(`/mt/cost/${encodeURIComponent(vmId)}`),
+      vm: (vmId: string) => request<import('@idlezero/contracts').VmCostEstimate>(`/mt/cost/${encodeURIComponent(vmId)}`),
       trend: () => request<CostTrend>('/mt/cost/trend'),
       history: () => request<CostHistory>('/mt/cost/history'), // per-month final spend (retrospective)
       // Schedule-aware month-end projection. BUILT since the multi-tenant cut-over with no caller (finding
@@ -1176,18 +1180,18 @@ export const api = {
     systemHealth: () => request<SystemHealth>('/mt/health/system'),
     // Callable (the list, any org member) + the UI-F-015 ownership flow (Object.assign, same pattern as `accounts`). Every
     // mutation is org-admin, re-checked on the server. `bind` and `dns-credential` are not wired here (UI-F-015 "Not done").
-    domains: Object.assign(() => request<MtDomain[]>('/mt/domains'), {
+    domains: Object.assign(() => request<MtDomain[]>('/v1/mt/domains'), {
       // Whether this installation can verify a domain at all (a live DNS resolver is bound). Any org member.
-      capabilities: () => request<DomainCapabilitiesV1>('/mt/domains/capabilities'),
+      capabilities: () => request<DomainCapabilitiesV1>('/v1/mt/domains/capabilities'),
       // Register → a `verifying` row. Repeating it for a live domain of this org answers that same row.
       register: (input: { domain: string; accountId: string }) =>
-        request<MtDomainV1>('/mt/domains', { method: 'POST', body: JSON.stringify(input) }),
+        request<MtDomainV1>('/v1/mt/domains', { method: 'POST', body: JSON.stringify(input) }),
       // The TXT record to place. The value is sent once; asking again replaces the earlier one on the server.
-      challenge: (id: string) => request<DomainChallengeV1>(`/mt/domains/${encodeURIComponent(id)}/challenge`, { method: 'POST' }),
+      challenge: (id: string) => request<DomainChallengeV1>(`/v1/mt/domains/${encodeURIComponent(id)}/challenge`, { method: 'POST' }),
       // One lookup. Still `verifying` (200) = the record was not found yet; 422 verify_failed = expired or no record asked for.
-      verify: (id: string) => request<MtDomainV1>(`/mt/domains/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
+      verify: (id: string) => request<MtDomainV1>(`/v1/mt/domains/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
       // Release the domain; the server releases the wake addresses its machines held under it too. 204.
-      remove: (id: string) => request<void>(`/mt/domains/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      remove: (id: string) => request<void>(`/v1/mt/domains/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     }),
     settings: () => request<MtSettings>('/mt/settings'),
     // Save the org settings (org-admin only, re-checked server-side). Returns the persisted settings (the merge result).

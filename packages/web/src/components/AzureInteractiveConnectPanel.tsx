@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Group, Select, Stack, Text, TextInput } from '@mantine/core';
-import type { AzureDirectoryHistoryV1, AzureInteractiveConnectionV1, AzureInteractiveDiscoveryV1, AzureInteractiveVmV1 } from '@spot/contracts';
+import type { AzureDirectoryHistoryV1, AzureInteractiveConnectionV1, AzureInteractiveDiscoveryV1, AzureInteractiveVmV1 } from '@idlezero/contracts';
 import { api, type MtAccount } from '../api';
 import { interactiveReadiness, stateForStatus, type ReadinessProbe } from '../lib/interactiveReadiness';
 import { AzureDirectoryFields, azureDirectoryError } from './AzureDirectoryFields';

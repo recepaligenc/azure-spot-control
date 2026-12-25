@@ -1,3 +1,4 @@
+import { generationOf, namesFor } from '../../azure/ownership-names';
 /** Cost Explorer response boundary. No SDK calls, automatic pagination, rounding or freshness inference. */
 export interface AwsCostWindow { start: string; endExclusive: string; }
 export interface AwsManagedCostScope { accountId: string; ownershipNonce: string; }
@@ -11,7 +12,7 @@ export interface AwsCostSnapshot {
 const date = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(value + 'T00:00:00.000Z')) && new Date(value + 'T00:00:00.000Z').toISOString().slice(0, 10) === value;
 function scopeValid(scope: AwsManagedCostScope): boolean {
-  return !!scope && typeof scope.accountId === 'string' && typeof scope.ownershipNonce === 'string' && /^\d{12}$/.test(scope.accountId) && /^n[a-f0-9]{24}$/.test(scope.ownershipNonce);
+  return !!scope && typeof scope.accountId === 'string' && typeof scope.ownershipNonce === 'string' && /^\d{12}$/.test(scope.accountId) && generationOf(scope.ownershipNonce) !== null;
 }
 function windowValid(window: AwsCostWindow): boolean {
   return !!window && date(window.start) && date(window.endExclusive) && window.start < window.endExclusive
@@ -26,11 +27,12 @@ export function awsElapsedMonthWindow(now: Date): AwsCostWindow | null {
 /** All tag filters are server-bound; callers cannot choose another workspace's nonce or an unscoped account bill. */
 export function awsManagedCostQuery(scope: AwsManagedCostScope, window: AwsCostWindow) {
   if (!scopeValid(scope) || !windowValid(window)) throw new Error('Invalid managed cost query scope');
+  const names = namesFor(scope.ownershipNonce);
   return { TimePeriod: { Start: window.start, End: window.endExclusive }, Granularity: 'MONTHLY' as const,
     Metrics: ['UnblendedCost'], Filter: { And: [
       { Dimensions: { Key: 'LINKED_ACCOUNT' as const, Values: [scope.accountId] } },
-      { Tags: { Key: 'managedBy', Values: ['spot-gatekeeper'], MatchOptions: ['EQUALS', 'CASE_SENSITIVE'] as ('EQUALS' | 'CASE_SENSITIVE')[] } },
-      { Tags: { Key: 'spotOrg', Values: [scope.ownershipNonce], MatchOptions: ['EQUALS', 'CASE_SENSITIVE'] as ('EQUALS' | 'CASE_SENSITIVE')[] } },
+      { Tags: { Key: names.managedBy, Values: [names.managedValue], MatchOptions: ['EQUALS', 'CASE_SENSITIVE'] as ('EQUALS' | 'CASE_SENSITIVE')[] } },
+      { Tags: { Key: names.owner, Values: [scope.ownershipNonce], MatchOptions: ['EQUALS', 'CASE_SENSITIVE'] as ('EQUALS' | 'CASE_SENSITIVE')[] } },
     ] } };
 }
 const object = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;

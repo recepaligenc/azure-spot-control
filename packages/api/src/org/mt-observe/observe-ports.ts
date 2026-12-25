@@ -1,4 +1,4 @@
-import type { DiscoveredVmV1, AttachedResourceV1 } from '@spot/contracts';
+import type { DiscoveredVmV1, AttachedResourceV1 } from '@idlezero/contracts';
 
 /**
  * The ONLY two ports the observe module may touch (design §3.3 — read-only BY CONSTRUCTION). There is NO power,

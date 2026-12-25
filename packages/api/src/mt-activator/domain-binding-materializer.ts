@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NetworkManagementClient } from '@azure/arm-network';
-import type { DomainBoxMappedEventV1 } from '@spot/contracts';
+import type { DomainBoxMappedEventV1 } from '@idlezero/contracts';
 import { claimedByOrg } from '../azure/spot-org-gate';
 import { credentialFor } from '../azure/azure-credential';
 import { AzureDeleteOps } from '../azure/azure-delete-ops.service';

@@ -17,7 +17,7 @@
  */
 import { Injectable, Optional } from '@nestjs/common';
 import type { AccountRefV1, BilledResultV1, CostReaderV1 } from '../provider-seam';
-import { SPOT_ORG_NONCE } from '../../azure/spot-org-gate';
+import { generationOf } from '../../azure/ownership-names';
 import { BoundedKeyedCache } from '../../common/bounded-keyed-cache';
 
 /** The onboarding ref to the BigQuery billing export — it may live in a DIFFERENT project than the managed workload
@@ -89,7 +89,7 @@ export class GcpCostReader implements CostReaderV1 {
    */
   private rejectBadNonce(orgScope: string): BilledResultV1 | null {
     if (typeof orgScope !== 'string' || orgScope.trim() === '') return COULD_NOT_READ('unavailable'); // missing scope
-    if (!SPOT_ORG_NONCE.test(orgScope)) return COULD_NOT_READ('forbidden'); // hostile/malformed input
+    if (generationOf(orgScope) === null) return COULD_NOT_READ('forbidden'); // hostile/malformed input
     return null;
   }
 

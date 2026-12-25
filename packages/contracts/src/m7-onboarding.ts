@@ -7,7 +7,7 @@
 // a new version (design §3 / §3.8). The onboarding module is the PRODUCER of the secret-less runtime identity
 // M4/M5/M6/M9 consume — it NEVER returns secret material (A9) and its published roles are DNS-free (A7).
 
-/** The supported clouds (mirrors @spot/contracts EventProvider — one source). Azure real; aws/gcp mocked seams. */
+/** The supported clouds (mirrors @idlezero/contracts EventProvider — one source). Azure real; aws/gcp mocked seams. */
 export type OnboardingProvider = 'azure' | 'aws' | 'gcp';
 
 /**

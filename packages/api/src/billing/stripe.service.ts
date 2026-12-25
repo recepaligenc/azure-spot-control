@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import type { RefundLocalDecisionV1, RefundSourceV1 } from '@spot/contracts';
+import type { RefundLocalDecisionV1, RefundSourceV1 } from '@idlezero/contracts';
 import { ConflictException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import Stripe from 'stripe';
 import { PlanTier, PLAN_CATALOG } from './plans';
-import { classifyInvoiceLine, classifyPriorRefund, describeRefundInputChange, refundInputChanges, refundPlanFromInvoices, REFUND_TYPE_METADATA_KEY, sameRefundInputs, type RefundInputChanges, type RefundPlan, type RefundPlanInputs, type RefundableInvoice } from './stripe-mapping';
+import { classifyInvoiceLine, classifyPriorRefund, describeRefundInputChange, hasConflictingLabels, isRefundOfCancellation, NEW_PLAN_LABEL_GENERATION, refundInputChanges, refundMetadata, refundPlanFromInvoices, sameRefundInputs, type StripeLabelGeneration, type RefundInputChanges, type RefundPlan, type RefundPlanInputs, type RefundableInvoice } from './stripe-mapping';
 
 /** One executed (or resumed) refund allocation — the durable checkpoint unit for platform_refunds.executed. */
 export interface RefundExecution {
@@ -55,8 +55,9 @@ function refundSourcesFrom(facts: RefundFacts, subscriptionId: string): RefundSo
   for (const [pi, refunds] of facts.refundsByPi) {
     const invoices = facts.invoices.filter(i => i.payments.some(p => p.paymentIntent === pi)).map(i => i.invoice);
     for (const r of refunds) {
-      if (classifyPriorRefund({ metadata: r.metadata }, subscriptionId) === 'this-cancel') continue;
-      const kind = classifyPriorRefund({ metadata: r.metadata }, subscriptionId);
+      const read = classifyPriorRefund({ metadata: r.metadata }, subscriptionId);
+      if (read === 'this-cancel') continue;
+      const kind = read === 'conflict' ? 'unlabelled' : read; // shown as unlabelled; the plan itself is held without an amount
       if (!/^re_[A-Za-z0-9]+$/.test(r.id) || !/^pi_[A-Za-z0-9]+$/.test(pi) || seen.has(r.id)
         || !Number.isSafeInteger(r.amount) || r.amount <= 0 || !/^[a-z]{3}$/.test(r.currency)
         || !Number.isSafeInteger(r.created) || r.created < 0 || !Number.isFinite(new Date(r.created * 1000).getTime())
@@ -99,8 +100,8 @@ export class RefundPlanDriftError extends Error {
   }
 }
 
-export type { BillingInterval } from '@spot/contracts'; // ONE declaration, shared with the web + mock
-import type { BillingInterval } from '@spot/contracts';
+export type { BillingInterval } from '@idlezero/contracts'; // ONE declaration, shared with the web + mock
+import type { BillingInterval } from '@idlezero/contracts';
 export const BILLING_INTERVALS: readonly BillingInterval[] = ['month', 'year'] as const;
 
 /** amount = Stripe unit_amount (minor units, e.g. cents); null = Stripe has no fixed amount (shown as "—"). */
@@ -396,10 +397,10 @@ export class StripeService {
    * The plan also carries `inputs` — what it was computed from — so the executor can refuse to pay out a plan that no
    * longer describes the customer.
    */
-  async computeRefundPlan(subscriptionId: string, now: Date = new Date(), opts: { unlabelledTreatment?: 'service' | 'goodwill'; decisions?: RefundLocalDecisionV1[] } = {}): Promise<RefundPlan> {
+  async computeRefundPlan(subscriptionId: string, now: Date = new Date(), opts: { unlabelledTreatment?: 'service' | 'goodwill'; decisions?: RefundLocalDecisionV1[]; metadataGeneration?: StripeLabelGeneration } = {}): Promise<RefundPlan> {
     const facts = await this.gatherRefundFacts(subscriptionId);
     const material = await this.planMaterial(subscriptionId, facts);
-    return { ...refundPlanFromInvoices(material.mapped, now, opts), ...material.evidence };
+    return { ...refundPlanFromInvoices(material.mapped, now, opts), ...material.evidence, metadataGeneration: opts.metadataGeneration ?? NEW_PLAN_LABEL_GENERATION };
   }
 
   private assertNoHeldPayment(facts: RefundFacts, subscriptionId: string) {
@@ -408,19 +409,20 @@ export class StripeService {
     }
   }
 
-  async refreshHeldRefundPlan(subscriptionId: string, now: Date): Promise<RefundPlan> {
+  /** `metadataGeneration` is the stored plan's: a re-plan of the same cancellation keeps its label names. */
+  async refreshHeldRefundPlan(subscriptionId: string, now: Date, metadataGeneration: StripeLabelGeneration = 1): Promise<RefundPlan> {
     const facts = await this.gatherRefundFacts(subscriptionId);
     this.assertNoHeldPayment(facts, subscriptionId);
     const material = await this.planMaterial(subscriptionId, facts);
-    return { ...refundPlanFromInvoices(material.mapped, now), ...material.evidence };
+    return { ...refundPlanFromInvoices(material.mapped, now), ...material.evidence, metadataGeneration };
   }
 
-  async previewRefundDecision(subscriptionId: string, now: Date, decisions: RefundLocalDecisionV1[]): Promise<{ current: RefundPlan; decided: RefundPlan }> {
+  async previewRefundDecision(subscriptionId: string, now: Date, decisions: RefundLocalDecisionV1[], metadataGeneration: StripeLabelGeneration = 1): Promise<{ current: RefundPlan; decided: RefundPlan }> {
     const facts = await this.gatherRefundFacts(subscriptionId);
     this.assertNoHeldPayment(facts, subscriptionId);
     const material = await this.planMaterial(subscriptionId, facts);
-    const current = { ...refundPlanFromInvoices(material.mapped, now), ...material.evidence };
-    const decided = { ...refundPlanFromInvoices(material.mapped, now, { decisions }), ...material.evidence };
+    const current = { ...refundPlanFromInvoices(material.mapped, now), ...material.evidence, metadataGeneration };
+    const decided = { ...refundPlanFromInvoices(material.mapped, now, { decisions }), ...material.evidence, metadataGeneration };
     return { current, decided };
   }
 
@@ -458,6 +460,10 @@ export class StripeService {
     for (const m of mapped) for (const p of m.payments) {
       const refunds = facts.refundsByPi.get(p.paymentIntent) ?? [];
       p.alreadyRefunded = refunds.filter((r) => r.status !== 'failed' && r.status !== 'canceled').reduce((sum, r) => sum + r.amount, 0);
+      // Two different labels on one refund, live or not: neither what it was for nor whether it is ours can be read, so
+      // no amount is offered and a person settles it.
+      const conflicting = refunds.find((r) => hasConflictingLabels(r.metadata));
+      if (conflicting) m.unreadable ??= { reason: `refund ${conflicting.id} carries two different labels under its old and new label names`, amount: conflicting.amount };
       // D1 = BYTYPE-HOLD: the SAME listing also says what each earlier refund was for (`classifyPriorRefund`).
       p.priorRefunds = refunds.flatMap((r) => {
         const kind = classifyPriorRefund({ status: r.status, metadata: r.metadata as Record<string, string> | null }, subscriptionId);
@@ -611,6 +617,12 @@ export class StripeService {
       { // Every new payment needs source identity evidence, including legacy-plan recovery.
 
         const facts = await this.gatherRefundFacts(subscriptionId);
+        /**
+         * Checked BEFORE the comparison below: a refund of ours that someone relabelled would otherwise read as a stranger's,
+         * and the re-plan would pay the same time twice. Whether money moved cannot be told, so a person decides.
+         */
+        const conflicting = [...facts.refundsByPi.values()].flat().find((r) => hasConflictingLabels(r.metadata));
+        if (conflicting) throw new RefundPlanDriftError(`refund ${conflicting.id} carries two different labels under its old and new label names`, true);
         const current = refundInputsFrom(facts, subscriptionId);
         if (plan.inputs?.version !== 2 || !plan.inputs.refundSourcesDigest || !sameRefundInputs(plan.inputs, current)) {
           /**
@@ -628,7 +640,7 @@ export class StripeService {
         }
       }
       const existing = await completeStripeList(stripe.refunds.list({ payment_intent: alloc.paymentIntent, limit: 100 }));
-      const ours = existing.filter((r) => r.metadata?.spotctlSubscription === subscriptionId && r.metadata?.kind === 'immediate-cancel-unused');
+      const ours = existing.filter((r) => isRefundOfCancellation(r.metadata, subscriptionId));
       const already = ours.find((r) => r.amount === alloc.amount && r.status !== 'failed' && r.status !== 'canceled');
       // ATTEMPT-numbered key (codex R3 #3): Stripe replays a cached response for a reused idempotency key,
       // so after a refund FAILS asynchronously the same key would return the failed original forever. The
@@ -638,7 +650,7 @@ export class StripeService {
       const refund = already ?? await stripe.refunds.create(
         // Labelled `service` (D1): it pays back unused time, so a later cancellation of another subscription on the same
         // payment subtracts it rather than holding for a person.
-        { payment_intent: alloc.paymentIntent, amount: alloc.amount, metadata: { spotctlSubscription: subscriptionId, kind: 'immediate-cancel-unused', [REFUND_TYPE_METADATA_KEY]: 'service' } },
+        { payment_intent: alloc.paymentIntent, amount: alloc.amount, metadata: refundMetadata(plan.metadataGeneration ?? 1, subscriptionId) },
         { idempotencyKey: `refund-${subscriptionId}-${alloc.paymentIntent}-a${attempt}` },
       );
       const status = refund.status ?? 'pending';

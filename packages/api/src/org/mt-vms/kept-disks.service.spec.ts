@@ -11,7 +11,7 @@ import { placementFits } from './kept-disk-placement';
 import { isKept, KeptDisksService } from './kept-disks.service';
 
 const ctx = { orgId: 'o1', userId: 'u1', role: 'org-admin' } as OrgContext;
-const NONCE = 'n-org-1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 const RG = 'spot-rg';
 const SUB = 'sub-1';
 const diskId = (name: string, rg = RG, sub = SUB) => `/subscriptions/${sub}/resourceGroups/${rg}/providers/Microsoft.Compute/disks/${name}`;
@@ -145,7 +145,7 @@ describe('LIFE-1 W6 — KeptDiskV1.deleting and the identity-bound status read',
   });
 
   it('W6 review G1: a disk this org did not create is never described — its existence, identity and attachment stay unsaid', async () => {
-    const foreign = { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: 'n-other-org', [TAG.spotCreatedBy]: 'n-other-org' };
+    const foreign = { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: 'nbbbbbbbbbbbbbbbbbbbbbbbb', [TAG.spotCreatedBy]: 'nbbbbbbbbbbbbbbbbbbbbbbbb' };
     // the asked-for instance is not there: "gone" — the same answer as an empty address, so nothing is revealed
     const other = make({ read: disk('box-data', { tags: foreign, instanceId: 'uid-theirs' }) });
     await expect(other.svc.status(ctx, diskId('box-data'), 'uid-guess')).resolves.toEqual({ state: 'gone', attachedTo: null });

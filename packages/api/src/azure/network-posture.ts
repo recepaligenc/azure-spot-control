@@ -1,7 +1,7 @@
 // Pure network-posture domain logic (§3.6 — no I/O, trivially unit-testable). The
 // AzureNetworkService maps real Azure NSG/NIC data into these shapes and calls these
 // helpers; the mock layer mirrors the same rules so design ↔ real stay consistent.
-import type { NsgRule, VmNetwork } from '@spot/contracts';
+import type { NsgRule, VmNetwork } from '@idlezero/contracts';
 
 // Azure's "whole internet" source forms (codex: not just 0.0.0.0/0 — also *, Internet, IPv6 ::/0).
 const OPEN_SOURCES = ['0.0.0.0/0', '*', 'internet', '::/0'];

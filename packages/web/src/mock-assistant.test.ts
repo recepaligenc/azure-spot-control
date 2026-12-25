@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { AssistantAskResponseV1, AssistantSettingsV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1 } from '@spot/contracts';
-import { handle, resetMockState, setRole, setScenario } from '@spot/web-mock';
+import type { AssistantAskResponseV1, AssistantSettingsV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1 } from '@idlezero/contracts';
+import { handle, resetMockState, setRole, setScenario } from '@idlezero/web-mock';
 
 // The mock layer's Assistant routes (UI-P1-003 wave 8, web-mock assistant.ts): the shapes the screens read, the refusals
 // the real API gives (403 off, 429 at the limit, 404 foreign chat/machine, 400 bad input), per-person threads and the

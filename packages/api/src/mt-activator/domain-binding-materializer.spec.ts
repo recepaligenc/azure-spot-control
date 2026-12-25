@@ -11,10 +11,10 @@ describe('M6 cloud binding material authority', () => {
   let account: Record<string, unknown>, key: Record<string, unknown>, vm: Record<string, unknown>, mirror: Record<string, unknown>;
   let accounts: { get: jest.Mock }, creds: { toAccountRef: jest.Mock }, azure: { readVm: jest.Mock }, service: AzureDomainBindingMaterializer;
   beforeEach(() => {
-    account = { spOrgNonce: 'nonce', wifConfig: { vnetCidrs: ['10.4.0.0/16'], upstreamPorts: [443], domainUpstream: { scheme: 'https', port: 443 } } };
+    account = { spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa', wifConfig: { vnetCidrs: ['10.4.0.0/16'], upstreamPorts: [443], domainUpstream: { scheme: 'https', port: 443 } } };
     key = { _id: 'key1', kid: 'key1', orgId: 'o1', accountId: 'a1', enabled: true, secret: 'fixture-secret', revocationEpoch: 0 };
     mirror = { accountId: 'a1', vmId: 'instance1' };
-    vm = { id: vmId, vmId: 'instance1', tags: { managedBy: 'spot-gatekeeper', spotOrg: 'nonce' }, nics: [{ id: nicId }] };
+    vm = { id: vmId, vmId: 'instance1', tags: { managedBy: 'spot-gatekeeper', spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa' }, nics: [{ id: nicId }] };
     accounts = { get: jest.fn(async () => account) }; creds = { toAccountRef: jest.fn(async () => ({ subscriptionId: sub, scopeRg: 'rg' })) };
     azure = { readVm: jest.fn(async () => vm) };
     const mongo = { registryCollection: jest.fn(() => ({ findOne: jest.fn(async () => key) })) };
@@ -34,8 +34,8 @@ describe('M6 cloud binding material authority', () => {
     if (mode === 'scope') creds.toAccountRef.mockResolvedValue({ subscriptionId: sub, scopeRg: 'foreign' });
     if (mode === 'mirror') mirror.vmId = undefined;
     if (mode === 'cloudIdentity') vm.vmId = 'recreated';
-    if (mode === 'ownerAlias') vm.tags = { managedBy: 'spot-gatekeeper', spotOrg: 'nonce', SpotOrg: 'foreign' };
-    if (mode === 'owner') vm.tags = { managedBy: 'spot-gatekeeper', spotOrg: 'foreign' };
+    if (mode === 'ownerAlias') vm.tags = { managedBy: 'spot-gatekeeper', spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa', SpotOrg: 'nbbbbbbbbbbbbbbbbbbbbbbbb' };
+    if (mode === 'owner') vm.tags = { managedBy: 'spot-gatekeeper', spotOrg: 'nbbbbbbbbbbbbbbbbbbbbbbbb' };
     if (mode === 'nicOwner') nicGet.mockResolvedValue({ virtualMachine: { id: vmId + '-other' }, ipConfigurations: [{ privateIPAddress: '10.4.2.3' }] });
     if (['publicIp', 'metadataIp', 'outsideCidr'].includes(mode)) nicGet.mockResolvedValue({ virtualMachine: { id: vmId }, ipConfigurations: [{ privateIPAddress: mode === 'publicIp' ? '8.8.8.8' : mode === 'metadataIp' ? '169.254.169.254' : '10.5.0.1' }] });
     if (mode === 'foreignNic') vm.nics = [{ id: nicId.replace('/resourceGroups/rg/', '/resourceGroups/foreign/') }];

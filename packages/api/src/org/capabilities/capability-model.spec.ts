@@ -9,7 +9,7 @@ import {
   AZURE_REQUIRED_CAPABILITIES,
   requiredCapability,
   type AzureCapabilityBundleKey,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 describe('capability model parity', () => {
   const modelKeys = new Set<AzureCapabilityBundleKey>(AZURE_REQUIRED_CAPABILITIES.map((b) => b.key));

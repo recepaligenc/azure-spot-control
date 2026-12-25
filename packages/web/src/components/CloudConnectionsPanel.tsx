@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Checkbox, Code, Group, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
-import type { CloudConnectionV1, CloudInventoryV1, CloudReadinessV1, CloudSetupArtifactV1, CloudVmDetailsV1, ConnectedCloud, GcpSigningKeyMetadataV1, CloudPowerResultV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudInventoryV1, CloudReadinessV1, CloudSetupArtifactV1, CloudVmDetailsV1, ConnectedCloud, GcpSigningKeyMetadataV1, CloudPowerResultV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { CloudCostPanel } from './CloudCostPanel';
 import { CloudPowerRequests } from './CloudPowerRequests';
@@ -10,6 +10,15 @@ type DetailSelection = { connectionId: string; generation: number; resourceId: s
 type DetailState = { selection: DetailSelection; loading: boolean; data: CloudVmDetailsV1 | null; error: string | null };
 const knownFact = (value: string | null | undefined) => value && value.trim() && value.toLowerCase() !== 'unknown' ? value : 'Unknown';
 const factLabel = (value: string) => value === 'unknown' ? 'Unknown' : value.charAt(0).toUpperCase() + value.slice(1);
+
+/** The app's own AWS certificate (PLAT-P2-026): plain date, a warning from 14 days before the end, an error after it. */
+function AwsCertificateNotice({ end }: { end: Date }) {
+  const [now] = useState(() => Date.now());
+  const day = end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (end.getTime() <= now) return <Alert color="red" title="AWS access has ended">This app's AWS certificate ended on {day}. AWS machines cannot be read until the platform administrator renews it.</Alert>;
+  if (end.getTime() - now <= 14 * 86_400_000) return <Alert color="yellow" title="AWS access ends soon">This app's AWS certificate ends on {day}. Ask the platform administrator to renew it before then.</Alert>;
+  return <Text size="sm" c="dimmed">This app's AWS certificate is valid until {day}.</Text>;
+}
 
 /** Durable cloud authorization belongs to the current workspace, after application login. */
 export function CloudConnectionsPanel({ canManage, canOperate = canManage, canReadCost = canManage, canQueryCost = canManage, providerOnly }: { canManage: boolean; canOperate?: boolean; canReadCost?: boolean; canQueryCost?: boolean; providerOnly?: ConnectedCloud }) {
@@ -159,10 +168,12 @@ export function CloudConnectionsPanel({ canManage, canOperate = canManage, canRe
     const url = URL.createObjectURL(new Blob([setup.artifact.content], { type: 'text/plain' }));
     const link = document.createElement('a'); link.href = url; link.download = setup.artifact.filename; link.click(); URL.revokeObjectURL(url);
   };
+  const awsEnd = providerOnly !== 'gcp' && readiness?.aws.certificateExpiresAt ? new Date(readiness.aws.certificateExpiresAt) : null;
   return <Card withBorder><Stack>
     <Title order={3}>{providerOnly === 'aws' ? 'AWS connections' : providerOnly === 'gcp' ? 'Google Cloud connections' : 'AWS and Google Cloud connections'}</Title>
     <Text size="sm" c="dimmed">{rows.some(row => row.capabilities.automation) ? 'AWS power and active hours require separate verified access and fresh safety checks. Automatic starts require explicit compute-charge consent.' : rows.some(row => row.capabilities.power) ? 'AWS power actions require separately verified control access and fresh safety checks. Cost reporting and automation are not available yet.' : 'Connect a cloud account to view its virtual machines. Power controls, cost reporting and automation are not available for these connections yet.'}</Text>
     {error && <Alert color="red" title="Connection needs attention">{error}</Alert>}
+    {canManage && awsEnd && <AwsCertificateNotice end={awsEnd} />}
     {canManage && rows.some(row => row.awsSchedule?.status === 'verified') && <Alert color="yellow">Changing cloud access pauses saved active-hours approvals. Running VMs stay as they are and keep billing. Review and save active hours again after changing setup.</Alert>}
     {canManage && <Stack gap="xs">
       <Group grow align="end">{providerOnly ? <Text size="sm">Cloud provider: {providerOnly === 'aws' ? 'AWS' : 'Google Cloud'}</Text> : <Select label="Cloud provider" value={provider} data={[{ value: 'aws', label: 'AWS' }, { value: 'gcp', label: 'Google Cloud' }]} onChange={v => { setProvider(v === 'gcp' ? 'gcp' : 'aws'); setSetup(null); setRotation(null); }} />}<TextInput label="Connection name" value={name} onChange={e => setName(e.currentTarget.value)} maxLength={80} /></Group>

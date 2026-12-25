@@ -17,11 +17,11 @@ import { AzureNetworkService } from '../../azure/azure-network.service';
 import { AzureLockService } from '../../azure/azure-lock.service';
 import { AzurePlacementService } from '../../azure/azure-placement.service';
 import { rankPlacement } from '../../azure/placement-rank';
-import type { PlacementAdvice } from '@spot/contracts';
+import type { PlacementAdvice } from '@idlezero/contracts';
 import { AzureQuotaService } from '../../azure/azure-quota.service';
 import { EntitlementService } from '../../billing/entitlement.service';
-import { resourceGroupFromId, TAG } from '../../azure/vm-tags';
-import { vmBelongsToOrgAccount, tagValues, isBlankTagValue } from '../../azure/spot-org-gate';
+import { vmBelongsToOrgAccount, isBlankTagValue, ownerTagIsOnly, tagValues } from '../../azure/spot-org-gate';
+import { TAG, resourceGroupFromId } from '../../azure/vm-tags';
 import { validateCidr } from '../../azure/network-posture';
 import { AzureOperationError, SafeAzureError, classifyAzureError } from '../../azure/azure-error';
 import { liveVmCreateAllowed } from '../../azure/live-vm-create-gate';
@@ -32,7 +32,7 @@ import { OboService } from '../../auth/obo/obo.service';
 import { OboError } from '../../auth/obo/obo-exchange.port';
 import type { DelegatedUserCredential } from '../../auth/obo/delegated-credential';
 import { toSafe, scheduleResponse, MtVmsService, type SafeVm, type MtVmSchedule } from './mt-vms.service';
-import type { ReleaseResponseV1, BoxOperationV1, DataDiskChoiceV1, VmDisk, VmSnapshot, VmNetwork, VmLock, QuotaIncreaseResult } from '@spot/contracts';
+import type { ReleaseResponseV1, BoxOperationV1, DataDiskChoiceV1, VmDisk, VmSnapshot, VmNetwork, VmLock, QuotaIncreaseResult } from '@idlezero/contracts';
 import { boundGrantScope, withListingPolicy, type AccountRef } from '../../azure/azure-credential';
 import { OutOfGrantScopeError, resourceInGrantScope } from '../capabilities/grant-scope';
 import { EXPRESS_EXCLUDED_BUNDLES } from '../../../../contracts/src/express-manifest';
@@ -1224,9 +1224,8 @@ export class MtVmOpsService {
       await setOutcome('released', 'tag-issued');
       return;
     }
-    // ALREADY-RELEASED PROOF: same ARM id and instance id (checked above), no managedBy in any spelling, every spotOrg value ours
-    const spotOrg = tagValues(live.tags, TAG.spotOrg);
-    const ours = spotOrg.length > 0 && spotOrg.every((v) => v === r.nonce);
+    // ALREADY-RELEASED PROOF: same ARM id and instance id (checked above), no managedBy in any spelling, every owner tag value ours, nothing of the other name generation
+    const ours = ownerTagIsOnly(live.tags, r.nonce);
     if (!ours && !ourRemovalLanded) throw new NotFoundException('VM is not a managed server of this organization (not-managed)');
     for (const w of deletes.filter((x) => x.state === 'landed')) await ticketFromEntry(ops.repo, h.session, w, ops.clocks).recordVerified({ rule: 'removed', removedTagNames: [TAG.managedBy] });
     await setOutcome(ourRemovalLanded || deletes.length ? 'released' : 'already-released', 'tag-issued');

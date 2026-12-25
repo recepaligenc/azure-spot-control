@@ -1,6 +1,6 @@
 import { Controller, Get, HttpException, HttpStatus, Query, Req, Res, ServiceUnavailableException } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { SsoStatusV1 } from '@spot/contracts';
+import type { SsoStatusV1 } from '@idlezero/contracts';
 import { Public } from '../public.decorator';
 import { LoginRateLimiter } from '../login-rate-limiter.service';
 import { OidcService, type OidcCallbackResult } from './oidc.service';

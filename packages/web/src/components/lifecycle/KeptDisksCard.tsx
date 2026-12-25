@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Group, Modal, Select, Stack, Table, Text, VisuallyHidden } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import type { KeptDiskV1, KeptDisksViewV1 } from '@spot/contracts';
+import type { KeptDiskV1, KeptDisksViewV1 } from '@idlezero/contracts';
 import { api, type MtVm } from '../../api';
 import { ALERT_A11Y } from '../alert-a11y';
 import { TypedNameConfirm } from '../TypedNameConfirm';

@@ -25,7 +25,7 @@ export class MockOidc implements OidcPort {
     const code = callbackUrl.searchParams.get('code');
     if (!code || state !== expected.state) throw new Error('mock-oidc: state/code mismatch');
     return {
-      idp: this.identity.idp ?? { iss: 'https://mock.idp/realms/spot', sub: 'mock-user-1' },
+      idp: this.identity.idp ?? { iss: 'https://mock.idp/realms/idlezero', sub: 'mock-user-1' },
       username: this.identity.username ?? 'mockuser',
       email: this.identity.email ?? 'dev@example.com',
       displayName: this.identity.displayName ?? 'Dev User',

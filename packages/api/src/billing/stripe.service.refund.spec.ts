@@ -107,6 +107,32 @@ describe('StripeService.computeRefundPlan — tax basis + refundable-balance cap
     expect(plan.total).toBe(1000); // it still counts against what is left on the payment, as every live refund does
   });
 
+  it.each([
+    ['goodwill', { idlezeroRefundType: 'goodwill' }, { spotctlRefundType: 'goodwill' }],
+    ['service', { idlezeroRefundType: 'service' }, { spotctlRefundType: 'service' }],
+    ['this cancellation', { idlezeroSubscription: 'sub_1', kind: 'immediate-cancel-unused' }, { spotctlSubscription: 'sub_1', kind: 'immediate-cancel-unused' }],
+  ])('an earlier %s refund gives the same plan under the new label name, the old one, and both when they agree (W4a-7)', async (_kind, renamed, old) => {
+    const [a, b, both] = await Promise.all([old, renamed, { ...old, ...renamed }]
+      .map(async (m) => {
+        // The plan notes the moment it was read; the three reads can fall in different milliseconds.
+        const { sourcesObservedAt, ...plan } = await svcWithClient(withPriorRefund(m as Record<string, string>)).computeRefundPlan('sub_1', NOW);
+        expect(sourcesObservedAt).toEqual(expect.any(String));
+        return plan;
+      }));
+    expect(b).toEqual(a);
+    expect(both).toEqual(a);
+  });
+
+  it.each([
+    ['purposes', { spotctlRefundType: 'service', idlezeroRefundType: 'goodwill' }],
+    ['subscriptions', { spotctlSubscription: 'sub_1', idlezeroSubscription: 'sub_2', kind: 'immediate-cancel-unused' }],
+  ])('an earlier refund naming two different %s holds the refund and offers no amount (W4a-7)', async (_what, metadata) => {
+    const plan = await svcWithClient(withPriorRefund(metadata as Record<string, string>)).computeRefundPlan('sub_1', NOW);
+    expect(plan).toMatchObject({ total: 0, allocations: [] });
+    expect(plan.hold).toBeDefined();
+    expect(plan.hold).not.toHaveProperty('ifGoodwill', expect.any(Number));
+  });
+
   it('an invoice line Stripe does NOT present as subscription service holds the refund, naming it (F02)', async () => {
     const fee = { amount: 2000, description: 'Onboarding fee', period: { start: JUL_1, end: AUG_1 }, parent: { type: 'invoice_item_details', invoice_item_details: { proration: false, subscription: null } } };
     const plan = await svcWithClient(client([PAID({ amount_paid: 12000, lines: [SUB_LINE(10000), fee] })])).computeRefundPlan('sub_1', NOW);
@@ -228,6 +254,44 @@ describe('StripeService.executeRefundPlan — attempt keys, resume, validation',
     const results = await svcWithClient(c).executeRefundPlan('sub_1', PLAN);
     expect(create).toHaveBeenCalledWith(expect.anything(), { idempotencyKey: 'refund-sub_1-pi_1-a1' });
     expect(results[0]).toMatchObject({ refundId: 're_2', status: 'pending' });
+  });
+
+  const failed = (id: string, metadata: Record<string, string>) => ({ id, amount: 5000, status: 'failed', metadata });
+  const OLD = { spotctlSubscription: 'sub_1', kind: 'immediate-cancel-unused' };
+  const NEW = { idlezeroSubscription: 'sub_1', kind: 'immediate-cancel-unused' };
+  it.each([
+    ['one with the new label name', [failed('re_1', NEW)], 'a1'],
+    ['one with each label name', [failed('re_1', OLD), failed('re_2', NEW)], 'a2'],
+  ])('the attempt number counts failed refunds of both label names: %s (W4a-7)', async (_label, earlier, attempt) => {
+    const create = jest.fn().mockResolvedValue({ id: 're_9', amount: 5000, status: 'pending' });
+    const c = client(INVOICES, earlier);
+    (c.refunds as Record<string, unknown>).create = create;
+    await svcWithClient(c).executeRefundPlan('sub_1', PLAN);
+    expect(create).toHaveBeenCalledWith(expect.anything(), { idempotencyKey: `refund-sub_1-pi_1-${attempt}` });
+  });
+
+  it.each([
+    ['no stored label generation', {}, { ...OLD, spotctlRefundType: 'service' }],
+    ['generation 1', { metadataGeneration: 1 as const }, { ...OLD, spotctlRefundType: 'service' }],
+    ['generation 2', { metadataGeneration: 2 as const }, { ...NEW, idlezeroRefundType: 'service' }],
+  ])('a plan with %s sends the same labels and key on every try, so Stripe sees one request (W4a-7)', async (_label, stored, metadata) => {
+    const create = jest.fn().mockResolvedValue({ id: 're_9', amount: 5000, status: 'pending' });
+    const c = client(INVOICES);
+    (c.refunds as Record<string, unknown>).create = create;
+    const svc = svcWithClient(c);
+    await svc.executeRefundPlan('sub_1', { ...PLAN, ...stored });
+    await svc.executeRefundPlan('sub_1', { ...PLAN, ...stored });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[0][0].metadata).toEqual(metadata);
+    expect(create.mock.calls[1]).toEqual(create.mock.calls[0]);
+  });
+
+  it('a refund with two different labels on the payment stops the payout for a person, even when that refund failed (W4a-7)', async () => {
+    const create = jest.fn();
+    const c = client(INVOICES, [failed('re_1', { ...OLD, idlezeroSubscription: 'sub_2' })]);
+    (c.refunds as Record<string, unknown>).create = create;
+    await expect(svcWithClient(c).executeRefundPlan('sub_1', PLAN)).rejects.toMatchObject({ moneyMoved: true, message: expect.stringMatching(/two different labels/) });
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('a live matching refund at Stripe is REUSED (no create); a checkpointed allocation is skipped entirely (resume)', async () => {

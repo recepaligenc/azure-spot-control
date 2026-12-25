@@ -47,8 +47,8 @@ export interface ContextKeyIo {
 
 export type ConvergeResult = { action: 'noop' | 'repaired' | 'adopted' | 'generated'; kid: string };
 
-const PRIVATE_PATH = 'spot-gateway-context';
-const PUBLIC_PATH = 'spot-context-public';
+const PRIVATE_PATH = 'idlezero-gateway-context';
+const PUBLIC_PATH = 'idlezero-context-public';
 
 export async function convergeContextKey(io: ContextKeyIo): Promise<ConvergeResult> {
   const stored = await io.readKv(PRIVATE_PATH);
@@ -59,7 +59,7 @@ export async function convergeContextKey(io: ContextKeyIo): Promise<ConvergeResu
     // An EXISTING document is authoritative state — a missing or invalid private field is a malformed/partial
     // migration and must fail LOUDLY (never silently establish a NEW key over stored state — codex V2-B3).
     if (stored.privatePem === undefined || !isValidP256Pkcs8(stored.privatePem)) {
-      throw new Error('context-key-invalid: secret/spot-gateway-context exists but privatePem is missing or not an EC P-256 PKCS8 key the signer can use — delete the entry to re-adopt/generate');
+      throw new Error('context-key-invalid: secret/idlezero-gateway-context exists but privatePem is missing or not an EC P-256 PKCS8 key the signer can use — delete the entry to re-adopt/generate');
     }
     privatePem = stored.privatePem;
     action = 'repaired'; // may be downgraded to noop below when everything already coheres

@@ -1,3 +1,4 @@
+import { awsPriority } from './aws/aws-power-control';
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import type { Instance } from '@aws-sdk/client-ec2';
 import type { CloudVmDetailsV1 } from '../../../contracts/src/cloud-connections';
@@ -29,7 +30,8 @@ export function awsVmDetails(connection: CloudConnectionDoc, region: string, vm:
     name: displayName(vm.Tags?.find(t => t.Key === 'Name')?.Value, vm.InstanceId!), location: region,
     state: vm.State?.Name && states.includes(vm.State.Name) ? vm.State.Name : 'unknown',
     machineType: typeof vm.InstanceType === 'string' && /^[a-z0-9][a-z0-9.-]{0,79}$/.test(vm.InstanceType) ? vm.InstanceType : null,
-    provisioning: vm.InstanceLifecycle === 'spot' ? 'spot' : 'unknown',
+    // AWS omits the field for an on-demand VM; awsPriority is the one rule for that (an unfamiliar value stays unknown).
+    provisioning: awsPriority(vm.InstanceLifecycle),
     rootStorage: vm.RootDeviceType === 'ebs' ? 'persistent' : vm.RootDeviceType === 'instance-store' ? 'ephemeral' : 'unknown',
     // EBS boot does not prove absence of instance-store secondary devices or safe Spot stopping.
     localStorage: vm.RootDeviceType === 'instance-store' ? 'present' : 'unknown' };

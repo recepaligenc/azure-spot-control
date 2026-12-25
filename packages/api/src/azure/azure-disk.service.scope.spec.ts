@@ -28,7 +28,7 @@ function svcWithDisks(ids: string[]) {
 describe('stampOrgOnVmDisks — the grant-scope fence is IN the path', () => {
   it('refuses a disk in a resource group outside the grant, and writes NOTHING', async () => {
     const { svc, update } = svcWithDisks([diskId('other-rg')]);
-    await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'nonce', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
+    await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'naaaaaaaaaaaaaaaaaaaaaaaa', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
       .rejects.toBeInstanceOf(OutOfGrantScopeError);
     expect(update).not.toHaveBeenCalled();
   });
@@ -38,7 +38,7 @@ describe('stampOrgOnVmDisks — the grant-scope fence is IN the path', () => {
     const { svc, update } = svcWithDisks([diskId('other-rg')]);
     process.env.ALLOW_LIVE_TAG_WRITES = '1';
     try {
-      await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'nonce', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
+      await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'naaaaaaaaaaaaaaaaaaaaaaaa', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
         .rejects.toBeInstanceOf(OutOfGrantScopeError);
       expect(update).not.toHaveBeenCalled();
     } finally {
@@ -48,7 +48,7 @@ describe('stampOrgOnVmDisks — the grant-scope fence is IN the path', () => {
 
   it('a disk INSIDE the grant reaches the live-write gate (so the fence is not simply refusing everything)', async () => {
     const { svc } = svcWithDisks([diskId('spot-rg')]);
-    await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'nonce', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
+    await expect(svc.stampOrgOnVmDisks(REF, 'spot-rg', 'box', 'naaaaaaaaaaaaaaaaaaaaaaaa', { subscriptionId: 's1', resourceGroup: 'spot-rg' }, testOnlyLedgerToken()))
       .rejects.toBeInstanceOf(LiveTagWriteGatedError); // the GATE-D refusal, NOT a scope refusal — asserted by
     // CLASS rather than by message text, so a reworded message cannot quietly turn this into a passing test.
   });

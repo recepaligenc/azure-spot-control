@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { CreateAttemptStatusV1, CreateBoxRequestV1 } from '@spot/contracts';
+import type { CreateAttemptStatusV1, CreateBoxRequestV1 } from '@idlezero/contracts';
 
 vi.mock('../../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api')>()), // keep ApiError

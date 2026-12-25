@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { Document } from 'mongodb';
-import type { ObservedVmV1 } from '@spot/contracts';
+import type { ObservedVmV1 } from '@idlezero/contracts';
 import type { OrgContext } from '../org.service';
 import { OrgScopedRepo } from '../repos/org-scoped-repo';
 import { OrgStore, type TenantCollection } from '../org-store';

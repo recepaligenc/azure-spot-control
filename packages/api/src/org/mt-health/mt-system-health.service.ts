@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { StopRuntimeScheduler } from '../../mt-events/stop-runtime/runtime-scheduler';
-import type { SystemHealth, WorkerLivenessSummary } from '@spot/contracts';
+import type { SystemHealth, WorkerLivenessSummary } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { IngestDeliveryRepo } from '../../mt-events/ingest-delivery.repo';
 import { MtEventDrainService } from '../../mt-events/mt-event-drain.service';

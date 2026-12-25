@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { handle, setRole } from '@spot/web-mock';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import { handle, setRole } from '@idlezero/web-mock';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import { renderWithMock } from '../test-utils';
 import { SaasTemplates } from './SaasTemplates';
 import type { SaasRole } from './SaasSidebar';

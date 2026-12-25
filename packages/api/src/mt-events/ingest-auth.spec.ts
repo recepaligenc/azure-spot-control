@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import {
+  presentedStaticSecret,
   verifyStaticSecret,
   verifyRelayHmac,
   verifyEntraClaims,
@@ -126,5 +127,23 @@ describe('verifyEntraClaims — Entra JWT claim validation (authMode eventgrid-e
       ok: false,
       reason: 'unauthorized-sender',
     });
+  });
+});
+
+describe('presentedStaticSecret — the secret arrives under the old or the new header name (OSS-P2-005 wave 4a, W4a-8)', () => {
+  it.each([
+    ['the old header', { 'x-spot-secret': 's' }],
+    ['the new header', { 'x-idlezero-secret': 's' }],
+    ['both, equal', { 'x-spot-secret': 's', 'x-idlezero-secret': 's' }],
+  ])('%s is read', (_label, headers) => expect(presentedStaticSecret(headers)).toBe('s'));
+
+  it.each([
+    ['both, different', { 'x-spot-secret': 's', 'x-idlezero-secret': 't' }],
+    ['the old one doubled', { 'x-spot-secret': ['s', 's'] }],
+    ['the new one doubled next to a good old one', { 'x-spot-secret': 's', 'x-idlezero-secret': ['s', 's'] }],
+    ['none', {}],
+  ])('%s gives no secret, so the event is refused', (_label, headers) => {
+    expect(presentedStaticSecret(headers as never)).toBeUndefined();
+    expect(verifyStaticSecret('s', presentedStaticSecret(headers as never))).toBe(false);
   });
 });

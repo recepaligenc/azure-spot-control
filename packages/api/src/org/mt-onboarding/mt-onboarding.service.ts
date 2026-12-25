@@ -25,6 +25,7 @@ import { ONBOARDING_EVENTS, OnboardingError, type OnboardingEvents } from './onb
 import { CLOUD_PROBE, type CloudProbePort, type ProbeIdentity } from './cloud-probe.port';
 import { ACCOUNT_REGISTRATION, type AccountRegistrationPort, type RegisteredAccountIdentity } from './account-registration.port';
 import { PROVISION_EVENT_SOURCE, REGISTER_ACTIVATOR_KEY } from './provisioning-seams';
+import { INSTALLED_NAMES, NEW_CONNECTION_GENERATION, OWNERSHIP_NAMES, type NameGeneration } from '../../azure/ownership-names';
 import { isCompletable } from './bind-state-machine';
 import { classifyPermissionCheck, isVerifiable } from './permission-check';
 import { capabilityFlagsForTier, effectiveCapabilityFlags } from './capability-flags';
@@ -99,17 +100,18 @@ export class MtOnboardingService {
     const provider = bind.provider;
     const tier = bind.requestedTier;
     const form = DEFAULT_FORM[provider];
-    const role = rolePolicyFor(provider, tier);
+    // The plan is always for a connection that does not exist yet.
+    const role = rolePolicyFor(provider, tier, NEW_CONNECTION_GENERATION);
     const artifact = await this.artifacts.current(provider, tier, form);
     return {
       v: 1,
       provider,
       tier,
       form,
-      willCreate: this.previewResources(provider, tier),
+      willCreate: this.previewResources(provider, tier, NEW_CONNECTION_GENERATION),
       rolePolicyJson: role, // the golden-pinned least-priv role SHAPE (string-confirmed GATE-B, §4 Q3)
       templateDownloadRef: artifact?.templateRef ?? `iac:${provider}:${tier}:${form}:unpublished`,
-      guardrailNotes: this.guardrailNotes(provider),
+      guardrailNotes: this.guardrailNotes(provider, NEW_CONNECTION_GENERATION),
     };
   }
 
@@ -464,27 +466,26 @@ export class MtOnboardingService {
     return [];
   }
 
-  private previewResources(provider: OnboardingProvider, tier: OnboardingTier) {
-    const role = rolePolicyFor(provider, tier);
-    const lines = [{ kind: 'custom-role', name: `spot-${tier}`, detail: `${expectedActions(provider, tier).length} least-priv actions` }];
-    if (provider === 'aws') lines.unshift({ kind: 'iam-role', name: 'spot-gatekeeper-role', detail: 'cross-account role + ExternalId trust policy' });
-    if (provider === 'gcp') lines.unshift({ kind: 'wif-pool', name: 'spot-pool', detail: 'workload identity pool + provider (dual audience)' });
-    if (provider === 'azure') lines.unshift({ kind: 'scoped-sp', name: 'spot-sp', detail: 'admin-consent scoped SP on the managed RG' });
+  private previewResources(provider: OnboardingProvider, tier: OnboardingTier, generation: NameGeneration) {
+    const names = INSTALLED_NAMES[generation];
+    const lines = [{ kind: 'custom-role', name: `${names.guidePrefix}${tier}`, detail: `${expectedActions(provider, tier).length} least-priv actions` }];
+    if (provider === 'aws') lines.unshift({ kind: 'iam-role', name: names.awsGuideRole, detail: 'cross-account role + ExternalId trust policy' });
+    if (provider === 'gcp') lines.unshift({ kind: 'wif-pool', name: `${names.guidePrefix}pool`, detail: 'workload identity pool + provider (dual audience)' });
+    if (provider === 'azure') lines.unshift({ kind: 'scoped-sp', name: `${names.guidePrefix}sp`, detail: 'admin-consent scoped SP on the managed RG' });
     if (tier === 'activator') {
       lines.push(provider === 'azure'
         // codex 2026-07-23: on Azure the STANDING identity holds NO event permission — Event Grid pushes to our
         // webhook; the topic + subscription are created ONCE by the install IaC (eventSubscriptions/systemTopics write).
-        ? { kind: 'event-channel-install', name: 'spot-events', detail: 'install-time Event Grid system-topic + subscription creation (one-time IaC); the standing role adds NO event permission — events arrive as webhook pushes' }
-        : { kind: 'event-channel-read', name: 'spot-events', detail: 'read/consume on the install-created channel (NOT created by the runtime role)' });
+        ? { kind: 'event-channel-install', name: `${names.guidePrefix}events`, detail: 'install-time Event Grid system-topic + subscription creation (one-time IaC); the standing role adds NO event permission — events arrive as webhook pushes' }
+        : { kind: 'event-channel-read', name: `${names.guidePrefix}events`, detail: 'read/consume on the install-created channel (NOT created by the runtime role)' });
     }
-    void role;
     return lines;
   }
 
-  private guardrailNotes(provider: OnboardingProvider): string[] {
+  private guardrailNotes(provider: OnboardingProvider, generation: NameGeneration): string[] {
     const notes = ['The IaC bundle is signed — verify the signature + digest before apply (A11).'];
     if (provider === 'aws') notes.push('A customer SCP may deny iam:CreateRole — the StackSet will fail predictably if so.');
-    if (provider === 'azure') notes.push('Add an Azure-Policy deny on modifying managedBy/spotOrg tags on managed-RG resources (A5c isolation-tag immutability).');
+    if (provider === 'azure') notes.push(`Add an Azure-Policy deny on modifying managedBy/${OWNERSHIP_NAMES[generation].owner} tags on managed-RG resources (A5c isolation-tag immutability).`);
     if (provider === 'gcp') notes.push('A GCP org-policy may restrict WIF pools — the TF apply names the block, never bypasses it.');
     return notes;
   }

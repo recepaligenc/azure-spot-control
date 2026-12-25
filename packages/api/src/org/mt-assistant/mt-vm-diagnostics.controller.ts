@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Param, UseGuards } from '@nestjs/common';
-import type { VmActivityEvent } from '@spot/contracts';
+import type { VmActivityEvent } from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';

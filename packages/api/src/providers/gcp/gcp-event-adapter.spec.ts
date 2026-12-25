@@ -5,7 +5,7 @@
  * tool-vs-external distinction, the `insertId` dedupe seed (not the Pub/Sub messageId), and the hostile-safe G4
  * guards (traversal/SSRF/__proto__/garbage → malformed, never throws, never fetches, never pollutes).
  */
-import { LIFECYCLE_KINDS } from '@spot/contracts';
+import { LIFECYCLE_KINDS } from '@idlezero/contracts';
 import { GcpEventAdapter, classifyGcpLifecycle, GCP_PREEMPTION_METHODS } from './gcp-event-adapter';
 import {
   GOOD_VM,

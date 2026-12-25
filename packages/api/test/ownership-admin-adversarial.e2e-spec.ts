@@ -9,6 +9,7 @@ import request from 'supertest';
 import {
   Booted, Actor, SUB, adminOfNewOrg, armId, auditRows, boot, claimDoc, login, memberOf, seedBox, seedUsers, shutdown,
 } from './ownership-ops-harness';
+import { NAMES } from './connection-names';
 
 const enc = (id: string) => encodeURIComponent(id);
 let seq = 0;
@@ -274,7 +275,7 @@ describe('ownership admin routes — adversarial HTTP (e2e)', () => {
 
     it('release: a cross-organization box id → 404 with no registry write; a malformed operationId → 400; an operator → 403', async () => {
       const name = fresh('rel1-');
-      b.azure.addVm(name, { tags: { managedBy: 'spot-gatekeeper', spotOrg: E.nonce } });
+      b.azure.addVm(name, { tags: { managedBy: NAMES.managedValue, [NAMES.owner]: E.nonce } });
       const box = await seedBox(b, E, name);
       await F.agent.post(`/api/mt/vms/${box._id}/release`).set('x-csrf-token', F.csrf).send({}).expect(404);
       await E.agent.post(`/api/mt/vms/${box._id}/release`).set('x-csrf-token', E.csrf).send({ operationId: 'not an id; drop table' }).expect(400);
@@ -285,7 +286,7 @@ describe('ownership admin routes — adversarial HTTP (e2e)', () => {
 
     it('release by the org-admin answers with the OPERATION ID and the outcome (the additive contract field)', async () => {
       const name = fresh('rel2-');
-      b.azure.addVm(name, { tags: { managedBy: 'spot-gatekeeper', spotOrg: E.nonce } });
+      b.azure.addVm(name, { tags: { managedBy: NAMES.managedValue, [NAMES.owner]: E.nonce } });
       const box = await seedBox(b, E, name);
       const res = await E.agent.post(`/api/mt/vms/${box._id}/release`).set('x-csrf-token', E.csrf).send({}).expect(200);
       expect(res.body).toMatchObject({ outcome: 'released', operationId: expect.stringMatching(/^[0-9A-HJKMNP-TV-Z]{26}$/) });

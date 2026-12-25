@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { ExpressHandoffPage } from './ExpressHandoffPage';
-import { providerResultLine, type DiscoveryResultV1, type ExpressConnectAttemptV1 } from '@spot/contracts';
+import { providerResultLine, type DiscoveryResultV1, type ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { previewV3 } from '../test/expressPreview';
 
 const SUB = '11111111-2222-3333-4444-555555555555', scope = `/subscriptions/${SUB}/resourceGroups/production`;

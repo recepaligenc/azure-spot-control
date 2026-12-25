@@ -7,7 +7,7 @@
 // visual/__screens__/ as artifacts for the manual vision audit (§4.4).
 //
 // Self-contained: starts its own VITE_MOCK dev server, drives system Chrome via
-// playwright-core, tears down. Run: `yarn workspace @spot/web test:visual`.
+// playwright-core, tears down. Run: `yarn workspace @idlezero/web test:visual`.
 //
 // Captures run with BOUNDED CONCURRENCY (VISUAL_JOBS, default = min(6, cores)) — each
 // (screen × viewport) is an independent browser context, so they parallelise cleanly. The cap
@@ -97,7 +97,7 @@ const SAAS_SCREENS = [
   { name: 'saas-domains', url: BASE, nav: 'Domains', ready: 'Domains' },
   // UI-F-015: the add form open, and a verifying row with its DNS record shown (acme-eu.com is the seeded verifying domain)
   { name: 'saas-domains-add', url: BASE, nav: 'Domains', navReady: 'Domains', clickText: '＋ Add domain', ready: 'Cloud account' },
-  { name: 'saas-domains-record', url: BASE, nav: 'Domains', navReady: 'Domains', clickText: 'Show DNS record', ready: '_spot-verify.acme-eu.com' },
+  { name: 'saas-domains-record', url: BASE, nav: 'Domains', navReady: 'Domains', clickText: 'Show DNS record', ready: '_idlezero-verify.acme-eu.com' },
   { name: 'saas-eviction', url: BASE, nav: 'Eviction & spot', ready: 'Eviction & spot' },
   { name: 'saas-governance', url: BASE, nav: 'Existing machines', ready: 'Refresh AWS data' },
   { name: 'saas-accounts', url: BASE, nav: 'Accounts', ready: 'Automation accounts' },
@@ -280,7 +280,7 @@ const SAAS_SCREENS = [
   { name: 'saas-create-from-template-gone', url: BASE, nav: 'Templates', navReady: 'Saved settings you can start again as a fresh machine.', clickText: 'Start again', ready: 'Started from template' },
   // a create journal left open by a lost answer: the form is replaced by "being confirmed" (the fixture journal names the seeded
   // timed-out attempt of web-mock box-templates.ts, so the screen stays on it)
-  { name: 'saas-create-journal', url: BASE, nav: 'New machine', scenario: 'create-journal-lost-answer', storage: { 'spotctl.create.journal.v1': JSON.stringify({
+  { name: 'saas-create-journal', url: BASE, nav: 'New machine', scenario: 'create-journal-lost-answer', storage: { 'idlezero.create.journal.v1': JSON.stringify({
     v: 1, requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', scope: { orgId: 'o-mock', userId: 'admin' }, name: 'harness-lost', templateId: null,
     payload: { name: 'harness-lost', accountId: 'ac1', region: 'eastus', size: 'Standard_D2as_v5', requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, startedAt: '2026-10-27T10:00:00.000Z',
   }) }, ready: 'Your earlier create of harness-lost is being confirmed' },

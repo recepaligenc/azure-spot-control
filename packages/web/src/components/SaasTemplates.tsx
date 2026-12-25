@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Group, Loader, Menu, Modal, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import { ApiError, api, type MtVm } from '../api';
 import {
   CAN_MANAGE_TEMPLATES, CAN_SEE_PRICES, OS_NOTE, estimateRequestFor, hasReattachableDisk, knownValue, referenceBlockedReason,

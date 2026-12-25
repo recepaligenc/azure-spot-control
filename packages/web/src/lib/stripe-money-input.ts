@@ -1,4 +1,4 @@
-import { stripeCurrencyInfo } from '@spot/contracts';
+import { stripeCurrencyInfo } from '@idlezero/contracts';
 
 /** Parse an operator's decimal currency amount exactly, without floating point multiplication.
  * Empty/invalid input returns null; the form decides whether empty means an omitted attestation.

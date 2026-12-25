@@ -5,6 +5,7 @@ import type { AwsCostSnapshot } from '../../providers/aws/aws-cost-snapshot';
 import { OrgStore } from '../org-store';
 import type { OrgContext } from '../org.service';
 import type { CloudConnectionDoc } from './cloud-connections.repo';
+import { generationOf } from '../../azure/ownership-names';
 
 /** Persistence only. A future authenticated service must verify separate billing trust and explicit paid-query consent. */
 export interface CloudCostBudget {
@@ -34,7 +35,7 @@ export class CloudCostBudgetRepo {
   /** This records consent only; it neither grants IAM nor enables a paid provider query. No HTTP exposure. */
   async authorize(ctx: OrgContext, connection: CloudConnectionDoc, ownershipNonce: string, maxRequests: number, expiresAt: Date, approvalId = randomBytes(16).toString('hex')): Promise<CloudCostBudget> {
     if (!/^[a-f0-9]{32}$/.test(approvalId) || connection.orgId !== ctx.orgId || connection.provider !== 'aws' || connection.status !== 'connected' || !/^\d{12}$/.test(connection.scopeId)
-      || !/^n[a-f0-9]{24}$/.test(ownershipNonce) || !Number.isSafeInteger(maxRequests) || maxRequests < 1 || maxRequests > 100
+      || generationOf(ownershipNonce) === null || !Number.isSafeInteger(maxRequests) || maxRequests < 1 || maxRequests > 100
       || !(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() || expiresAt.getTime() > Date.now() + 3_600_000) throw new ConflictException('Invalid bounded AWS cost authorization');
     const authorizationHash = createHash('sha256').update(JSON.stringify([connection._id, connection.generation, connection.scopeId, ownershipNonce, maxRequests, ctx.userId])).digest('hex');
     const existing = await this.budgets(ctx).findOne({ _id: 'budget:' + approvalId, orgId: ctx.orgId });

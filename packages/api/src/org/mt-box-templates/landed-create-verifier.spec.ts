@@ -6,7 +6,7 @@ describe('fresh landed completion verification', () => {
   let row: Record<string, unknown>, vm: Record<string, unknown>, nic: Record<string, unknown>, os: Record<string, unknown>, data: Record<string, unknown>;
   let reads: { readVm: jest.Mock; readNic: jest.Mock; readResource: jest.Mock }, operation: jest.Mock, service: AzureLandedCreateVerifier;
   beforeEach(() => {
-    const tags = { managedBy: 'spot-gatekeeper', spotOrg: 'nonce', spotCreateId: 'original' };
+    const tags = { managedBy: 'spot-gatekeeper', spotOrg: 'naaaaaaaaaaaaaaaaaaaaaaaa', spotCreateId: 'original' };
     row = { _id: 'original', azureId: vmId, accountId: 'a1', createRequestId: 'req', payloadHash: 'hash', createdVmId: 'vm-original', createdOsDiskId: 'os-original',
       createProgress: { requested: { publicIp: false, dataDisk: { kind: 'kept', diskId: dataId, instanceId: 'data-original' } }, intended: [
         { key: 'vm', id: vmId }, { key: 'nic', id: nicId }, { key: 'os-disk', id: osId }, { key: 'data-disk', id: dataId }], operations: [], verified: [] } };
@@ -16,7 +16,7 @@ describe('fresh landed completion verification', () => {
     data = { id: dataId, tags: {}, provisioningState: 'Succeeded', instanceId: 'data-original', attachedTo: vmId };
     reads = { readVm: jest.fn(async () => vm), readNic: jest.fn(async () => nic), readResource: jest.fn(async (_r, _k, id) => id === osId ? os : data) };
     operation = jest.fn(async () => 'Succeeded');
-    service = new AzureLandedCreateVerifier({ get: jest.fn(async () => ({ spOrgNonce: 'nonce' })) } as never,
+    service = new AzureLandedCreateVerifier({ get: jest.fn(async () => ({ spOrgNonce: 'naaaaaaaaaaaaaaaaaaaaaaaa' })) } as never,
       { toAccountRef: jest.fn(async () => ({ subscriptionId: sub, scopeRg: 'rg' })) } as never, reads as never, { forAccount: jest.fn(() => ({ readOperation: operation })) } as never);
   });
   it('proves the original VM and exact attached OS/kept disk instances without demanding tags on an OS disk', async () => {
@@ -29,7 +29,7 @@ describe('fresh landed completion verification', () => {
     if (mode === 'data-replaced') data.instanceId = 'replacement';
     if (mode === 'detached') data.attachedTo = vmId + '-other';
     if (mode === 'wrong-nic') vm.nics = [{ id: nicId + '-other' }];
-    if (mode === 'owner-alias') vm.tags = { ...(vm.tags as object), SpotOrg: 'foreign' };
+    if (mode === 'owner-alias') vm.tags = { ...(vm.tags as object), SpotOrg: 'nbbbbbbbbbbbbbbbbbbbbbbbb' };
     if (mode === 'missing-identity') delete row.createdVmId;
     if (mode === 'foreign-scope') row.azureId = vmId.replace('/resourceGroups/rg/', '/resourceGroups/foreign/');
     const progress = row.createProgress as { operations: unknown[]; binding?: object };

@@ -1,6 +1,6 @@
 import { sshPublicKeyError, sshSourceCidrError, CREATE_BOX_SIZES, CREATE_BOX_MIN_SIZE, VM_SIZE_NAME_RE } from '../../../../contracts/src/m12-create-box';
 
-/** The SHARED §4.8 grammars (contracts/m12-create-box) — tested here because @spot/contracts has no test runner;
+/** The SHARED §4.8 grammars (contracts/m12-create-box) — tested here because @idlezero/contracts has no test runner;
  *  the api is the security-enforcing consumer (§5.1: server-side re-validation is the real gate). */
 describe('m12 sshPublicKeyError', () => {
   const ED = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB3BJ2mZ4pYQZ7f8Q2n9X1o5T6u7v8w9x0y1z2A3b4C5';

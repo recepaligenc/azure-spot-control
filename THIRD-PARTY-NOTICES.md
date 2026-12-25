@@ -14,6 +14,7 @@ packages of exactly those versions.
 | @aws-sdk/client-cost-explorer | 3.1141.0 | Apache-2.0 |
 | @aws-sdk/client-ec2 | 3.1141.0 | Apache-2.0 |
 | @aws-sdk/client-sts | 3.1141.0 | Apache-2.0 |
+| @aws-sdk/credential-provider-process | 3.972.72 | Apache-2.0 |
 | @azure/arm-compute | 21.4.0 | MIT |
 | @azure/arm-locks | 2.1.1 | MIT |
 | @azure/arm-monitor | 7.0.0 | MIT |

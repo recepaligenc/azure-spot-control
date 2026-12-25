@@ -1,4 +1,4 @@
-import type { Alert } from '@spot/contracts';
+import type { Alert } from '@idlezero/contracts';
 
 // Pure alerting rules (§3.6 domain-pure): current ground state in → Alert[] out. No DB/HTTP/SDK — so a
 // failure is reproducible in a unit test, and the alerting POLICY (which verdict → which severity) lives in

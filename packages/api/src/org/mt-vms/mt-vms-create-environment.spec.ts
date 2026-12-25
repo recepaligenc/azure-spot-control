@@ -204,8 +204,8 @@ describe('MtVmProvisioner — the live tag map carries the environment (ARM mock
     return { p, compute };
   }
   const tagsOf = (compute: { createSpotVm: jest.Mock }) => ((compute.createSpotVm.mock.calls[0] as unknown[])[1] as { tags: Record<string, string> }).tags;
-  beforeEach(() => { process.env.SPOT_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; });
-  afterEach(() => { delete process.env.SPOT_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; });
+  beforeEach(() => { process.env.IDLEZERO_ALLOW_LIVE_CREATE = '1'; process.env.ALLOW_LIVE_VM_CREATE = 'true'; });
+  afterEach(() => { delete process.env.IDLEZERO_ALLOW_LIVE_CREATE; delete process.env.ALLOW_LIVE_VM_CREATE; });
 
   it('writes environment=<purpose> beside the existing create tags', async () => {
     const { p, compute } = makeProvisioner();

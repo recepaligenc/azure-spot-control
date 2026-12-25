@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { MonitorClient } from '@azure/arm-monitor';
-import type { VmActivityEvent } from '@spot/contracts';
+import type { VmActivityEvent } from '@idlezero/contracts';
 import { AccountRef, credentialFor } from './azure-credential';
 import { safeAzureMessage } from './azure-error';
 

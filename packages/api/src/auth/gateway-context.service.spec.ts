@@ -1,10 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { SignJWT, importPKCS8 } from 'jose';
-import { INTERNAL_CONTEXT_AUD, INTERNAL_CONTEXT_HEADER, INTERNAL_CONTEXT_ISS } from '@spot/contracts';
+import { INTERNAL_CONTEXT_AUD, INTERNAL_CONTEXT_HEADER, INTERNAL_CONTEXT_ISS } from '@idlezero/contracts';
 import { GatewayContextService, requestUserId, type GatewayBoundRequest } from './gateway-context.service';
 
-// A test-local signer producing tokens the way @spot/gateway does (the api never imports the gateway — §4.0).
+// A test-local signer producing tokens the way @idlezero/gateway does (the api never imports the gateway — §4.0).
 function makeKeys() {
   const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   return {
@@ -16,7 +16,7 @@ function makeKeys() {
 const BASE = {
   v: 1,
   userId: 'u1',
-  idp: { iss: 'https://kc/realms/spot', sub: 'k1' },
+  idp: { iss: 'https://kc/realms/idlezero', sub: 'k1' },
   orgId: 'oaaa',
   role: 'org-admin',
   subtreeIds: ['oaaa'],

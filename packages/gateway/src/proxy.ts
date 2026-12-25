@@ -4,7 +4,10 @@
  * routes, where the body hash must be computed BEFORE headers are sent upstream, §3.3).
  *
  * Security invariants enforced here:
- *  - every inbound `x-spot-internal-*` header is STRIPPED (spoof defense — only the gateway sets the context);
+ *  - every inbound `x-idlezero-internal-*` header is STRIPPED (spoof defense — only the gateway sets the context),
+ *    and so is the same prefix under the product's old name, so neither generation can be forged from outside;
+ *  - the organisation header (new and old name) is the browser's INPUT to the gateway and never goes on to the api:
+ *    the gateway's checked decision travels only inside the signed context;
  *  - hop-by-hop headers are never forwarded (RFC 9110 §7.6.1);
  *  - upstream failures map to one typed 503 envelope, never a hung socket or a leaked stack.
  */
@@ -23,7 +26,12 @@ const HOP_BY_HOP = new Set([
   'proxy-authorization',
 ]);
 
-export const INTERNAL_HEADER_PREFIX = 'x-spot-internal';
+export const INTERNAL_HEADER_PREFIX = 'x-idlezero-internal';
+/** The prefix before the rename. Nothing sets it any more; it is still removed from every inbound request. */
+export const LEGACY_INTERNAL_HEADER_PREFIX = 'x-spot-internal'; // rename-keep
+/** Which organisation the browser means: read and checked by the gateway (app.ts), never forwarded. */
+export const ORG_HEADER = 'x-idlezero-org';
+export const LEGACY_ORG_HEADER = 'x-spot-org'; // rename-keep
 
 /** Copy request headers for forwarding: hop-by-hop dropped, internal headers stripped, host rewritten. */
 export function forwardableHeaders(req: Request, targetHost: string): Record<string, string | string[]> {
@@ -31,7 +39,8 @@ export function forwardableHeaders(req: Request, targetHost: string): Record<str
   for (const [name, value] of Object.entries(req.headers)) {
     const n = name.toLowerCase();
     if (HOP_BY_HOP.has(n)) continue;
-    if (n.startsWith(INTERNAL_HEADER_PREFIX)) continue; // spoof defense (§3.3) — includes the context header
+    if (n.startsWith(INTERNAL_HEADER_PREFIX) || n.startsWith(LEGACY_INTERNAL_HEADER_PREFIX)) continue; // spoof defense (§3.3) — includes the context header
+    if (n === ORG_HEADER || n === LEGACY_ORG_HEADER) continue; // an input to the gateway, not a fact for the api
     if (n === 'host') continue;
     if (value === undefined) continue;
     out[n] = value;

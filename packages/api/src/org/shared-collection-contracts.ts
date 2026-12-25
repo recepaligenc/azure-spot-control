@@ -68,6 +68,7 @@ export const SHARED_COLLECTION_CONTRACTS: readonly SharedCollectionContract[] = 
   { collection: 'platform_refunds', contracts: ['structural-global'], note: 'vendor billing' },
   { collection: 'platform_jobs', contracts: ['structural-global'], note: 'vendor job state' },
   { collection: 'platform_audit', contracts: ['structural-global'], note: 'vendor-side audit with targetOrgId' },
+  { collection: 'installation', contracts: ['structural-global'], note: 'one row about the installation itself: which generation of database logins it uses. Written only by infra/mongo/db-init.js; the API reads it (mongo.service.ts loginEvidence) before it makes a connection with the IdleZero names. No tenant data' },
   { collection: 'platform_locks', contracts: ['structural-global'], note: 'vendor job locks' },
   { collection: 'billing_admission_meta', contracts: ['structural-global'], note: 'billing-admission.repo.ts activationAt(): one immutable v1 activation timestamp for classifying new versus legacy billing roots; no tenant-owned payload, no TTL' },
   { collection: 'event_dedupe', contracts: ['external-verified-key'], note: 'ingest de-duplication barrier' },

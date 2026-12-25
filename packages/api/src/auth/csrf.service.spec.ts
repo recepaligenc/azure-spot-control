@@ -13,7 +13,7 @@ import { CsrfService } from './csrf.service';
 // per-GET cookie churn that would race multi-tab mutations), while an INVALID/stale cookie falls through to
 // a FRESH pair instead of throwing (self-heal).
 
-const COOKIE = 'spot.csrf'; // non-prod name (isProd=false)
+const COOKIE = 'idlezero.csrf'; // non-prod name (isProd=false)
 
 function fakeRes(): { res: Response; setCookie: jest.Mock } {
   const setCookie = jest.fn();

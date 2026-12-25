@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SelectedSizePriceV1 } from '@spot/contracts';
+import type { SelectedSizePriceV1 } from '@idlezero/contracts';
 import { placementEvictions, placementGeography, placementSpotPrice } from './placement-context';
 
 const size = 'Standard_D2as_v5', region = 'westeurope';

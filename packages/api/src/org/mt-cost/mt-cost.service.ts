@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, NotFoundException, OnApplicationBootstrap, Optional } from '@nestjs/common';
-import { CREATE_BOX_REGIONS } from '../../../../contracts/src/m12-create-box'; // relative VALUE import (bare @spot/contracts value imports break `nest start`)
-import type { CostForecast, CostHistory } from '@spot/contracts';
+import { CREATE_BOX_REGIONS } from '../../../../contracts/src/m12-create-box'; // relative VALUE import (bare @idlezero/contracts value imports break `nest start`)
+import type { CostForecast, CostHistory } from '@idlezero/contracts';
 import { MongoVmsRepo, type VmDoc } from '../repos/vms.repo';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import { MongoAccountsRepo } from '../repos/accounts.repo';
@@ -28,7 +28,7 @@ import type { OrgContext } from '../org.service';
 import type { VmCostEstimate, CostSummary } from '../../cost-shared/cost-types';
 import { perVmHourlyProjection, type PerVmCostFacts, type PerVmHourlyProjection } from './per-vm-hourly-projection';
 import { costFactsFromCreateConfig, monthlyEstimateFromHourly } from './pre-create-estimate';
-import type { CostEstimateRequestV1, CostEstimateResultV1, SizePriceListV1, SelectedSizePriceV1 } from '@spot/contracts';
+import type { CostEstimateRequestV1, CostEstimateResultV1, SizePriceListV1, SelectedSizePriceV1 } from '@idlezero/contracts';
 // VALUE imports via the relative contract file (repo convention — see mt-vms.controller.ts note).
 import { SIZE_CATALOG, SIZE_PRICE_DISCLOSURE, monthly247 } from '../../../../contracts/src/m15-size-pricing';
 import { trustedScopeFromContext } from '../trusted-org-scope';
@@ -79,7 +79,7 @@ function preferCostDoc(candidate: CostDoc, current: CostDoc): boolean {
 }
 
 /**
- * The dashboard shape now lives in `@spot/contracts` and is RE-EXPORTED here (2026-08-30).
+ * The dashboard shape now lives in `@idlezero/contracts` and is RE-EXPORTED here (2026-08-30).
  *
  * It used to be declared here AND again in the web's `api.ts`, and the two had already drifted — the API required
  * `mtdBilledIsEstimate` while the web made it optional, so removing it would have left the build green and the UI
@@ -87,7 +87,7 @@ function preferCostDoc(candidate: CostDoc, current: CostDoc): boolean {
  * duplication; deleting the duplication removes the failure mode. The gate's own header names this as the right
  * fix, so this is that fix applied to the one shape it was easiest to reach.
  */
-import type { MtCost } from '@spot/contracts';
+import type { MtCost } from '@idlezero/contracts';
 export type { MtCost };
 
 

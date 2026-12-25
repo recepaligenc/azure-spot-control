@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import type { ProjectBudgets, ScopedBudget } from '@spot/contracts';
+import type { ProjectBudgets, ScopedBudget } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

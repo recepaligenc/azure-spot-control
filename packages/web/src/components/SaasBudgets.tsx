@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Badge, Box, Button, Card, Group, Loader, Modal, NumberInput, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core';
 import { StatusBadge } from './StatusBadge';
 import { api, type MtBudgetRow, type MtOrgBudget } from '../api';
-import type { ScopedBudget } from '@spot/contracts';
+import type { ScopedBudget } from '@idlezero/contracts';
 import type { SaasRole } from './SaasSidebar';
 import { formatMoney } from '../lib/money';
 import { debugLog } from '../lib/debug';

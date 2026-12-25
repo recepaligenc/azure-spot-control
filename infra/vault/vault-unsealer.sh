@@ -6,7 +6,7 @@
 # a human running `vault operator unseal` each time. The keys live on the credentials volume written by vault-init.
 # ============================================================
 export VAULT_ADDR=http://vault:8200
-CREDS=/vault-credentials/spot-vault-keys.txt
+CREDS=/vault-credentials/idlezero-vault-keys.txt
 
 echo "=== spot vault auto-unsealer ==="
 echo "waiting for credentials..."

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { providerResultLine, type ExpressProviderResultV1, type MtAccountExpressStatusV1 } from '@spot/contracts';
+import { providerResultLine, type ExpressProviderResultV1, type MtAccountExpressStatusV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
-import type { ExpressAvailabilityV1 } from '@spot/contracts';
+import type { ExpressAvailabilityV1 } from '@idlezero/contracts';
 import { EXPRESS_NEW_CONNECTION_TEXT, EXPRESS_UPDATE_TEXT, ExpressAccountMarks, expressMark } from './ExpressAccountMarks';
 
 const SUB = 'dddddddd-1111-2222-3333-444444444444';

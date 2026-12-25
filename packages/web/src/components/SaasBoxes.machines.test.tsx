@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { CloudConnectionV1, CloudInventoryV1, CostSummary, MtCost, VmCostEstimate } from '@spot/contracts';
+import type { CloudConnectionV1, CloudInventoryV1, CostSummary, MtCost, VmCostEstimate } from '@idlezero/contracts';
 
 vi.mock('../api', () => ({
   api: {

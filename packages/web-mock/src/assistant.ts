@@ -12,7 +12,7 @@ import {
   ASSISTANT_LIMITS, ASSISTANT_PAGE_TOPICS, ASSISTANT_QUESTION_MAX_CHARS, ASSISTANT_SETTINGS_DEFAULTS, ASSISTANT_SOURCES, ASSISTANT_TITLE_MAX_CHARS,
   type AssistantActionV1, type AssistantMessageV1, type AssistantSettingsV1, type AssistantSourceReadV1, type AssistantSourceV1,
   type AssistantStatusV1, type AssistantThreadSummaryV1, type AssistantThreadV1, type AssistantTopicV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { MockResult } from './handlers';
 import { db } from './data';
 import { getRole, type Role } from './roles';

@@ -1,5 +1,5 @@
 {
-  "name": "@spot/web",
+  "name": "@idlezero/web",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -32,8 +32,8 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "@spot/contracts": "workspace:*",
-    "@spot/web-mock": "workspace:*",
+    "@idlezero/contracts": "workspace:*",
+    "@idlezero/web-mock": "workspace:*",
     "@testing-library/dom": "10.4.0",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.0.1",

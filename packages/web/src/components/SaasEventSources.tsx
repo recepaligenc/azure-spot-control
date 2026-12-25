@@ -8,7 +8,7 @@ import { notifications } from '@mantine/notifications';
 import {
   VERIFIABLE_INGEST_AUTH_MODES,
   type EventDeliveryRowV1, type EventSourceCreatedV1, type EventSourcePrereqV1, type EventSourceView, type IngestAuthMode,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { api, type MtAccount } from '../api';
 import { ago } from '../lib/time';
 import { authLabel, hasRotatableKey, outcomeLabel, rejectWords, sourceState } from '../lib/eventSourceView';

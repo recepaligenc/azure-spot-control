@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ASSISTANT_SETTINGS_DEFAULTS } from '../../../../contracts/src/m-assistant';
-import type { AssistantActionV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantSourceV1, AssistantTopicV1 } from '@spot/contracts';
+import type { AssistantActionV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantSourceV1, AssistantTopicV1 } from '@idlezero/contracts';
 import { OrgStore } from '../org-store';
 
 /** The assistant's settings live beside the org settings doc ('org') in the same tenant collection. */

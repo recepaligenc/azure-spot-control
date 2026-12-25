@@ -1,12 +1,13 @@
-import { stopCauseNotice } from '@spot/contracts';
-import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@spot/contracts';
-import { stripeCurrencyInfo, type RefundHoldReviewV1, type RefundLocalDecisionV1, type AzureInteractiveConnectionV1, type AzureInteractiveConfigureV1, type ExpressConnectAttemptV1, type MtConnectorHealthV1 } from '@spot/contracts';
+import { stopCauseNotice } from '@idlezero/contracts';
+import { CONNECTION_SCREEN_NAMES, DOMAIN_SCREEN_NAMES, NEW_CONNECTION_GENERATION, NEW_DOMAIN_GENERATION } from '@idlezero/contracts';
+import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@idlezero/contracts';
+import { stripeCurrencyInfo, type RefundHoldReviewV1, type RefundLocalDecisionV1, type AzureInteractiveConnectionV1, type AzureInteractiveConfigureV1, type ExpressConnectAttemptV1, type MtConnectorHealthV1 } from '@idlezero/contracts';
 // Mock request handlers (PROTOTYPE-PLAN §1/§2): map every /api/* call onto the
 // shared dataset, applying the active scenario + RBAC. Mutations update `db` and
 // append an audit row (the side-effect engine, lite — notify/cascade grow later).
 import { MOCK_EVENT_SOURCES, MOCK_DELIVERIES, MOCK_PREREQS, mockCreated } from './event-sources';
-import type { CloudConnectionV1, EventSourceView, IngestAuthMode } from '@spot/contracts';
-import type { DomainBoxHostV1, MtDomainV1 } from '@spot/contracts';
+import type { CloudConnectionV1, EventSourceView, IngestAuthMode } from '@idlezero/contracts';
+import type { DomainBoxHostV1, MtDomainV1 } from '@idlezero/contracts';
 import { audit, db, nextId, resetDb } from './data';
 // LIFE-1 W6: the per-box disk store and the box-lifecycle routes (journaled delete, Box operations, kept disks)
 import { DISK_RATE, diskCost, disksFor, newDataDisk, publicDisks, resetDisks, vmDisks, zonesOf } from './disks';
@@ -26,12 +27,12 @@ import {
   finishReadopt, finishRelease, ownershipReceiptFor, rememberOwnershipReceipt, refusalBody, refusalReasonOf, resetOwnershipMock, unconfirmedBody, unconfirmedUntil,
 } from './ownership';
 import { can, getPlatformAdmin, getRole } from './roles';
-import { SIZE_CATALOG, vmSizeCategory } from '@spot/contracts'; // C3/M16 size mocks derive from the shared catalog + category fn
+import { SIZE_CATALOG, vmSizeCategory } from '@idlezero/contracts'; // C3/M16 size mocks derive from the shared catalog + category fn
 // billing plan parity: the mock's entitlement table derives from the SAME shared catalog the UI shows (§4.0 — no drift)
-import { PLAN_CATALOG_V1, PLAN_TIER_ORDER_V1, smallestTierForServersV1, type PlanTierV1 } from '@spot/contracts';
-import { resolveBillingInterval, type BillingInterval } from '@spot/contracts'; // the SAME period rule the api applies
-import { TOGGLEABLE_CAPABILITIES, type CapabilityStatusV1, type CapabilityGrantState, type ToggleableCapabilityKey } from '@spot/contracts';
-import { EXPRESS_EXCLUDED_BUNDLES, requiredCapability, type ExpressProviderResultV1 } from '@spot/contracts';
+import { PLAN_CATALOG_V1, PLAN_TIER_ORDER_V1, smallestTierForServersV1, type PlanTierV1 } from '@idlezero/contracts';
+import { resolveBillingInterval, type BillingInterval } from '@idlezero/contracts'; // the SAME period rule the api applies
+import { TOGGLEABLE_CAPABILITIES, type CapabilityStatusV1, type CapabilityGrantState, type ToggleableCapabilityKey } from '@idlezero/contracts';
+import { EXPRESS_EXCLUDED_BUNDLES, requiredCapability, type ExpressProviderResultV1 } from '@idlezero/contracts';
 import { EXPRESS_DTO, validateDto } from './express-dto';
 // GRANT-1: the manifest-v2 preview, SCOPE=RG refusal, provider step and account summary — shared with express-remediation.ts.
 import {
@@ -49,7 +50,7 @@ type MockExpressAccount = { id:string; name:string; subscriptionId:string; azure
   cloud:'azure'; identity:string; tier:string; scopeRg:string|null; clientId:string; health:'healthy'|'degraded';
   healthStatus:'unchecked'|'ok'|'cost-blocked'; healthDetail:string; lastTokenOkAt:string|null; lastRoleOkAt:string|null;
   lastCostOkAt:string|null; lastCostError:string|null; lastCostErrorCategory:'forbidden'|'transient'|null; lastCostRetryAt?:string|null }
-  & MockExpressGrantRecord & { express?: import('@spot/contracts').MtAccountExpressStatusV1 };
+  & MockExpressGrantRecord & { express?: import('@idlezero/contracts').MtAccountExpressStatusV1 };
 // Created in the session by a simulated grant — which installs the current permission set (manifest v2).
 const mockExpressAccounts: MockExpressAccount[] = [];
 const mockExpressClient = MOCK_EXPRESS_CLIENT;
@@ -77,7 +78,7 @@ function seedExpressFixtures(): MockExpressAccount[] {
 }
 let expressFixtureAccounts = seedExpressFixtures();
 /** The express accounts the current scenario can see; every express route resolves through this one list. */
-/** The 'aws-accounts' scenario's saved AWS connections (shape: @spot/contracts CloudConnectionV1). Simulated records only. */
+/** The 'aws-accounts' scenario's saved AWS connections (shape: @idlezero/contracts CloudConnectionV1). Simulated records only. */
 const mockAwsAccounts = (): CloudConnectionV1[] => {
   const at = '2026-12-01T09:00:00.000Z';
   const tag = { key: 'spotOrg' as const, value: 'org-demo' };
@@ -94,7 +95,7 @@ const mockAwsAccounts = (): CloudConnectionV1[] => {
   ];
 };
 /**
- * The 'aws-machines' scenario's AWS reads (shapes: @spot/contracts CloudInventoryV1 / CloudVmDetailsV1 / CloudPowerPendingV1 /
+ * The 'aws-machines' scenario's AWS reads (shapes: @idlezero/contracts CloudInventoryV1 / CloudVmDetailsV1 / CloudPowerPendingV1 /
  * CloudScheduleViewV1). aws-prod holds `web-demo` (running, on-demand: read-only) and `build-01` (stopped, persistent Spot
  * with persistent root storage: power and active hours eligible); staging's inventory read fails like a busy connection check.
  */
@@ -385,7 +386,7 @@ export function runMockExpressGrant(attempt: ExpressConnectAttemptV1): ExpressCo
   // The claim takes a fresh lease (the API: now + 120 s); the mock run then finishes at once, so it never outlives it.
   setMockAttemptFacts(attempt.attemptId, { operationLeaseUntil: Date.now() + 120_000 });
   if (getScenario() !== 'admin-required') return completeMockExpressGrant(attempt);
-  const preview = attempt.preview as import('@spot/contracts').ExpressGrantPreviewV3;
+  const preview = attempt.preview as import('@idlezero/contracts').ExpressGrantPreviewV3;
   const now = new Date().toISOString();
   attempt.state = 'partial'; attempt.failureReason = 'role-definition-rejected'; // the authorization is still held: retryable
   attempt.operation = { status: 'partial', journal: [{ key: 'machine', scope: preview.scope, roleDefinitionId: preview.machineRole.definitionId,
@@ -401,7 +402,7 @@ export function runMockExpressGrant(attempt: ExpressConnectAttemptV1): ExpressCo
  * through it, so a demo grant always yields an account the wizard can check. The caller has checked the review.
  */
 export function completeMockExpressGrant(attempt: ExpressConnectAttemptV1): ExpressConnectAttemptV1 {
-  const preview = attempt.preview as import('@spot/contracts').ExpressGrantPreviewV3;
+  const preview = attempt.preview as import('@idlezero/contracts').ExpressGrantPreviewV3;
   const now = new Date().toISOString(), subscriptionId = preview.subscriptionId;
   let row = attempt.accountId ? expressRows().find((item) => item.id === attempt.accountId) : undefined;
   if (!row) {
@@ -509,18 +510,21 @@ function snapsFor(vmId: string): MockSnap[] {
 // Per-VM managed disks live in disks.ts (LIFE-1 W6): the box routes here and the box-lifecycle routes share ONE store.
 
 // ── M9 idle / workload + M10 access — per-VM mock state (so toggles/edits persist for the session) ──
-// FAITHFUL to @spot/contracts m9-idle-autostop + m10-access-modes so a later seam-swap to the real
+// FAITHFUL to @idlezero/contracts m9-idle-autostop + m10-access-modes so a later seam-swap to the real
 // /mt/idle/* + /v1/mt/vms/:id/access* routes is mechanical. NO live cloud call: every mutation here is a
 // POLICY/FACT write to the mock store; the LIVE deallocate/lockdown a change implies is GATE-D owner-run.
 import type {
   AccessMode, AccessViewV1, CostEstimateRequestV1, CreateBoxRequestV1, IdlePhase, IdleSignalSource, IdleSkipReason,
   MgmtAccessKind, NetworkCapabilitiesV1, Vm, VmIdlePolicyView, VmIdleStatus, WorkloadType,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import {
   CREATE_BOX_REGIONS, CREATE_BOX_SIZES, CREATE_BOX_SIZE_SPECS, DATA_DISK_GB, OS_DISK_GB,
   sshKeyLabelError, sshPublicKeyError, sshPublicKeyFingerprint, sshSourceCidrError, BOX_ENVIRONMENTS, WORKLOAD_TYPES, CREATE_BOX_IDLE_CHOICES,
-} from '@spot/contracts';
-import type { BoxEnvironmentV1, CreateBoxAddressNotMappedV1, CreateBoxAddressV1, CreateBoxIdleNotAppliedV1, SavedSshKeyV1 } from '@spot/contracts';
+} from '@idlezero/contracts';
+import type { BoxEnvironmentV1, CreateBoxAddressNotMappedV1, CreateBoxAddressV1, CreateBoxIdleNotAppliedV1, SavedSshKeyV1 } from '@idlezero/contracts';
+
+/** The names a connection made now gets, the same setting the API reads. */
+const NEW_NAMES = CONNECTION_SCREEN_NAMES[NEW_CONNECTION_GENERATION];
 
 export type MockSchedule = { enabled: boolean; openUk: string | null; closeUk: string | null; days: number[]; tz: string };
 type MockKeepAwake = { suppressedUntil: string | null };
@@ -547,7 +551,7 @@ type MockAccess = { mode: AccessMode; appPorts: number[]; mgmtAccess: MgmtAccess
 const vmSchedule = new Map<string, MockSchedule>();
 
 /**
- * The mock org's domains (GET /mt/domains) — `accountId` is the account each one is bound to, as the real list carries it
+ * The mock org's domains (GET /v1/mt/domains) — `accountId` is the account each one is bound to, as the real list carries it
  * (MtDomainV1.accountId), so the create wizard offers acme.dev for acme-prod (ac1) and nothing verified for acme-eu (ac2).
  * UI-F-009: each domain's mapped hosts with their routing state; spot-recovering has a live host, spot-devbox-orion one still
  * pending; every other box is unmapped, so both box-page states render in mock.
@@ -558,17 +562,17 @@ const vmSchedule = new Map<string, MockSchedule>();
 const SEEDED_DOMAINS: readonly MtDomainV1[] = [
   {
     id: 'd1', domain: 'acme.dev', accountId: 'ac1', ownership: 'verified', apexKind: 'apex',
-    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.spot-gatekeeper.net' },
+    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.example.com' },
     tls: { status: 'none' }, lastVerifiedAt: '2026-11-30T09:12:00Z', reverifyMode: 'automated', binding: 'ac1',
   },
   {
     id: 'd2', domain: 'acme-eu.com', accountId: 'ac2', ownership: 'verifying', apexKind: 'apex',
-    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.spot-gatekeeper.net' },
+    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.example.com' },
     tls: { status: 'none' }, reverifyMode: 'automated', binding: null,
   },
   {
     id: 'd3', domain: 'old-acme.dev', accountId: 'ac1', ownership: 'unverified', apexKind: 'apex',
-    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.spot-gatekeeper.net' },
+    dns: { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.example.com' },
     tls: { status: 'none' }, lastVerifiedAt: '2026-10-02T14:40:00Z', reverifyMode: 'automated', binding: null,
   },
 ];
@@ -1126,7 +1130,7 @@ const BACKOFF_ANCHOR_MS = Date.now();
 const err = (status: number, error: string): MockResult => ({ status, body: { error, message: error } });
 
 // Mock billing/entitlement state (the demo plan + members; persists for the mock session).
-// Limits derive from the SHARED plan catalog (@spot/contracts PLAN_CATALOG_V1) — the same table the
+// Limits derive from the SHARED plan catalog (@idlezero/contracts PLAN_CATALOG_V1) — the same table the
 // UI's upgrade prompts show, so mock enforcement can never drift from the displayed claims (§4.0).
 // null (wire form of unlimited) → Infinity for in-mock comparisons.
 const planLimits = (tier: PlanTierV1) => {
@@ -1195,7 +1199,7 @@ const mockOrgSecurity: { cidrs: string[] } = { cidrs: [] };
 
 // ── M7 onboarding (the Connect/manage-account wizard) — mock state + pure builders. NO live cloud call:
 // `complete` SIMULATES registration (the real IaC apply that grants RBAC is ⛔ GATE-D, owner-run). All shapes
-// match @spot/contracts m7-onboarding (the GATE-B-converged contract). ──
+// match @idlezero/contracts m7-onboarding (the GATE-B-converged contract). ──
 type MockTier = 'readonly' | 'power' | 'activator';
 type MockProvider = 'azure' | 'aws' | 'gcp';
 const TIER_ORDER: MockTier[] = ['readonly', 'power', 'activator'];
@@ -1375,7 +1379,7 @@ function spRow(a: MockSpAccount) {
       : a.secretExpiresAt ? `Healthy · secret expires ${new Date(a.secretExpiresAt).toISOString().slice(0, 10)}` : 'Healthy · credential authenticates';
   }
   return {
-    id: a.id, cloud: 'azure' as const, name: a.name, subscriptionId: a.subscriptionId, identity: identityForSource(a.source),
+    id: a.id, cloud: 'azure' as const, name: a.name, nameGeneration: 1 as const, subscriptionId: a.subscriptionId, identity: identityForSource(a.source),
     health, healthStatus, healthDetail: detail, tier: '—', source: a.source,
     // Verify check-2 surface (parity with the real SafeMtAccount): scope + role markers. OK + 0 boxes is NOT an error.
     scopeRg: a.scopeRg,
@@ -1417,7 +1421,7 @@ function roleJsonFor(provider: MockProvider, tier: MockTier): Record<string, unk
   const power = provider === 'azure'
     ? ['Microsoft.Compute/virtualMachines/start/action', 'Microsoft.Compute/virtualMachines/deallocate/action', 'Microsoft.Resources/tags/write (manualOverride* only — scoped to the managed RG)']
     : provider === 'aws'
-      ? ['ec2:StartInstances', 'ec2:StopInstances', 'ec2:CreateTags/DeleteTags (manualOverride* keys only, double-conditioned managedBy+spotOrg)']
+      ? ['ec2:StartInstances', 'ec2:StopInstances', `ec2:CreateTags/DeleteTags (manualOverride* keys only, double-conditioned managedBy+${NEW_NAMES.ownerTag})`]
       : ['compute.instances.start', 'compute.instances.stop'];
   const activator = provider === 'azure'
     // parity with the corrected model (2026-07-23): the STANDING Azure role has NO EventGrid action — the
@@ -1428,13 +1432,13 @@ function roleJsonFor(provider: MockProvider, tier: MockTier): Record<string, unk
       : ['pubsub.subscriptions consume (install-created channel)'];
   const allow = [...read, ...(tierIncludes(tier, 'power') ? power : []), ...(tierIncludes(tier, 'activator') ? activator : [])];
   return {
-    role: 'spot-devboxes-operator',
+    role: `${NEW_NAMES.guidePrefix}devboxes-operator`,
     provider,
     tier,
     allow,
     // explicit deny-list — least-priv by construction (design §4 / §5 A5). DNS-free (A7).
     deny: ['data disks · snapshots', 'IAM / role-assignment admin', 'VM/instance create + delete', 'subscription Owner / Contributor at sub scope', 'any DNS / zone / _acme-challenge'],
-    scoped: provider === 'azure' ? 'resourceGroup = rg-spot-*' : provider === 'aws' ? 'tag managedBy=spot-gatekeeper AND spotOrg=<org-nonce>' : 'project label vmBelongsToOrgAccount',
+    scoped: provider === 'azure' ? 'resourceGroup = rg-spot-*' : provider === 'aws' ? `tag ${NEW_NAMES.managedTag} AND ${NEW_NAMES.ownerTag}=<org-nonce>` : 'project label vmBelongsToOrgAccount',
     revoke: 'remove the role assignment / delete the role — instant, customer-controlled, anytime',
   };
 }
@@ -1448,15 +1452,15 @@ const IDENTITY_FOR: Record<MockProvider, string> = {
 
 function dryRunPlan(provider: MockProvider, tier: MockTier) {
   const willCreate: { kind: string; name: string; detail: string }[] = [];
-  if (provider === 'azure') willCreate.push({ kind: 'scoped-sp', name: 'spot-devboxes-sp', detail: 'scoped SP via admin consent (no secret held by us)' }, { kind: 'custom-role', name: 'spot-devboxes-operator', detail: 'custom RBAC role on the managed RG only' });
-  if (provider === 'aws') willCreate.push({ kind: 'iam-role', name: 'spot-devboxes-operator', detail: 'cross-account role; trust policy enforces your ExternalId' });
-  if (provider === 'gcp') willCreate.push({ kind: 'wif-pool', name: 'spot-devboxes-pool', detail: 'Workload Identity Pool + Provider (dual-audience)' }, { kind: 'custom-role', name: 'spot-devboxes-operator', detail: 'least-priv custom role + impersonated SA' });
+  if (provider === 'azure') willCreate.push({ kind: 'scoped-sp', name: `${NEW_NAMES.guidePrefix}devboxes-sp`, detail: 'scoped SP via admin consent (no secret held by us)' }, { kind: 'custom-role', name: `${NEW_NAMES.guidePrefix}devboxes-operator`, detail: 'custom RBAC role on the managed RG only' });
+  if (provider === 'aws') willCreate.push({ kind: 'iam-role', name: `${NEW_NAMES.guidePrefix}devboxes-operator`, detail: 'cross-account role; trust policy enforces your ExternalId' });
+  if (provider === 'gcp') willCreate.push({ kind: 'wif-pool', name: `${NEW_NAMES.guidePrefix}devboxes-pool`, detail: 'Workload Identity Pool + Provider (dual-audience)' }, { kind: 'custom-role', name: `${NEW_NAMES.guidePrefix}devboxes-operator`, detail: 'least-priv custom role + impersonated SA' });
   if (tierIncludes(tier, 'activator')) {
     // parity with the real preview (2026-07-23): Azure's standing role holds NO event permission — the
     // install IaC creates the Event Grid topic+subscription once; other clouds keep the read/consume channel.
     willCreate.push(provider === 'azure'
-      ? { kind: 'event-channel-install', name: 'spot-events', detail: 'install-time Event Grid system-topic + subscription creation (one-time IaC); the standing role adds NO event permission — events arrive as webhook pushes' }
-      : { kind: 'event-channel-read', name: 'spot-events-read', detail: 'READ/consume on the install-created event channel (no write)' });
+      ? { kind: 'event-channel-install', name: `${NEW_NAMES.guidePrefix}events`, detail: 'install-time Event Grid system-topic + subscription creation (one-time IaC); the standing role adds NO event permission — events arrive as webhook pushes' }
+      : { kind: 'event-channel-read', name: `${NEW_NAMES.guidePrefix}events-read`, detail: 'READ/consume on the install-created event channel (no write)' });
   }
   return {
     v: 1 as const,
@@ -1467,7 +1471,7 @@ function dryRunPlan(provider: MockProvider, tier: MockTier) {
     rolePolicyJson: roleJsonFor(provider, tier),
     templateDownloadRef: `signed://iac/${provider}/${tier}/v1`,
     guardrailNotes: [
-      provider === 'aws' ? 'An SCP may deny iam:CreateRole — the StackSet then fails predictably (named, not bypassed).' : provider === 'azure' ? 'An Azure Policy may forbid a role at RG scope; managedBy/spotOrg are deny-protected by an optional customer policy.' : 'A GCP org-policy may restrict WIF pools; shared-project isolation is app-side until RM-tag IAM.',
+      provider === 'aws' ? 'An SCP may deny iam:CreateRole — the StackSet then fails predictably (named, not bypassed).' : provider === 'azure' ? `An Azure Policy may forbid a role at RG scope; managedBy/${NEW_NAMES.ownerTag} are deny-protected by an optional customer policy.` : 'A GCP org-policy may restrict WIF pools; shared-project isolation is app-side until RM-tag IAM.',
       'Apply with YOUR cloud admin — we never hold admin. Uninstall = apply the reverse IaC / delete the role (revokes instantly).',
     ],
   };
@@ -2168,7 +2172,7 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
     }
     // M12 create box (POST /mt/vms) — PARITY with the real route (design/CREATE-BOX-LIVE-DESIGN.md §3.3):
     // org-admin only ('vm.lifecycle' is the admin-only permission family), the SAME shared §4.8 grammars, and the
-    // MOCK azureId prefix the real server returns while SPOT_ALLOW_LIVE_CREATE is off — so the wizard's mock badge
+    // MOCK azureId prefix the real server returns while IDLEZERO_ALLOW_LIVE_CREATE is off — so the wizard's mock badge
     // renders identically in mock mode and against the real (gated) backend.
     if (path === '/mt/vms' && method === 'POST') {
       if (!can('vm.lifecycle', role)) return err(403, 'forbidden');
@@ -2180,9 +2184,9 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
       const noAttempt = (r: MockResult): MockResult => withNoAttemptMarker(r, b);
       let templateKeptDisk = false;
       // Provision-mode double-gate parity: mock demos have no live gate, so a 'live' request is refused here exactly
-      // as the real server refuses it when SPOT_ALLOW_LIVE_CREATE is off (defense-in-depth; the UI disables 'live').
+      // as the real server refuses it when IDLEZERO_ALLOW_LIVE_CREATE is off (defense-in-depth; the UI disables 'live').
       // (the template scenarios simulate the switches ON — box-templates.ts — and then create the same mock row)
-      if (b.provisionMode === 'live' && !templatesLiveGateOn(sc)) return noAttempt(err(400, 'live create requested but the server live gate is off (SPOT_ALLOW_LIVE_CREATE) — pick mock, or ask the owner to enable the gate'));
+      if (b.provisionMode === 'live' && !templatesLiveGateOn(sc)) return noAttempt(err(400, 'live create requested but the server live gate is off (IDLEZERO_ALLOW_LIVE_CREATE) — pick mock, or ask the owner to enable the gate'));
       // and reject a malformed mode, matching the real server's @IsIn(PROVISION_MODES) 400 (mock↔real fidelity).
       if (b.provisionMode != null && b.provisionMode !== 'mock' && b.provisionMode !== 'live') return noAttempt(err(400, 'provisionMode must be mock or live'));
       // UI-P1-003 wave 6 — PARITY with the real DTO's @IsIn: the purpose and the recorded workload are optional, and a value
@@ -4087,14 +4091,14 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
       const view = (d: MtDomainV1): MtDomainV1 => ({ ...d, boxes: hostsOf(d.id) });
       // The server's DomainError body (domain-errors.ts): a generic message + the category code, never an owner or a secret
       const domErr = (status: number, code: string, error: string): MockResult => ({ status, body: { error, code } });
-      if (path === '/mt/domains' && method === 'GET') {
+      if (path === '/v1/mt/domains' && method === 'GET') {
         // Any org member reads the list, as on the real server (GET /v1/mt/domains has no @OrgRoles) — the box page reads it
         // for every role. The Domains SCREEN stays admin-only in the nav; every mutation is gated on the server.
         return ok(orgDomains().map(view));
       }
       // Any org member; the mock stands for an installation WITH the live check, so the whole flow is demoable.
-      if (path === '/mt/domains/capabilities' && method === 'GET') return ok({ liveDnsCheck: true });
-      if (path === '/mt/domains' && method === 'POST') {
+      if (path === '/v1/mt/domains/capabilities' && method === 'GET') return ok({ liveDnsCheck: true });
+      if (path === '/v1/mt/domains' && method === 'POST') {
         if (role !== 'admin') return err(403, 'forbidden');
         const b = (body ?? {}) as { domain?: unknown; accountId?: unknown };
         // The server's canonical form: lower-cased, no trailing dot, LDH labels of 1-63, at least two labels, ≤253 bytes
@@ -4111,13 +4115,13 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
         const apex = labels.length === 2;
         const d: MtDomainV1 = {
           id: `d-new-${++mockDomainSeq}`, domain, accountId, ownership: 'verifying', apexKind: apex ? 'apex' : 'subdomain',
-          dns: { wildcardRecord: 'pending', recordType: apex ? 'ALIAS' : 'CNAME', target: 'activator.spot-gatekeeper.net' },
+          dns: { wildcardRecord: 'pending', recordType: apex ? 'ALIAS' : 'CNAME', target: 'activator.example.com' },
           tls: { status: 'none' }, reverifyMode: 'automated', binding: null,
         };
         MOCK_DOMAINS.push(d);
         return ok(view(d));
       }
-      const chId = matchId(path, '/mt/domains', '/challenge');
+      const chId = matchId(path, '/v1/mt/domains', '/challenge');
       if (chId && method === 'POST') {
         if (role !== 'admin') return err(403, 'forbidden');
         const d = orgDomains().find((x) => x.id === chId);
@@ -4126,9 +4130,9 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
         const n = (++mockDomainSeq).toString(36);
         const expiresAt = new Date(Date.now() + 24 * 3600_000).toISOString();
         mockDomainChallenges.set(d.id, { expiresAt, checks: 0 });
-        return ok({ recordName: `_spot-verify.${d.domain}`, recordValue: `spot-verify=${`m0ck${n}Xq7Lr2Vb9TzKp4Wd8Hs1Nc6Fy3Jg5Ue0RaQ2`.slice(0, 43)}`, expiresAt });
+        return ok({ recordName: `${DOMAIN_SCREEN_NAMES[NEW_DOMAIN_GENERATION].verify}.${d.domain}`, recordValue: `${DOMAIN_SCREEN_NAMES[NEW_DOMAIN_GENERATION].value}${`m0ck${n}Xq7Lr2Vb9TzKp4Wd8Hs1Nc6Fy3Jg5Ue0RaQ2`.slice(0, 43)}`, expiresAt });
       }
-      const vfId = matchId(path, '/mt/domains', '/verify');
+      const vfId = matchId(path, '/v1/mt/domains', '/verify');
       if (vfId && method === 'POST') {
         if (role !== 'admin') return err(403, 'forbidden');
         const d = orgDomains().find((x) => x.id === vfId);
@@ -4142,7 +4146,7 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
         Object.assign(d, { ownership: 'verified', binding: d.accountId, lastVerifiedAt: new Date().toISOString() });
         return ok(view(d));
       }
-      const rmId = matchId(path, '/mt/domains');
+      const rmId = matchId(path, '/v1/mt/domains');
       if (rmId && method === 'DELETE') {
         if (role !== 'admin') return err(403, 'forbidden');
         const d = orgDomains().find((x) => x.id === rmId);
@@ -4195,10 +4199,10 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
         if (m[2] === 'verify-challenge' && method === 'POST') {
           const challengeId = 'mch' + Math.random().toString(36).slice(2, 10);
           sshChallenges.set(challengeId, { keyId: id, scope });
-          const payloadToken = `spotctl-possession-v1.${challengeId}`;
+          const payloadToken = `idlezero-possession-v1.${challengeId}`;
           return { status: 201, body: {
             v: 1, challengeId, payloadToken,
-            command: `printf %s '${payloadToken}' | ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n azure-spot-vm/key-possession/v1 -`,
+            command: `printf %s '${payloadToken}' | ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n idlezero/key-possession/v1 -`,
             expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
           } };
         }
@@ -4440,20 +4444,20 @@ export function handle(method: string, rawPath: string, body: unknown): MockResu
     if (!can('governance.read', role)) return err(403, 'forbidden');
     if (sc === 'empty') {
       return ok({ vms: [], accounts: [
-        { accountId: 'ac1', name: 'acme-prod', status: 'ok', vmCount: 0 },
-        { accountId: 'ac2', name: 'acme-eu', status: 'ok', vmCount: 0 },
+        { accountId: 'ac1', name: 'acme-prod', nameGeneration: 1, status: 'ok', vmCount: 0 },
+        { accountId: 'ac2', name: 'acme-eu', nameGeneration: 1, status: 'ok', vmCount: 0 },
       ] });
     }
     if (sc === 'error') {
       return ok({ vms: [], accounts: [
-        { accountId: 'ac1', name: 'acme-prod', status: 'token-error', reason: 'Azure credentials are invalid or expired — re-check the account credential', vmCount: 0 },
-        { accountId: 'ac2', name: 'acme-eu', status: 'forbidden', reason: 'The account lacks permission for this operation', vmCount: 0 },
+        { accountId: 'ac1', name: 'acme-prod', nameGeneration: 1, status: 'token-error', reason: 'Azure credentials are invalid or expired — re-check the account credential', vmCount: 0 },
+        { accountId: 'ac2', name: 'acme-eu', nameGeneration: 1, status: 'forbidden', reason: 'The account lacks permission for this operation', vmCount: 0 },
       ] });
     }
     return ok({ vms: unmanagedVms, accounts: [
-      { accountId: 'ac1', name: 'acme-prod', status: 'ok', vmCount: unmanagedVms.filter((v) => v.accountId === 'ac1').length },
-      { accountId: 'ac2', name: 'acme-eu', status: 'forbidden', reason: 'The account lacks permission for this operation', vmCount: 0 },
-      { accountId: 'ac3', name: 'contoso-dev', status: 'ok', vmCount: unmanagedVms.filter((v) => v.accountId === 'ac3').length },
+      { accountId: 'ac1', name: 'acme-prod', nameGeneration: 1, status: 'ok', vmCount: unmanagedVms.filter((v) => v.accountId === 'ac1').length },
+      { accountId: 'ac2', name: 'acme-eu', nameGeneration: 1, status: 'forbidden', reason: 'The account lacks permission for this operation', vmCount: 0 },
+      { accountId: 'ac3', name: 'contoso-dev', nameGeneration: 2, status: 'ok', vmCount: unmanagedVms.filter((v) => v.accountId === 'ac3').length },
     ] });
   }
   if (path === '/mt/governance/adopt' && method === 'POST') {

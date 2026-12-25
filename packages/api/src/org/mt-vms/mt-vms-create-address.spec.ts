@@ -9,6 +9,7 @@ import { FakeDomainsStore, FakeDomainRegistry, FakeHostRegistryGlobal, FakeResol
 import { InProcessDomainEvents } from '../mt-domains/domain-events';
 import type { BoxAddressPort } from '../mt-domains/box-address.port';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 /**
  * UI-F-008 — the wake address at create (`address: { domainId }` on POST /mt/vms). Route-level: the DTO under the app's own
@@ -47,8 +48,9 @@ async function domainsWithVerifiedDomain(mirror: Array<{ azureId: string; accoun
   const domains = new MtDomainsService(
     store as never, new FakeDomainRegistry() as never, hosts as never, resolver as never, new InProcessDomainEvents() as never,
     audit as never, fakeAccounts({ oeng: ['a1'] }) as never, fakeVms({ oeng: mirror }) as never,
-    { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
+    { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', activatorTarget: 'activator.example.net', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
     { getByHost: jest.fn(async () => null) } as never,
+    undefined, updatedInstallationGuard(),
   );
   const d = await domains.register(admin, { domain: 'acme.dev', accountId: 'a1' });
   const ch = await domains.issueChallenge(admin, d.id);

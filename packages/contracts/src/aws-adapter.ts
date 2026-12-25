@@ -41,6 +41,11 @@ export interface AwsAdapterVendorStatusV1 {
   vendor: 'configured';
 }
 
+/** GET /v1/names: the name generations the adapter can check. Needs no vendor identity. An adapter from before this route answers 404. */
+export interface AwsAdapterNamesV1 {
+  namesTables: number[];
+}
+
 // ---- slice 1: reads (POST /v1/read/inventory, POST /v1/read/vm) ----
 
 /**

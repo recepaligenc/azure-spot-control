@@ -20,7 +20,7 @@ export interface GcpNativeInventoryInstance {
 }
 
 /** The narrow aggregatedList edge (§3.6) — the ONLY surface the inventory calls. MOCKED in tests; the live impl wraps
- *  `@google-cloud/compute` InstancesClient.aggregatedList(project, filter='labels.managed_by=spot-gatekeeper'). */
+ *  `@google-cloud/compute` InstancesClient.aggregatedList(project, filter='labels.managed_by=<our values>'). */
 export interface GcpInventoryClient {
   aggregatedList(args: { accessToken: string; project: string }): Promise<GcpNativeInventoryInstance[]>;
 }

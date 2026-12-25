@@ -1,4 +1,4 @@
-import type { CloudConnectionV1, CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudVmDetailsV1 } from '@idlezero/contracts';
 
 /**
  * Why AWS power controls are NOT offered for this VM, or null when they are. The ONE rule: the power panel (AwsVmPower)

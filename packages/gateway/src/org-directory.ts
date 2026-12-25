@@ -9,7 +9,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import type { Collection, Db, Document } from 'mongodb';
-import type { IdpIdentityV1 } from '@spot/contracts';
+import type { IdpIdentityV1 } from '@idlezero/contracts';
 import { GatewayError } from './errors';
 
 /** A syntactically-VALID argon2id PHC of 32 random bytes discarded at generation time — no password matches it.

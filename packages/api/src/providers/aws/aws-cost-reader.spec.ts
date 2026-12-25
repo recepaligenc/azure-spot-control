@@ -43,14 +43,14 @@ describe('AwsCostReader.accountTotalMtd — the WHOLE-account real bill (incl. E
 describe('AwsCostReader.managedSliceMtd — OUR slice, filtered by the REQUIRED org nonce (no cross-org leak, §5.2)', () => {
   it('filters by managedBy AND the org nonce so a shared account never sums another org', async () => {
     const fake = new FakeCe(() => result('12.00'));
-    const res = await reader(fake).managedSliceMtd(ACCT, 'org-nonce-1');
+    const res = await reader(fake).managedSliceMtd(ACCT, 'naaaaaaaaaaaaaaaaaaaaaaaa');
     expect(res).toEqual({ status: 'ok', actual: 12, currency: 'USD' });
     const outer = fake.calls[0].input.Filter as { And: [unknown, { And: Array<{ Tags: { Key: string; Values: string[] } }> }] };
     expect(outer.And[0]).toEqual({ Dimensions: { Key: 'LINKED_ACCOUNT', Values: [ACCT.accountScopeId] } });
     const filter = outer.And[1];
     const keys = filter.And.map((t) => t.Tags.Key).sort();
     expect(keys).toEqual(['managedBy', 'spotOrg']);
-    expect(filter.And.find((t) => t.Tags.Key === 'spotOrg')!.Tags.Values).toEqual(['org-nonce-1']);
+    expect(filter.And.find((t) => t.Tags.Key === 'spotOrg')!.Tags.Values).toEqual(['naaaaaaaaaaaaaaaaaaaaaaaa']);
   });
 
   it('REFUSES a blank/whitespace org nonce → unavailable, with ZERO Cost Explorer query (no unscoped cross-org sum)', async () => {
@@ -66,13 +66,13 @@ describe('AwsCostReader.managedSliceMtd — OUR slice, filtered by the REQUIRED 
 describe('AwsCostReader.accountTotalForOrgMtd — the ORG-SCOPED account total (BLOCKER #3, no shared-account leak)', () => {
   it('filters by the org nonce ONLY (all services for this org — NOT also managedBy, that is the slice)', async () => {
     const fake = new FakeCe(() => result('80.00'));
-    const res = await reader(fake).accountTotalForOrgMtd(ACCT, 'org-nonce-1');
+    const res = await reader(fake).accountTotalForOrgMtd(ACCT, 'naaaaaaaaaaaaaaaaaaaaaaaa');
     expect(res).toEqual({ status: 'ok', actual: 80, currency: 'USD' });
     const outer = fake.calls[0].input.Filter as { And: [unknown, { Tags: { Key: string; Values: string[] } }] };
     expect(outer.And[0]).toEqual({ Dimensions: { Key: 'LINKED_ACCOUNT', Values: [ACCT.accountScopeId] } });
     const filter = outer.And[1];
     expect(filter.Tags.Key).toBe('spotOrg'); // scoped to the org nonce
-    expect(filter.Tags.Values).toEqual(['org-nonce-1']);
+    expect(filter.Tags.Values).toEqual(['naaaaaaaaaaaaaaaaaaaaaaaa']);
     expect((filter as { And?: unknown }).And).toBeUndefined(); // NOT the 2-key managedBy+spotOrg slice filter
   });
 
@@ -81,10 +81,10 @@ describe('AwsCostReader.accountTotalForOrgMtd — the ORG-SCOPED account total (
     await reader(unscoped).accountTotalMtd(ACCT);
     expect(unscoped.calls[0].input.Filter).toEqual({ Dimensions: { Key: 'LINKED_ACCOUNT', Values: [ACCT.accountScopeId] } });
     const scoped = new FakeCe(() => result('80'));
-    await reader(scoped).accountTotalForOrgMtd(ACCT, 'org-nonce-1');
+    await reader(scoped).accountTotalForOrgMtd(ACCT, 'naaaaaaaaaaaaaaaaaaaaaaaa');
     expect(scoped.calls[0].input.Filter).toEqual({ And: [
       { Dimensions: { Key: 'LINKED_ACCOUNT', Values: [ACCT.accountScopeId] } },
-      { Tags: { Key: 'spotOrg', Values: ['org-nonce-1'] } },
+      { Tags: { Key: 'spotOrg', Values: ['naaaaaaaaaaaaaaaaaaaaaaaa'] } },
     ] });
   });
 

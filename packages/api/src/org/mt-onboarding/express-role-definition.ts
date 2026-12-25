@@ -3,6 +3,7 @@ import {
   EXPRESS_MACHINE_BUNDLES, EXPRESS_SUBSCRIPTION_BUNDLES, expressRoleActions,
 } from '../../../../contracts/src/express-manifest';
 import type { AzureCapabilityBundleKey } from '../../../../contracts/src/azure-permission-model';
+import { INSTALLED_NAMES, type NameGeneration } from '../../azure/ownership-names';
 
 /**
  * PURE (§3.6) — the roles we ask a customer's administrator to grant us, and the assignments that carry them.
@@ -86,14 +87,15 @@ export function retainedBeyondCurrent(): string[] {
 }
 
 /** The subscription read role (manifest v2, role name v3). READ-ONLY except the placement score — see its test. */
-export function expressCostRoleDefinition(subscriptionId: string): RoleDefinitionSpec {
+export function expressCostRoleDefinition(subscriptionId: string, names: NameGeneration): RoleDefinitionSpec {
+  const brand = INSTALLED_NAMES[names].azureRoleBrand;
   const scope = `/subscriptions/${subscriptionId}`;
   return {
     // A new name derives a new role/assignment ID. Never widen a shared older role in place: the `cost reader v2`
     // role stays exactly as an administrator approved it.
-    roleName: `Spot Gatekeeper reader v3 ${scopeTag(scope)}`,
+    roleName: `${brand} reader v3 ${scopeTag(scope)}`,
     description:
-      'Lets Spot Gatekeeper read this subscription\'s billed costs, machine sizes, regions, quota usage, activity log '
+      `Lets ${brand} read this subscription's billed costs, machine sizes, regions, quota usage, activity log `
       + 'and resource provider status, and ask Azure to score spot capacity. It cannot see, start, stop or change '
       + 'any machine.',
     actions: EXPRESS_SUBSCRIPTION_ACTIONS,
@@ -135,15 +137,17 @@ export class ExpressScopeRefused extends Error {
 }
 
 /**
- * The machine role definition (manifest v2) for one resource group.
+ * The machine role definition (manifest v2) for one resource group. `names` chooses only the brand words, never the
+ * actions or the role version.
  *
  * `assignableScopes` is the SAME scope it will be assigned at, deliberately. A definition assignable across the
  * subscription while assigned to one group would leave behind an artifact that a future administrator could
  * attach anywhere — a wider permission than the customer agreed to, sitting in their directory with our name on
  * it.
  */
-export function expressRoleDefinition(scope: string): RoleDefinitionSpec {
+export function expressRoleDefinition(scope: string, names: NameGeneration): RoleDefinitionSpec {
   if (!isResourceGroupScope(scope)) throw new ExpressScopeRefused();
+  const brand = INSTALLED_NAMES[names].azureRoleBrand;
   return {
     /**
      * TENANT-UNIQUE, which the readable part alone is not.
@@ -153,9 +157,9 @@ export function expressRoleDefinition(scope: string): RoleDefinitionSpec {
      * digest makes it unique while the readable part keeps it meaningful to the administrator who reads the list.
      * The `v2` derives a NEW definition and assignment id, so the older role is never edited in place.
      */
-    roleName: `Spot Gatekeeper v2 (${shortScope(scope)}) ${scopeTag(scope)}`,
+    roleName: `${brand} v2 (${shortScope(scope)}) ${scopeTag(scope)}`,
     description:
-      'Lets Spot Gatekeeper create, start, stop, maintain and delete the virtual machines in this resource group, '
+      `Lets ${brand} create, start, stop, maintain and delete the virtual machines in this resource group, `
       + 'with their disks, snapshots and network resources, and read the locks on them. Azure lets this role delete '
       + 'such resources anywhere in the group; the app only deletes what it created. It grants no other access.',
     actions: EXPRESS_MACHINE_ACTIONS,

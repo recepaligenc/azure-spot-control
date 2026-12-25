@@ -1,5 +1,5 @@
 {
-  "topic": "spot.domain-events.v1",
+  "topic": "idlezero.domain-events.v1",
   "partitions": 1,
   "replicationFactor": 1,
   "config": {

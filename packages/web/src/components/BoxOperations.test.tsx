@@ -24,7 +24,7 @@ vi.mock('../api', () => ({
 }));
 import { api } from '../api';
 import { ADMIN_ONLY_OPS, BoxManageMenu, EXPRESS_QUOTA_EXCLUDED, SPEND_OPS, allowedOps, bastionSearchLine, cidrError } from './BoxOperations';
-import { EXPRESS_EXCLUDED_BUNDLES } from '@spot/contracts';
+import { EXPRESS_EXCLUDED_BUNDLES } from '@idlezero/contracts';
 import type { MtVm } from '../api';
 import { DIMMED_AA, TEXT_AA, WHITE, contrastRatio } from '../theme.contrast';
 

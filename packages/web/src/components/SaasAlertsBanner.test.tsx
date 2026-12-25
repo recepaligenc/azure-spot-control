@@ -5,7 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { theme, aaContrastResolver } from '../theme';
 import { SaasAlertsBanner } from './SaasAlertsBanner';
-import type { Alert, AlertsView } from '@spot/contracts';
+import type { Alert, AlertsView } from '@idlezero/contracts';
 
 // Mock the whole api module — the banner only touches api.mt.alerts (the mt-namespaced client).
 const mtAlerts = vi.fn();

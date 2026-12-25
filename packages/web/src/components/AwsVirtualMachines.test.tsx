@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { CloudConnectionV1, CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudVmDetailsV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { AwsVirtualMachines, awsWhyLine } from './AwsVirtualMachines';
 vi.mock('../api', () => ({ api: { cloudConnections: { list: vi.fn(), inventory: vi.fn(), vm: vi.fn(), pendingPower: vi.fn() } } }));

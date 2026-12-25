@@ -15,6 +15,7 @@
  * design §4.5): the granted policy's statements outside this golden set ⇒ `excessive`.
  */
 import type { OnboardingProvider, OnboardingTier } from '../../../../contracts/src/m7-onboarding';
+import { NAME_GENERATIONS, OWNERSHIP_NAMES, type NameGeneration } from '../../azure/ownership-names';
 import { requiredCapability } from '../../../../contracts/src/azure-permission-model';
 
 /** A single least-priv statement — the cloud-agnostic shape the catalog + the golden digest both speak. */
@@ -57,21 +58,27 @@ export const DNS_ACTION_SUBSTRINGS: readonly string[] = [
 ];
 
 // ── The golden documents (least-priv SHAPE, golden-pinned at build; exact strings GATE-B Q3) ──────────────────────
+// The conditions name the marks of the connection's own generation; the action strings are the same in both.
+const awsOwned = (generation: NameGeneration): string => {
+  const n = OWNERSHIP_NAMES[generation];
+  return `${n.managedBy}=${n.managedValue} AND ${n.owner}=<nonce>`;
+};
+
 // Per-cloud builders. A tier's document is its own statements PLUS every lower tier's (additive ladder, design §4.0).
 
 const AWS_READONLY: RoleStatement[] = [
   { actions: ['ec2:DescribeInstances'], scope: '*' },
   { actions: ['ce:GetCostAndUsage'], scope: '*' },
 ];
-const AWS_POWER: RoleStatement[] = [
+const awsPower = (generation: NameGeneration): RoleStatement[] => [
   // DOUBLE-conditioned: managedBy AND the org's spotOrg nonce (A5b) — managedBy-alone is NOT isolation
-  { actions: ['ec2:StartInstances', 'ec2:StopInstances'], scope: '*', condition: 'managedBy=spot-gatekeeper AND spotOrg=<nonce>' },
+  { actions: ['ec2:StartInstances', 'ec2:StopInstances'], scope: '*', condition: awsOwned(generation) },
   // tag write restricted to override-intent keys via aws:TagKeys — CANNOT touch managedBy/spotOrg (claim/release guard, A5b)
-  { actions: ['ec2:CreateTags', 'ec2:DeleteTags'], scope: '*', condition: 'managedBy=spot-gatekeeper AND spotOrg=<nonce> AND aws:TagKeys IN [manualOverride,manualOverrideUntil,manualOverrideMeta]' },
+  { actions: ['ec2:CreateTags', 'ec2:DeleteTags'], scope: '*', condition: `${awsOwned(generation)} AND aws:TagKeys IN [manualOverride,manualOverrideUntil,manualOverrideMeta]` },
 ];
-const AWS_ACTIVATOR: RoleStatement[] = [
+const awsActivator = (generation: NameGeneration): RoleStatement[] => [
   // read/consume ONLY on the install-created channel (the rule/target is created by the INSTALL IaC, NOT the runtime role — A/codex2 MAJOR-2)
-  { actions: ['sqs:ReceiveMessage', 'sqs:DeleteMessage'], scope: '<install-created-queue>', condition: 'managedBy=spot-gatekeeper AND spotOrg=<nonce>' },
+  { actions: ['sqs:ReceiveMessage', 'sqs:DeleteMessage'], scope: '<install-created-queue>', condition: awsOwned(generation) },
 ];
 
 const GCP_READONLY: RoleStatement[] = [
@@ -98,15 +105,15 @@ const AZURE_READONLY: RoleStatement[] = [
   { actions: [...requiredCapability('observe').actions], scope: azureScope('observe') },
   { actions: [...requiredCapability('cost-billed').actions], scope: azureScope('cost-billed') },
 ];
-const AZURE_POWER: RoleStatement[] = (() => {
+const azurePower = (generation: NameGeneration): RoleStatement[] => {
   const power = requiredCapability('power');
   const tagWrite = 'Microsoft.Resources/tags/write';
   return [
     { actions: power.actions.filter((a) => a !== tagWrite), scope: azureScope('power') },
     // tags/write SCOPED to the managed RG only; the role carries NO Microsoft.Authorization/* (A5c claim/release guard)
-    { actions: [tagWrite], scope: azureScope('power'), condition: 'vendor-code emits only manualOverride* keys; managedBy/spotOrg via Azure-Policy deny' },
+    { actions: [tagWrite], scope: azureScope('power'), condition: 'vendor-code emits only manualOverride* keys; managedBy/' + OWNERSHIP_NAMES[generation].owner + ' via Azure-Policy deny' },
   ];
-})();
+};
 const AZURE_ACTIVATOR: RoleStatement[] = [
   // CORRECTION (codex 2026-07-23): the STANDING activator tier carries NO EventGrid action at all — the
   // running app receives webhook PUSHES (no Azure RBAC needed), and the install-time subscription/topic
@@ -114,11 +121,12 @@ const AZURE_ACTIVATOR: RoleStatement[] = [
   // was modeled on a runtime read the code never performs). Activator therefore adds nothing over power on Azure.
 ];
 
-const CATALOG: Record<OnboardingProvider, Record<OnboardingTier, RoleStatement[]>> = {
+type Catalog = Record<OnboardingProvider, Record<OnboardingTier, RoleStatement[]>>;
+const catalogFor = (generation: NameGeneration): Catalog => ({
   aws: {
     readonly: AWS_READONLY,
-    power: [...AWS_READONLY, ...AWS_POWER],
-    activator: [...AWS_READONLY, ...AWS_POWER, ...AWS_ACTIVATOR],
+    power: [...AWS_READONLY, ...awsPower(generation)],
+    activator: [...AWS_READONLY, ...awsPower(generation), ...awsActivator(generation)],
   },
   gcp: {
     readonly: GCP_READONLY,
@@ -127,21 +135,25 @@ const CATALOG: Record<OnboardingProvider, Record<OnboardingTier, RoleStatement[]
   },
   azure: {
     readonly: AZURE_READONLY,
-    power: [...AZURE_READONLY, ...AZURE_POWER],
-    activator: [...AZURE_READONLY, ...AZURE_POWER, ...AZURE_ACTIVATOR],
+    power: [...AZURE_READONLY, ...azurePower(generation)],
+    activator: [...AZURE_READONLY, ...azurePower(generation), ...AZURE_ACTIVATOR],
   },
-};
+});
+const CATALOG = Object.fromEntries(NAME_GENERATIONS.map((g) => [g, catalogFor(g)])) as Record<NameGeneration, Catalog>;
 
 /** The golden least-priv role document for one (provider, tier). The single source the plan + the digest read. */
-export function rolePolicyFor(provider: OnboardingProvider, tier: OnboardingTier): RolePolicyDoc {
+export function rolePolicyFor(provider: OnboardingProvider, tier: OnboardingTier, generation: NameGeneration): RolePolicyDoc {
   // DEEP copy (actions array too) so a caller mutating the returned doc can never poison the golden catalog.
-  return { provider, tier, statements: CATALOG[provider][tier].map((s) => ({ ...s, actions: [...s.actions] })) };
+  return { provider, tier, statements: CATALOG[generation][provider][tier].map((s) => ({ ...s, actions: [...s.actions] })) };
 }
 
-/** Every distinct action string a tier's golden document grants (the "expected present" set for the dry probe). */
+/**
+ * Every distinct action string a tier's golden document grants (the "expected present" set for the dry probe). The
+ * generation changes only the conditions, never the actions, so any generation gives the same list.
+ */
 export function expectedActions(provider: OnboardingProvider, tier: OnboardingTier): string[] {
   const seen = new Set<string>();
-  for (const s of CATALOG[provider][tier]) for (const a of s.actions) seen.add(a);
+  for (const s of CATALOG[1][provider][tier]) for (const a of s.actions) seen.add(a);
   return [...seen];
 }
 

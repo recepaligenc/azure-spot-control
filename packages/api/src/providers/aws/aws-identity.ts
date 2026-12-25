@@ -17,6 +17,11 @@ import type { AccountRefV1, IdentityModelV1, ProviderCredentialV1 } from '../pro
 import { classifyAwsError } from './aws-error';
 import { sts, type AssumeRoleOutput, type StsPort } from './aws-sdk-ports';
 import { BoundedKeyedCache } from '../../common/bounded-keyed-cache';
+import { INSTALLED_NAMES } from '../../azure/ownership-names';
+
+/** The session name follows the brand of the role being assumed; any role not of the newer brand keeps the first one. */
+const sessionPrefix = (roleArn: string): string =>
+  INSTALLED_NAMES[roleArn.split('/').pop()!.startsWith(INSTALLED_NAMES[2].awsSession) ? 2 : 1].awsSession;
 
 /** A typed identity error carrying a SAFE category — never a raw STS message (which can echo ARNs/creds; §5.3). */
 export class AwsIdentityError extends Error {
@@ -97,7 +102,7 @@ export class AwsIdentityModel implements IdentityModelV1 {
         sts.assumeRole({
           RoleArn: acct.assumeRoleArn,
           ExternalId: acct.externalId, // the per-customer nonce the role's trust policy enforces (A1)
-          RoleSessionName: `spot-gatekeeper-${acct.accountScopeId}`.slice(0, 64),
+          RoleSessionName: `${sessionPrefix(acct.assumeRoleArn)}${acct.accountScopeId}`.slice(0, 64),
           DurationSeconds: DEFAULT_SESSION_SECONDS,
         }),
       );

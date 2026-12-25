@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button, Card, Group, List, Loader, SimpleGrid, Stack, Text } from '@mantine/core';
-import type { DrainHealth, SystemHealth } from '@spot/contracts';
+import type { DrainHealth, SystemHealth } from '@idlezero/contracts';
 import { api } from '../api';
 import { ago } from '../lib/time';
 import { StatusBadge } from './StatusBadge';

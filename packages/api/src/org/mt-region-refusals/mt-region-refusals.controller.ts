@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { IsString, Matches } from 'class-validator';
-import type { RegionRefusalListV1 } from '@spot/contracts';
+import type { RegionRefusalListV1 } from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';

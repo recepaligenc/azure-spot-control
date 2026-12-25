@@ -15,7 +15,7 @@ describe('actual Mongo API session store lifecycle', () => {
   afterEach(async () => { await app?.close(); app = undefined; jest.restoreAllMocks(); });
   it('awaits both independently owned Mongo clients when a full application is closed', async () => {
     const local = isLocalTestMongo();
-    const ci = process.env.CI === 'true' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
+    const ci = process.env.CI === 'true' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '') && /^mongodb:\/\/(localhost|127\.0\.0\.1):27017\//.test(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || !(local || ci)) throw new Error('Use the isolated e2e.sh or CI test Mongo job');
     const staticConnect = jest.spyOn(MongoClient, 'connect');
     const closed: MongoClient[] = [], originalClose = MongoClient.prototype.close;

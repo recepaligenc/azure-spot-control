@@ -1,11 +1,11 @@
-import { START_OPERATOR_ACTIONS } from '@spot/contracts';
-import { mockStartBackoff } from '@spot/web-mock';
+import { START_OPERATOR_ACTIONS } from '@idlezero/contracts';
+import { mockStartBackoff } from '@idlezero/web-mock';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handle, resetMockState, setScenario, setRole, setPlatformAdmin, setMockIdleFacts, MOCK_UNSAVED_BOX_KEY, SCENARIOS, REFUSAL_WORDS, CONDITION_OF, READOPT_REFUSAL_REASONS, refusalScenarioOf, operatorReleaseVerdict, confirmGoneRefusal, type Scenario } from '@spot/web-mock';
+import { handle, resetMockState, setScenario, setRole, setPlatformAdmin, setMockIdleFacts, MOCK_UNSAVED_BOX_KEY, SCENARIOS, REFUSAL_WORDS, CONDITION_OF, READOPT_REFUSAL_REASONS, refusalScenarioOf, operatorReleaseVerdict, confirmGoneRefusal, type Scenario } from '@idlezero/web-mock';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { sshPublicKeyFingerprint } from '@spot/contracts';
-import { DELIVERY_QUERY_REFUSALS, DELIVERY_QUERY_REPEATED_KEYS } from '@spot/contracts/testing/delivery-query-cases';
+import { sshPublicKeyFingerprint } from '@idlezero/contracts';
+import { DELIVERY_QUERY_REFUSALS, DELIVERY_QUERY_REPEATED_KEYS } from '@idlezero/contracts/testing/delivery-query-cases';
 
 describe('mock handlers', () => {
   beforeEach(() => {
@@ -1317,7 +1317,7 @@ describe('event sources — the mock refuses exactly what the real route refuses
   it.each(DELIVERY_QUERY_REFUSALS.map((c) => [c.name, c] as const))(
     '400 on the SHARED case: %s', (_n, c) => {
       /**
-       * The SAME table the api route is tested against, imported from `@spot/contracts`. Two implementations of
+       * The SAME table the api route is tested against, imported from `@idlezero/contracts`. Two implementations of
        * one rule is a drift risk, and the point of the table is that neither implementation is the authority:
        * if they disagree, the table says which is wrong (review, 2026-08-31).
        */
@@ -1636,7 +1636,7 @@ describe('manual power actions replace the bounded birth override (mock parity w
 
 // ── REQ-BOX-TEMPLATE (design/BOX-TEMPLATES-DESIGN.md §3.2, §5): templates, the delete receipt and the journaled create ──
 describe('box templates + the journaled create — mock parity (REQ-BOX-TEMPLATE)', () => {
-  type Tpl = import('@spot/contracts').BoxTemplateV1;
+  type Tpl = import('@idlezero/contracts').BoxTemplateV1;
   const RID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const list = () => handle('GET', '/mt/box-templates', undefined).body as Tpl[];
   const saveFrom = (boxId: string, name: string, n: number, over: Record<string, unknown> = {}) =>
@@ -2011,7 +2011,7 @@ describe('box templates + the journaled create — mock parity (REQ-BOX-TEMPLATE
 /**
  * OWNERSHIP PROTOCOL parity (design/MULTI-TENANT-DESIGN.md §13.6.1, §13.13 AC12, §14.5): the mock answers re-adopt and release
  * the way the api does — the refusal words and conditions are COPIES, so the first test below reads the api's table and fails
- * on any drift; the rest pin the 409 shapes (`@spot/contracts` ownership-operations) and the operation view on the detail read.
+ * on any drift; the rest pin the 409 shapes (`@idlezero/contracts` ownership-operations) and the operation view on the detail read.
  */
 describe('ownership protocol — mock parity (re-adopt refusals, operation view, release)', () => {
   beforeEach(() => { resetMockState(); setScenario('healthy'); setRole('admin'); setPlatformAdmin(false); });

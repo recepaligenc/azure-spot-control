@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import type { BoxOperationV1, KeptDiskV1 } from '@spot/contracts';
+import type { BoxOperationV1, KeptDiskV1 } from '@idlezero/contracts';
 import type { MtVm } from '../api';
 
 vi.mock('../api', () => ({
@@ -106,7 +106,7 @@ describe('REQ-BOX-TEMPLATE — unresolved create attempts are listed on the Boxe
     const region = await screen.findByLabelText('Unresolved create attempts');
     await userEvent.click(within(region).getByRole('button', { name: 'Dismiss this message' }));
     await waitFor(() => expect(screen.queryByLabelText('Unresolved create attempts')).toBeNull());
-    expect(localStorage.getItem('spotctl.templates.dismissedAttempts.v1')).toContain('req-1:compensation-unresolved');
+    expect(localStorage.getItem('idlezero.templates.dismissedAttempts.v1')).toContain('req-1:compensation-unresolved');
     expect(screen.getByText('build-retry')).toBeTruthy(); // the box row itself is still listed
     unmount();
     m.vms.list.mockResolvedValue([row({ id: 'v-ok', name: 'fine', azureId: '/x/v-ok', powerState: 'running' })]);

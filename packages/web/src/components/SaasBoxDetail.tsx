@@ -1,4 +1,4 @@
-import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@spot/contracts';
+import { isStartOperatorAction, START_OPERATOR_ACTIONS } from '@idlezero/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert, Anchor, Badge, Button, Card, Group, List, Loader, Modal, SegmentedControl, SimpleGrid,
@@ -11,7 +11,7 @@ import {
   type MtVmAuditEntry, type MtDomain,
 } from '../api';
 import { auditLabel } from '../lib/auditLabels';
-import type { DomainBoxHostV1, StopCauseSummary, VmCostEstimate, VmPlan } from '@spot/contracts';
+import type { DomainBoxHostV1, StopCauseSummary, VmCostEstimate, VmPlan } from '@idlezero/contracts';
 import { WhenAgo } from './WhenAgo';
 import { navForRole, type SaasRole, type SaasView } from './SaasSidebar';
 import { boxStatus, quarantineReasonText, type BoxStatus } from './SaasBoxes';
@@ -133,7 +133,7 @@ export function SaasBoxDetail({ vmId, role, onBack, assistantAction = null, onAs
   // the Overview's "next tick" and the Power card read the same plan, the Spot tab's stop causes and the Timeline the same rows.
   const plan = useSub<VmPlan>(() => api.mt.vms.plan(vmId), [vmId, factsVersion], alive);
   const audit = useSub<MtVmAuditEntry[]>(() => api.mt.vms.audit(vmId), [vmId, factsVersion], alive);
-  // UI-F-009: the box's address comes ONLY from the domain mappings (GET /mt/domains carries each domain's mapped hosts
+  // UI-F-009: the box's address comes ONLY from the domain mappings (GET /v1/mt/domains carries each domain's mapped hosts
   // and whether each routes). No mapping = no address — never a host made up from the box name.
   const domains = useSub<MtDomain[]>(() => Promise.resolve().then(() => api.mt.domains()), [vmId], alive);
   // This box's month-to-date estimate (GET /mt/cost/:vmId) — read only for roles that may see cost. 'none' = the role

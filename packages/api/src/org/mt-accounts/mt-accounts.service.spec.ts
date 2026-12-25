@@ -4,6 +4,7 @@ import { CryptoService } from '../../crypto/crypto.service';
 import { MtAccountsService } from './mt-accounts.service';
 import { mergeProviderResult } from '../../../../contracts/src/express-provider-readiness';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 // The seam's identity.credentialFor returns an azure ProviderCredentialV1 whose tokenCredential.getToken is the LIVE
 // auth probe recheck now performs. `getToken` (default) resolves a token → ok; override to reject → token-error.
@@ -37,7 +38,7 @@ function make(over: { getToken?: jest.Mock; credentialFor?: jest.Mock; withSeams
   // A test that exercises the Vault write path passes its own `over.vault` (configured:true + a write/destroy spy).
   const vault = over.vault ?? { configured: false, write: jest.fn(), destroy: jest.fn().mockResolvedValue(undefined), read: jest.fn() };
   const connectionMetrics = { recordExpressInventory: jest.fn().mockResolvedValue(true) };
-  const svc = new MtAccountsService(repo as never, auditRepo as never, new CryptoService(), vault as never, seams as never, undefined, mongo as never, connectionMetrics as never, over.providers as never);
+  const svc = new MtAccountsService(repo as never, auditRepo as never, new CryptoService(), vault as never, seams as never, undefined, mongo as never, connectionMetrics as never, over.providers as never, undefined, updatedInstallationGuard());
   repo.mergeProviderReadiness.mockImplementation(async (_c: unknown, id: string, _g: unknown, readings: Array<{ namespace: string }>) => {
     const row = await repo.get(_c, id) as { providerReadiness?: Record<string, never> } | null;
     const next: Record<string, unknown> = { ...(row?.providerReadiness ?? {}) };
@@ -211,7 +212,7 @@ describe('MtAccountsService (org-scoped, credentials never leak)', () => {
   it('create without SECRETS_KEY AND no Vault → ConflictException (no at-rest store)', async () => {
     delete process.env.SECRETS_KEY;
     // Both stores unavailable: Vault unconfigured + crypto unconfigured → nowhere to persist the secret.
-    const svc = new MtAccountsService({ create: jest.fn() } as never, { append: jest.fn() } as never, new CryptoService(), { configured: false } as never);
+    const svc = new MtAccountsService({ create: jest.fn() } as never, { append: jest.fn() } as never, new CryptoService(), { configured: false } as never, undefined, undefined, undefined, undefined, undefined, undefined, updatedInstallationGuard());
     await expect(svc.create(ctx('o'), { name: 'a', subscriptionId: 's', azureTenantId: 't', clientId: 'c', clientSecret: 'x' })).rejects.toBeInstanceOf(ConflictException);
   });
 

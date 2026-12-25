@@ -12,6 +12,7 @@ import { ExpressTargetLeaseRepo, ExpressTargetSuperseded, ExpressTargetTakenOver
 import { ProviderCheckpointRefused, foldProviderEvidence, mergeProviderResult } from './express-provider-registration';
 import { boundExpressScope, expressAccountBindingFilter, matchesExpressAccount } from './express-account-binding';
 import { GRANT_OPERATION_STATUS as OP, transitionSources, transitionTarget } from './express-connect.machine';
+import { ownershipCodeFrom, usableGeneration, type UsableNames } from '../../azure/ownership-names';
 
 // Every state written here is a declared transition target (W3, 2026-10-04); a refused target fails the import.
 const CLAIM_FROM = transitionSources('grant-claimed');
@@ -109,7 +110,10 @@ export class ExpressGrantOperationRepo {
   }
 
   async complete(ctx: OrgContext, doc: ExpressAttemptDoc, owner: string, evidence: ExpressGrantEvidenceV1,
-    credential: NonNullable<AccountDoc['expressCredential']>, lease?: HeldTargetLease): Promise<ExpressAttemptDoc | null> {
+    credential: NonNullable<AccountDoc['expressCredential']>, lease?: HeldTargetLease,
+    names: UsableNames = 1): Promise<ExpressAttemptDoc | null> {
+    // The caller asked the guard for THIS attempt's generation; a caller that forgot is refused, never given other names.
+    if (usableGeneration(names) !== (doc.nameGeneration ?? 1)) throw new Error('the account would not get the names its setup installed');
     if (lease && !this.leases) throw new Error('target lease store unavailable — cannot authorise completion');
     const accountId = doc.accountId || `a${createHash('sha256').update(`${ctx.orgId}:${doc._id}`).digest('hex').slice(0, 24)}`;
     const subscriptionId = doc.scope!.split('/')[2];
@@ -192,7 +196,7 @@ export class ExpressGrantOperationRepo {
           spClientId: credential.clientId, expressCredential: credential, scopeRg,
           ...(doc.metricVersion === 1 ? { expressMetricBinding: { metricVersion: 1 as const,
             attemptId: doc._id, credentialGeneration: 1, scope: doc.scope!.toLowerCase() } } : {}),
-          isDefault: false, credentialGeneration: 1, spOrgNonce: `n${randomBytes(12).toString('hex')}`, createdAt: new Date(),
+          isDefault: false, credentialGeneration: 1, spOrgNonce: ownershipCodeFrom(randomBytes(12).toString('hex'), names), createdAt: new Date(),
           ...manifestRef(1), ...readiness(undefined),
         }, { session }).catch((err: unknown) => { throw isDuplicateAccountName(err) ? new ExpressAccountNameTaken() : err; });
         if (doc.metricVersion === 1) await this.attempts(ctx).updateOne({ _id: doc._id, orgId: ctx.orgId },

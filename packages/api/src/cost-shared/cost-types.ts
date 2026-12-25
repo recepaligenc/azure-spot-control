@@ -1,5 +1,5 @@
 /**
- * THE COST SHAPES NOW HAVE ONE DEFINITION, in `@spot/contracts` (2026-08-31).
+ * THE COST SHAPES NOW HAVE ONE DEFINITION, in `@idlezero/contracts` (2026-08-31).
  *
  * `VmCostEstimate`, `CostSummary` and `CostTrend` were declared HERE and again there, and both drifted within one
  * week: `storageIncomplete` was added to this copy and not the published one, so a marker saying "this number is
@@ -12,7 +12,7 @@
  * They are RE-EXPORTED rather than moved, so every existing import of this module still resolves — the file keeps
  * its role as the mt-* stack's neutral home, it just no longer re-declares what the contract already says.
  */
-import type { VmCostEstimate, CostSummary, CostTrend } from '@spot/contracts';
+import type { VmCostEstimate, CostSummary, CostTrend } from '@idlezero/contracts';
 export type { VmCostEstimate, CostSummary, CostTrend };
 
 // Shared cost DTO types (§3.6 — no I/O, no framework, no Prisma). Extracted OUT of the legacy Prisma-coupled

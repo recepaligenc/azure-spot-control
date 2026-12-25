@@ -63,7 +63,7 @@ describe('Gateway → signed Nest context → cloud callback', () => {
     const keyring = { activeKid: 'e2e', keys: { e2e: Buffer.alloc(32, 23).toString('base64') } };
     store = await createGatewaySessionStore(db, createSessionCrypto(keyring));
     const cfg: GatewayConfig = { port: 0, apiTarget: await api.getUrl(), keycloakTarget: 'http://127.0.0.1:1',
-      oidcIssuer: 'https://mock.idp/realms/spot', oidcClientId: 'test', oidcClientSecret: 'test',
+      oidcIssuer: 'https://mock.idp/realms/idlezero', oidcClientId: 'test', oidcClientSecret: 'test',
       publicOrigin: 'http://gateway.test', webOrigin: 'http://gateway.test', sessionSecret: 'test-gateway-session-secret-minimum-32-characters',
       sessionKeyring: keyring, csrfSecret: 'test-gateway-csrf-secret', mongoUri: process.env.MONGO_URI!, mongoDb: process.env.MONGO_DB!,
       require2fa: false, jitProvision: true, mockIdp: true, isProd: false };
@@ -76,7 +76,7 @@ describe('Gateway → signed Nest context → cloud callback', () => {
     const start = await agent.get('/session/login').expect(302);
     const location = new URL(start.headers.location);
     const response = await agent.get(location.pathname + location.search).expect(302);
-    expect(cookieHeaders(response.headers).some(cookie => cookie.startsWith('spot.sid='))).toBe(false);
+    expect(cookieHeaders(response.headers).some(cookie => cookie.startsWith('idlezero.sid='))).toBe(false);
     const csrf = (await agent.get('/session/csrf').expect(200)).body.token as string;
     const me = (await agent.get('/session/me').expect(200)).body;
     return { agent, csrf, me };
@@ -95,7 +95,7 @@ describe('Gateway → signed Nest context → cloud callback', () => {
     expect(result.headers.location).toMatch(/^\/accounts\?azure_connection=connected&azure_connection_id=[0-9a-f]{48}$/);
     expect(result.headers['cache-control']).toBe('no-store');
     expect(result.headers['referrer-policy']).toBe('no-referrer');
-    expect(cookieHeaders(result.headers).some(cookie => cookie.startsWith('spot.sid='))).toBe(false);
+    expect(cookieHeaders(result.headers).some(cookie => cookie.startsWith('idlezero.sid='))).toBe(false);
     const status = await user.agent.get('/api/mt/azure-interactive/status').expect(200);
     expect(status.body.connections).toHaveLength(1); expect(JSON.stringify(status.body)).not.toContain('arm-test-access');
     const connection = status.body.connections[0].id as string;
@@ -146,13 +146,13 @@ describe('Gateway → signed Nest context → cloud callback', () => {
     const otherBrowser = await second.agent.get('/api/mt/azure-interactive/callback').query(q).expect(302);
     expect(otherBrowser.headers.location).toBe('/accounts?azure_connection=browser');
     const org = await api.get(OrgService).createOrg({ name: 'second workspace' }, user.me.userId);
-    const otherOrg = await user.agent.get('/api/mt/azure-interactive/callback').set('x-spot-org', org._id).query(q).expect(302);
+    const otherOrg = await user.agent.get('/api/mt/azure-interactive/callback').set('x-idlezero-org', org._id).query(q).expect(302);
     expect(otherOrg.headers.location).toBe('/accounts?azure_connection=browser'); expect(exchange.mock.calls.length).toBe(before);
     expect((await user.agent.get('/api/mt/azure-interactive/callback').query(q).expect(302)).headers.location).toMatch(/^\/accounts\?azure_connection=connected&azure_connection_id=[0-9a-f]{48}$/);
   });
   it('missing/deleted gateway sessions do not reach code exchange even with a forged context', async () => {
     const user = await login(), q = await start(user), before = exchange.mock.calls.length;
-    const anonymous = await request(gateway).get('/api/mt/azure-interactive/callback').set('x-spot-internal-context', 'spoofed').query(q).expect(303);
+    const anonymous = await request(gateway).get('/api/mt/azure-interactive/callback').set('x-idlezero-internal-context', 'spoofed').query(q).expect(303);
     expect(anonymous.headers.location).toBe('http://gateway.test/accounts?azure_connection=expired');
     await request(gateway).post('/session/backchannel-logout').type('form').send({ logout_token: 'mock-logout:mock-sid-1' }).expect(200);
     const deleted = await user.agent.get('/api/mt/azure-interactive/callback').query(q).expect(303);
@@ -181,10 +181,10 @@ describe('Gateway → signed Nest context → cloud callback', () => {
     // Installed cookie-signature has no declarations; use its actual signer for this legacy-cookie fixture.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const signature = require('cookie-signature') as { sign(value: string, secret: string): string };
-    const cookie = `spot.sid=${encodeURIComponent('s:' + signature.sign(sid, process.env.SESSION_SECRET!))}`;
+    const cookie = `idlezero.sid=${encodeURIComponent('s:' + signature.sign(sid, process.env.SESSION_SECRET!))}`;
     const before = await rows.findOne({ _id: sid });
     const response = await user.agent.get('/api/mt/azure-interactive/status').set('Cookie', cookie).expect(200);
-    expect(cookieHeaders(response.headers).some(value => value.startsWith('spot.sid='))).toBe(false);
+    expect(cookieHeaders(response.headers).some(value => value.startsWith('idlezero.sid='))).toBe(false);
     expect(await rows.findOne({ _id: sid })).toEqual(before);
     await request(gateway).get('/api/mt/azure-interactive/status').set('Cookie', cookie).expect(401);
     expect(await rows.findOne({ _id: sid })).toBeNull();

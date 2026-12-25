@@ -13,7 +13,7 @@ import {
   IconX,
 } from '../icons';
 import { api } from '../api';
-import type { Alert, AlertSeverity, AlertCategory } from '@spot/contracts';
+import type { Alert, AlertSeverity, AlertCategory } from '@idlezero/contracts';
 
 /**
  * The multi-tenant SaaS-shell proactive alerts banner. Rendered CROSS-PAGE at the top of the shell (above the

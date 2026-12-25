@@ -29,6 +29,9 @@ function makeAccessStore(): { store: AccessStore; drift: Map<string, AccessDrift
   return { store: { for: () => repo }, drift };
 }
 
+// The account's ownership code: generation 1, as on every account made so far.
+const CODE = `n${'a'.repeat(24)}`;
+
 // A resolver fake — the box + its account + nonce + cloud (the keystone the service resolves). A cross-org id → null.
 function makeResolver(boxes: Record<string, { accountId: string; nonce: string; cloud: 'azure' | 'aws' | 'gcp'; region?: string; powerState?: string }>) {
   return {
@@ -65,7 +68,7 @@ function observedConformant(): ObservedNetworkV1 {
       { name: 'spotctl-app-activator-allow-box', direction: 'inbound', protocol: 'tcp', port: '443', dest: { kind: 'any' }, source: { kind: 'asg', ids: ['/asg/act'] }, access: 'Allow', priority: 200 },
       { name: 'spotctl-app-deny-bypass-box', direction: 'inbound', protocol: 'tcp', port: '443', dest: { kind: 'any' }, source: { kind: 'any' }, access: 'Deny', priority: 300 },
     ],
-    ruleSetOwnership: { cloud: 'azure', nsgScope: 'nic', nsgManaged: true, nsgOrgNonce: 'nonce-eng' },
+    ruleSetOwnership: { cloud: 'azure', nsgScope: 'nic', nsgManaged: true, nsgOrgNonce: CODE },
     posture: 'restricted', providerDefaultRuleNames: ['DenyAllInBound'],
   };
 }
@@ -83,7 +86,7 @@ function build(opts: { observe?: jest.Mock; boxes?: Parameters<typeof makeResolv
   const { store, drift } = makeAccessStore();
   const events = new InProcessAccessEvents();
   const audit = makeAudit();
-  const resolver = makeResolver(opts.boxes ?? { 'box-1': { accountId: 'a1', nonce: 'nonce-eng', cloud: 'azure' } });
+  const resolver = makeResolver(opts.boxes ?? { 'box-1': { accountId: 'a1', nonce: CODE, cloud: 'azure' } });
   const observe = opts.observe ?? jest.fn(async () => observedConformant());
   const port = makePort(observe);
   const svc = new MtAccessService(store, resolver as never, audit as never, port, events);
@@ -213,7 +216,7 @@ describe('MtAccessService.driftCheck — observe (mocked) + diff + cache + event
   it('on a shared/subnet container → cannot-lock-down, and the persisted findings carry NO raw rule detail (confinement)', async () => {
     const shared = jest.fn(async () => {
       const o = observedConformant();
-      o.ruleSetOwnership = { cloud: 'azure', nsgScope: 'subnet', nsgManaged: true, nsgOrgNonce: 'nonce-eng' };
+      o.ruleSetOwnership = { cloud: 'azure', nsgScope: 'subnet', nsgManaged: true, nsgOrgNonce: CODE };
       o.inbound.push({ name: 'someones-rule', direction: 'inbound', protocol: 'tcp', port: '443', dest: { kind: 'any' }, source: { kind: 'cidr', value: '0.0.0.0/0' }, access: 'Allow', priority: 100 });
       return o;
     });
@@ -267,5 +270,14 @@ describe('MtAccessService.getAccess — the read view (cost disclosure + drift t
     await svc.driftCheck(ctx, 'box-1', 'c');
     const view = await svc.getAccess(ctx, 'box-1');
     expect(view.drift.status).toBe('conformant');
+  });
+});
+
+describe('MtAccessService.lockdownPlan — rule names come from the ACCOUNT, not from the setting for new connections (OSS-P2-005)', () => {
+  it.each([[`n${'b'.repeat(24)}`, 'spotctl-'], [`i${'b'.repeat(24)}`, 'idlezero-']])('code %s plans %s names', async (nonce, prefix) => {
+    const { svc } = build({ boxes: { 'box-1': { accountId: 'a1', nonce, cloud: 'azure' } } });
+    const plan = await svc.lockdownPlan(ctx, 'box-1', 'c');
+    if (!plan.result.ok || plan.result.ruleSet.enforcement.kind !== 'explicit-deny') throw new Error('expected azure explicit-deny');
+    for (const rule of plan.result.ruleSet.enforcement.rules) expect(rule.ownedRuleName.startsWith(prefix)).toBe(true);
   });
 });

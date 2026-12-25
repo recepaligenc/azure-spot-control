@@ -11,9 +11,9 @@ export interface CloudConnectionV1 {
   createdAt: string; verifiedAt: string | null; firstInventoryAt: string | null;
   errorCode: string | null;
   capabilities: { inventory: true; power: boolean; cost: false; automation: boolean };
-  awsControl?: { status: 'prepared' | 'verified' | 'revoked'; ownershipTag: { key: 'spotOrg'; value: string }; verifiedAt: string | null };
-  awsBilling?: { status: 'prepared' | 'trust-verified' | 'revoked'; ownershipTag: { key: 'spotOrg'; value: string }; trustVerifiedAt: string | null; verification: 'trust-only' };
-  awsSchedule?: { status: 'prepared' | 'verified' | 'revoked'; ownershipTag: { key: 'spotOrg'; value: string }; verifiedAt: string | null };
+  awsControl?: { status: 'prepared' | 'verified' | 'revoked'; ownershipTag: { key: 'spotOrg' | 'idlezeroOrg'; value: string }; verifiedAt: string | null };
+  awsBilling?: { status: 'prepared' | 'trust-verified' | 'revoked'; ownershipTag: { key: 'spotOrg' | 'idlezeroOrg'; value: string }; trustVerifiedAt: string | null; verification: 'trust-only' };
+  awsSchedule?: { status: 'prepared' | 'verified' | 'revoked'; ownershipTag: { key: 'spotOrg' | 'idlezeroOrg'; value: string }; verifiedAt: string | null };
   signingKey?: { kid: string | null; status: 'available' | 'legacy-unbound' | 'unavailable'; verifiedAt: string | null };
 }
 export interface CloudResourceV1 {
@@ -26,7 +26,8 @@ export interface CloudSetupArtifactV1 {
   filename: string; content: string; sha256: string; instructions: string[];
 }
 export interface CloudReadinessV1 {
-  aws: { configured: boolean; reason: string | null };
+  /** `certificateExpiresAt`: when the app's own AWS client certificate ends; absent when it does not use one (PLAT-P2-026). */
+  aws: { configured: boolean; reason: string | null; certificateExpiresAt?: string };
   gcp: { configured: boolean; reason: string | null };
 }
 export interface AwsBillingPrepareV1 { expectedGeneration: number; }

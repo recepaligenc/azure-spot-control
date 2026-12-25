@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ManagementLockClient } from '@azure/arm-locks';
-import type { VmLock } from '@spot/contracts';
+import type { VmLock } from '@idlezero/contracts';
 import { AccountRef, credentialFor } from './azure-credential';
 import { safeAzureMessage } from './azure-error';
 

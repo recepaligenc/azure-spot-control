@@ -4,12 +4,17 @@
  * fully unit-testable (no Azure I/O).
  */
 
+import { OWNERSHIP_NAMES } from './ownership-names';
+
+// The four ownership names below are the GENERATION-1 ones. Code that decides ownership or writes marks does not use
+// them directly: it takes the names of the connection's generation (spot-org-gate.ts, creation-provenance.ts).
+//
 // Intent lives in tags. Note: there is intentionally NO "desiredPowerState" tag —
 // manual override IS the manual intent (see desired-state.ts). The worker only
 // READS these; it never writes intent back.
 export const TAG = {
-  managedBy: 'managedBy',
-  spotOrg: 'spotOrg', // multi-tenant: the owning account's spOrgNonce — the per-org isolation gate (see spot-org-gate.ts)
+  managedBy: OWNERSHIP_NAMES[1].managedBy,
+  spotOrg: OWNERSHIP_NAMES[1].owner, // multi-tenant: the owning account's spOrgNonce — the per-org isolation gate (see spot-org-gate.ts)
   project: 'project',
   scheduleEnabled: 'scheduleEnabled', // 'true' | 'false'
   openUk: 'openUk', // 'HH:MM' (local to scheduleTz — the tag name is historical; the window is NOT UK-fixed)
@@ -29,17 +34,17 @@ export const TAG = {
   // create-box provenance (design/CREATE-BOX-LIVE-DESIGN.md, codex R2-B1): every resource of a wizard create
   // carries the reservation row's id, so a VM that lands AFTER a timeout/crash is matched back to its pending
   // row by the reaper instead of double-counting the plan cap.
-  spotCreateId: 'spotCreateId',
+  spotCreateId: OWNERSHIP_NAMES[1].createId,
   // CREATION MARKER (owner rule 2026-10-07 "nothing the app did not create may be deleted", LIFE-1 Part P): written by
   // the call that CREATES a resource, never by adoption or any re-stamp. See creation-provenance.ts.
-  spotCreatedBy: 'spotCreatedBy',
+  spotCreatedBy: OWNERSHIP_NAMES[1].createdBy,
   // UI-P1-003 wave 6: the purpose chosen in the create wizard (dev | staging | prod | ci | ml), written ONCE by the live
   // create. A label for people and Azure-side filtering — no worker reads it and no worker writes it (intent stays
   // read-only for the worker; this is not an intent tag).
   environment: 'environment',
 } as const;
 
-export const MANAGED_BY_VALUE = 'spot-gatekeeper';
+export const MANAGED_BY_VALUE = OWNERSHIP_NAMES[1].managedValue;
 
 export type PowerState =
   | 'running'

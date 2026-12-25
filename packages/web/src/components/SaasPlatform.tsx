@@ -1,5 +1,5 @@
 import { parseStripeMoneyInput } from '../lib/stripe-money-input';
-import type { RefundDecisionConfirmV1, RefundDecisionPreviewV1, RefundOutsideAttestationV1, RefundReviewRequestV1 } from '@spot/contracts';
+import type { RefundDecisionConfirmV1, RefundDecisionPreviewV1, RefundOutsideAttestationV1, RefundReviewRequestV1 } from '@idlezero/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { PlatformHealth } from './PlatformHealth';
 import { Alert, Anchor, Button, Card, Code, Group, Loader, Modal, Stack, Table, Text, Select, TextInput, Textarea, VisuallyHidden } from '@mantine/core';
@@ -562,7 +562,7 @@ export function HeldRefunds({ rows, ...actions }: { rows: PlatformSubRow[] } & H
     <Stack gap="sm">
       <Text size="sm">Review the recorded Stripe facts. Decisions below apply to this cancellation; they do not change earlier refunds in Stripe.</Text>
       {rows.flatMap(r => (r.refundHolds ?? []).map(h => <HeldRefundCard key={`${r.rootOrgId}:${h.subscriptionId}:${h.review?.revision ?? 'legacy'}:${h.review?.snapshotDigest ?? 'none'}`} row={r} hold={h} {...actions} />))}
-      <Text size="xs" c="dimmed">A refund made in the Stripe dashboard can carry metadata <Code>spotctlRefundType</Code> = <Code>service</Code> or <Code>goodwill</Code>. Existing Stripe labels remain authoritative.</Text>
+      <Text size="xs" c="dimmed">A refund made in the Stripe dashboard can carry metadata <Code>idlezeroRefundType</Code> = <Code>service</Code> or <Code>goodwill</Code>. The old label <Code>spotctlRefundType</Code> is still understood. Existing Stripe labels remain authoritative.</Text>
     </Stack>
   </Alert>;
 }

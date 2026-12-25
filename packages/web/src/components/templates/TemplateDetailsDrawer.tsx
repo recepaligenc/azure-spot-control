@@ -1,5 +1,5 @@
 import { Badge, Drawer, Group, Stack, Table, Text } from '@mantine/core';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import { OS_NOTE, referenceBlockedReason, settingRows } from '../../lib/boxTemplates';
 
 /** "24 Oct 2026, 14:10" — the saved-at instant in the person's locale; an unparseable value is shown as it came. */

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert, Button, Card, Code, Group, Loader, Modal, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { DOMAIN_SCREEN_NAMES, NEW_DOMAIN_GENERATION } from '@idlezero/contracts';
 import { StatusBadge } from './StatusBadge';
 import { ALERT_A11Y } from './alert-a11y';
 import { TypedNameConfirm } from './TypedNameConfirm';
 import { ApiError, api, type DomainChallengeV1, type MtAccount, type MtDomain } from '../api';
+
+/** The record names a domain registered now gets. */
+const EXAMPLE_NAMES = DOMAIN_SCREEN_NAMES[NEW_DOMAIN_GENERATION];
 
 /**
  * Domains — friendly URLs for boxes. A domain binds to one tenant + one cloud account. What is real (UI-F-015 Part A): the
@@ -164,7 +168,7 @@ export function SaasDomains() {
       {l.rows.length === 0 ? (
         <Stack gap={4}>
           <Text size="xs" fw={600}>Example</Text>
-          <Code block style={WRAP_CODE}>{'TXT  _spot-verify.<domain>  "spot-verify=… (expires 24h)"'}</Code>
+          <Code block style={WRAP_CODE}>{`TXT  ${EXAMPLE_NAMES.verify}.<domain>  "${EXAMPLE_NAMES.value}… (expires 24h)"`}</Code>
         </Stack>
       ) : null}
       <Text size="xs" c="dimmed">

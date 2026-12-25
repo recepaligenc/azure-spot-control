@@ -29,6 +29,7 @@ import { gatewayErrorHandler, sessionRoutes, type SessionRouteDeps } from './rou
 import { INTERNAL_CONTEXT_HEADER } from '../../contracts/src/gateway-context';
 import { trackedHandler, type GatewayWork } from './shutdown';
 import './session-types';
+import { clearRetiredCookiesOn } from '../../vault-boot/src/index';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -74,7 +75,7 @@ export function buildApp(deps: AppDeps): Express {
   });
 
   const sessionMw = session({
-    name: cfg.isProd ? '__Host-spot.gw.sid' : 'spot.gw.sid',
+    name: cfg.isProd ? '__Host-idlezero.gw.sid' : 'idlezero.gw.sid',
     secret: cfg.sessionSecret,
     store: sessionStore,
     resave: false,
@@ -84,6 +85,9 @@ export function buildApp(deps: AppDeps): Express {
   });
 
   app.use(cookieParser());
+  // A browser that signed in before the rename still holds the old cookies; they are removed when the sign-in
+  // completes and at sign-out. (The api does the same on its own sign-in and sign-out routes.)
+  app.use(clearRetiredCookiesOn(/^\/session\/(?:callback|logout)\/?$/i));
 
   // ── Split-domain CORS (owner rule 2026-07-07: web and gateway on DIFFERENT domains) ─────────────────────
   // Exactly ONE allowed browser origin: the web app. Credentialed (the BFF cookie is same-SITE, so the browser
@@ -96,7 +100,7 @@ export function buildApp(deps: AppDeps): Express {
         res.setHeader('Vary', 'Origin');
         if (req.method === 'OPTIONS') {
           res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE');
-          res.setHeader('Access-Control-Allow-Headers', 'content-type,x-csrf-token,x-spot-org,x-request-id');
+          res.setHeader('Access-Control-Allow-Headers', 'content-type,x-csrf-token,x-idlezero-org,x-request-id');
           res.setHeader('Access-Control-Max-Age', '600');
           res.status(204).end();
           return;
@@ -121,11 +125,11 @@ export function buildApp(deps: AppDeps): Express {
     // USER lane (signed context → the api answers with the caller's GLOBAL role); without one it stays
     // passthrough (legacy cookie-session restore). Cookie PRESENCE only routes — auth still happens in the
     // lane itself (a bogus cookie just 401s in the user lane; fail closed, never fail open).
-    const gwCookie = (req.headers.cookie ?? '').includes('spot.gw.sid');
+    const gwCookie = (req.headers.cookie ?? '').includes('idlezero.gw.sid');
     if (path === '/api/auth/me' && gwCookie) return next();
-    const apiCookie = /(?:^|;\s*)spot\.sid=/.test(req.headers.cookie ?? '');
+    const apiCookie = /(?:^|;\s*)idlezero\.sid=/.test(req.headers.cookie ?? '');
     // Routing only — NOT the sign-in decision. Decision D14 (2026-09-22) first gated this on the personal-sign-in switch,
-    // and review showed that was the wrong layer: `spot.sid` is issued by the password login and the corporate SSO too,
+    // and review showed that was the wrong layer: `idlezero.sid` is issued by the password login and the corporate SSO too,
     // so it cut off every API-issued session. Whether a personal-Microsoft session is still valid is now decided by the
     // API's session guard from the session's own recorded source, and this line stays exactly as it was.
     const interactiveApiSession = process.env.AZURE_INTERACTIVE_ENABLED === 'true' && !gwCookie && apiCookie;
@@ -150,13 +154,13 @@ export function buildApp(deps: AppDeps): Express {
     trackedHandler(deps.work, async (req: Request, res: Response, next: NextFunction) => {
       try {
         const { userId } = await validateSession(req);
-        // ONE explicit per-request org input (§3.1): a valid X-Spot-Org header wins; else the sticky session
+        // ONE explicit per-request org input (§3.1): a valid X-Idlezero-Org header wins; else the sticky session
         // value (set by /session/org); else the user's default. Whatever the source, resolveContext validates
         // membership/suspension EVERY request — the header is an INPUT, never an authority.
-        const headerOrg = req.headers['x-spot-org'];
+        const headerOrg = req.headers['x-idlezero-org'];
         let activeOrgId: string | undefined;
         if (typeof headerOrg === 'string' && headerOrg.length > 0) {
-          if (!/^[a-z0-9]+$/.test(headerOrg)) throw new GatewayError('no_active_org', 'X-Spot-Org must be a lowercase alphanumeric org id');
+          if (!/^[a-z0-9]+$/.test(headerOrg)) throw new GatewayError('no_active_org', 'X-Idlezero-Org must be a lowercase alphanumeric org id');
           activeOrgId = headerOrg;
         } else {
           activeOrgId = req.session.activeOrgId;

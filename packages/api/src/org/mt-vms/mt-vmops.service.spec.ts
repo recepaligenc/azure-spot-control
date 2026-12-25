@@ -24,6 +24,7 @@ import { MtDomainsService } from '../mt-domains/mt-domains.service';
 import { FakeDomainsStore, FakeDomainRegistry, FakeHostRegistryGlobal, FakeResolver, fakeAudit, fakeAccounts, fakeVms } from '../mt-domains/test-fakes';
 import { InProcessDomainEvents } from '../mt-domains/domain-events';
 import type { BoxAddressPort } from '../mt-domains/box-address.port';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 const NONCE = 'n' + 'a'.repeat(24); // valid spOrgNonce format
 const ctx: OrgContext = { userId: 'u', orgId: 'oeng', role: 'org-admin', subtreeIds: ['oeng'] };
@@ -1102,8 +1103,9 @@ describe('MtVmOpsService — cut-over Phase A twins (/vms → mt/vms)', () => {
     const domains = new MtDomainsService(
       store as never, new FakeDomainRegistry() as never, hosts as never, resolver as never, new InProcessDomainEvents() as never,
       fakeAudit() as never, fakeAccounts({ oeng: ['a1'] }) as never, fakeVms({ oeng: mirror }) as never,
-      { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
+      { hmacKey: 'a-server-side-hmac-key-at-least-32-bytes-long-xx', ourCa: 'letsencrypt.org', activatorTarget: 'activator.example.net', now: () => Date.now(), newId: () => 'd' + randomBytes(12).toString('hex') },
       { getByHost: jest.fn(async () => null) } as never,
+      undefined, updatedInstallationGuard(),
     );
     const d = await domains.register(ctx, { domain: 'acme.dev', accountId: 'a1' });
     const ch = await domains.issueChallenge(ctx, d.id);

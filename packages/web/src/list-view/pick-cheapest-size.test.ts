@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LiveVmSizeV1 } from '@spot/contracts';
+import type { LiveVmSizeV1 } from '@idlezero/contracts';
 import { pickCheapestSpotSize, type SizeSpotPrice } from './pick-cheapest-size';
 
 // Minimal LiveVmSizeV1 factory — only the fields the picker reads matter; the rest carry honest defaults.

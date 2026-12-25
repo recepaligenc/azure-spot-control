@@ -2,7 +2,7 @@
  * TRUSTED ORG SCOPE — the nominal proof that an org id was resolved by the SERVER, not supplied by a request or
  * read off a document.
  *
- * WHY (U1, 2026-07-26): the api's Vault policy `spot-api` grants `secret/data/orgs/+/accounts/+`, and `+` matches
+ * WHY (U1, 2026-07-26): the api's Vault policy `idlezero-api` grants `secret/data/orgs/+/accounts/+`, and `+` matches
  * ANY org. Verified against the running Vault, not just the repo. So Vault is least-privilege for the api's
  * aggregate workload but is **NOT a tenant-isolation control** — one api token may read every org's account
  * secret. Cross-company isolation at that layer is enforced entirely by the application choosing the right org id.

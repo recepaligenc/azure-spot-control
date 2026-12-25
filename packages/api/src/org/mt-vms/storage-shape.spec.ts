@@ -7,7 +7,7 @@
  * as COMPLETE. The number was quietly low and nothing said so, which is worse than a missing number.
  */
 import { readStorageShape, dataDiskFigureUntrustworthy, diskFigure } from './storage-shape';
-import type { VmDisk } from '@spot/contracts';
+import type { VmDisk } from '@idlezero/contracts';
 
 const disk = (over: Partial<VmDisk>): VmDisk => ({
   id: '/subscriptions/s/disks/d', name: 'd', role: 'data', sizeGiB: 128, sku: 'Premium_LRS',

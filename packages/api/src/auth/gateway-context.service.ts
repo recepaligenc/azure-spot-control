@@ -2,7 +2,7 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { importSPKI, jwtVerify, type KeyLike } from 'jose';
-import type { InternalContextClaimsV1 } from '@spot/contracts';
+import type { InternalContextClaimsV1 } from '@idlezero/contracts';
 // VALUE imports from contracts use the relative path (repo convention — see packages/api/Dockerfile note).
 import {
   INTERNAL_CONTEXT_AUD,

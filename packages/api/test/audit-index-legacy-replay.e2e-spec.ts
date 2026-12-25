@@ -11,7 +11,7 @@ import type { OrgContext } from '../src/org/org.service';
  * Both halves are asked of the DATABASE: the indexes by `listIndexes`, the lookup by `explain`. A behavioural test
  * alone would pass on a collection scan — the whole point of the index is that the lookup is not one.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oAudIdx';
 const ctx = { orgId: ORG, userId: 'system:test' } as OrgContext;
 const VM = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/box';
@@ -25,7 +25,7 @@ describe('audit indexes + legacy replay (L02)', () => {
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, never fixed (scripts/e2e.sh gives each run its own database; jest-e2e.setup.ts each worker).
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_audidx`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_audidx`;
     mongo = new MongoService();
     try { await mongo.onModuleInit(); if (!mongo.isConnected()) available = false; } catch { available = false; }
     assertMongoIfRequired(available);

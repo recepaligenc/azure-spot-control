@@ -6,7 +6,7 @@
 // every SVG back to PNG so badge placement is eyeballed (§1.3). FAILS LOUD on an empty spec / zero badges / missing
 // label / out-of-bounds coord (a token artifact that isn't a real diff must not pass).
 //
-// Run: CHROME_BIN=/usr/bin/google-chrome pnpm --filter @spot/web exec node visual/gate-b-connect-wizard.mjs
+// Run: CHROME_BIN=/usr/bin/google-chrome pnpm --filter @idlezero/web exec node visual/gate-b-connect-wizard.mjs
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';

@@ -50,6 +50,8 @@ import { CapabilitiesModule } from './org/capabilities/capabilities.module';
 import { MtRegionRefusalsModule } from './org/mt-region-refusals/mt-region-refusals.module';
 import { MtAssistantModule } from './org/mt-assistant/mt-assistant.module';
 
+import { NewNamesModule } from './org/new-names/new-names.module';
+
 @Module({
   imports: [
     CapabilitiesModule,
@@ -67,6 +69,7 @@ import { MtAssistantModule } from './org/mt-assistant/mt-assistant.module';
     UsersModule,
     ProvisionModule,
     MongoModule,
+    NewNamesModule, // @Global — the check before a new connection or domain gets the IdleZero names
     OrgModule,
     MtAccountsModule,
     MtVmsModule,

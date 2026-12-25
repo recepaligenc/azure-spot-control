@@ -10,6 +10,7 @@ import type {
   ExpressGrantPreviewV2, ExpressGrantPreviewV3, ExpressGrantJournalEntryV2, ExpressProviderJournalEntryV1, ExpressProviderResultV1,
 } from '../../../../contracts/src/m7-express-connect';
 import { CONNECT_LIMITS } from './connect-time-limits';
+import { usableGeneration, type NameGeneration, type UsableNames } from '../../azure/ownership-names';
 
 /**
  * Durable storage for express-connect attempts (design/OAUTH-EXPRESS-CONNECT-DESIGN.md).
@@ -80,6 +81,11 @@ export interface ExpressAttemptDoc extends Document {
    * nothing to paste (owner, 2026-08-09).
    */
   pendingAccount: { name: string } | null;
+  /**
+   * Which brand names this setup installs, recorded when the attempt begins and so before any cloud write; the ownership
+   * code minted at the end takes its shape from here. Missing (attempts begun before the field existed) = 1.
+   */
+  nameGeneration?: NameGeneration;
   /** The tenant that actually consented — proven by the verified callback, never typed or asserted. */
   consentedTenantId: string | null;
   /**
@@ -166,7 +172,7 @@ export class ExpressAttemptRepo extends OrgScopedRepo<ExpressAttemptDoc> {
 
   async create(
     ctx: OrgContext,
-    target: ({ accountId: string; accountBinding?: import('./express-account-binding').ExpressAccountBinding } | { pendingAccount: { name: string } }) & { tenantId?: string | null },
+    target: ({ accountId: string; accountBinding?: import('./express-account-binding').ExpressAccountBinding } | { pendingAccount: { name: string } }) & { tenantId?: string | null; nameGeneration: UsableNames },
   ): Promise<ExpressAttemptDoc> {
     const now = new Date();
     const doc = this.orgStore.for(ctx.orgId).stamp({
@@ -179,6 +185,7 @@ export class ExpressAttemptRepo extends OrgScopedRepo<ExpressAttemptDoc> {
       accountId: 'accountId' in target ? target.accountId : null,
       ...('accountId' in target && target.accountBinding ? { accountBinding: target.accountBinding } : {}),
       pendingAccount: 'pendingAccount' in target ? target.pendingAccount : null,
+      nameGeneration: usableGeneration(target.nameGeneration),
       consentedTenantId: null,
       consent: null,
       signin: null,

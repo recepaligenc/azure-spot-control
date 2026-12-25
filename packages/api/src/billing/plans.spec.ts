@@ -1,4 +1,4 @@
-import { PLAN_CATALOG_V1 } from '@spot/contracts';
+import { PLAN_CATALOG_V1 } from '@idlezero/contracts';
 import { PLAN_CATALOG, entitlementFor, requireEntitlement, checkLimit, smallestTierFor, canDowngradeTo, isPlanTier } from './plans';
 
 describe('billing/plans — the entitlement catalog (pure)', () => {

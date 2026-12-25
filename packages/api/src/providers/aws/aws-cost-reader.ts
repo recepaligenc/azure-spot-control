@@ -18,10 +18,7 @@ import {
   type CostExplorerPort,
   type GetCostAndUsageOutput,
 } from './aws-sdk-ports';
-
-const MANAGED_BY_KEY = 'managedBy';
-const MANAGED_BY_VALUE = 'spot-gatekeeper';
-const SPOT_ORG_KEY = 'spotOrg';
+import { generationOf, namesFor } from '../../azure/ownership-names';
 
 /** Compute the month-to-date `[Start, End)` window (UTC, YYYY-MM-DD) Cost Explorer's TimePeriod takes. */
 function monthToDate(now: Date): { Start: string; End: string } {
@@ -74,26 +71,27 @@ export class AwsCostReader implements CostReaderV1 {
 
   async accountTotalForOrgMtd(acct: AccountRefV1, orgScope: string): Promise<BilledResultV1> {
     // BLOCKER #3 (seam-rewire-DESIGN §2.4): the ORG-SCOPED account total — all services for THIS org, filtered by the
-    // org nonce ONLY (NOT also managedBy — that narrower filter is `managedSliceMtd`). The nonce is REQUIRED: a blank
+    // org nonce ONLY (NOT also managedBy — that narrower filter is `managedSliceMtd`). The nonce is REQUIRED: a blank or malformed
     // nonce would build a `Values:['']` filter or risk the un-scoped whole-account sum (leaking other orgs, §5.2).
-    if (typeof orgScope !== 'string' || orgScope.trim() === '') {
+    if (generationOf(orgScope) === null) {
       return { status: 'unavailable', actual: null, currency: null };
     }
-    return this.query(acct, { Tags: { Key: SPOT_ORG_KEY, Values: [orgScope] } });
+    return this.query(acct, { Tags: { Key: namesFor(orgScope).owner, Values: [orgScope] } });
   }
 
   async managedSliceMtd(acct: AccountRefV1, orgScope: string): Promise<BilledResultV1> {
     // The org nonce is REQUIRED at runtime, not just in the type. A blank/whitespace nonce would build a
     // `Values:['']` filter (or risk an unfiltered sum on a shared account) — a cross-org leak (§5.2). Refuse it
     // as "couldn't read" (unavailable, NEVER $0 and NEVER an unscoped query) rather than query with no scope.
-    if (typeof orgScope !== 'string' || orgScope.trim() === '') {
+    if (generationOf(orgScope) === null) {
       return { status: 'unavailable', actual: null, currency: null };
     }
     // REQUIRED nonce → filter to managedBy + this org's nonce so a shared account never sums another org (§5.2).
+    const names = namesFor(orgScope);
     const filter = {
       And: [
-        { Tags: { Key: MANAGED_BY_KEY, Values: [MANAGED_BY_VALUE] } },
-        { Tags: { Key: SPOT_ORG_KEY, Values: [orgScope] } },
+        { Tags: { Key: names.managedBy, Values: [names.managedValue] } },
+        { Tags: { Key: names.owner, Values: [orgScope] } },
       ],
     };
     return this.query(acct, filter);

@@ -14,8 +14,8 @@ function safeDatabase(): boolean {
     const u = new URL(process.env.MONGO_URI ?? '');
     if (process.env.NODE_ENV !== 'test' || u.protocol !== 'mongodb:' || u.username || u.password ||
         !['localhost', '127.0.0.1'].includes(u.hostname)) return false;
-    return (u.port === localTestMongoPort() && /^spotctl_e2e_[a-f0-9]{16}_w\d+$/.test(process.env.MONGO_DB ?? '')) ||
-      (process.env.CI === 'true' && u.port === '27017' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? ''));
+    return (u.port === localTestMongoPort() && /^idlezero_e2e_[a-f0-9]{16}_w\d+$/.test(process.env.MONGO_DB ?? '')) ||
+      (process.env.CI === 'true' && u.port === '27017' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? ''));
   } catch { return false; }
 }
 const ORG = 'oWatchConcurrency';
@@ -40,7 +40,7 @@ describe('access-watch durable lease and atomic fact', () => {
     source: 'sp-secret', isDefault: false, credentialGeneration: 1, scopeRg: null,
     lastTokenOkAt: oldAt, lastError: null,
     accessWatch: { state: { 'sign-in': 'ok' }, at: oldAt, generation: 1, scopeRg: null }, ...patch,
-  });
+  }, 1);
   const service = (getToken: jest.Mock = jest.fn(refused), repository = repo, auditRepo = audit) => new MtAccountsService(
     repository, auditRepo, {} as never, { configured: false } as never,
     { forContext: () => ({

@@ -1,6 +1,6 @@
 // VALUE import via the relative contract file (repo convention — runtime bare-specifier value require would fail).
 import { COST_ESTIMATE_HOURS_PER_MONTH } from '../../../../contracts/src/m12-create-box';
-import type { CostEstimateRequestV1, CostEstimateResultV1 } from '@spot/contracts';
+import type { CostEstimateRequestV1, CostEstimateResultV1 } from '@idlezero/contracts';
 import type { PerVmCostFacts, PerVmHourlyProjection } from './per-vm-hourly-projection';
 
 /**

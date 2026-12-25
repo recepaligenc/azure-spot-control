@@ -1,9 +1,9 @@
 import { GATEWAY_VAULT_SPEC, assertNoEphemeralKeyWhileVaultConfigured, loadGatewaySecrets } from './vault-env';
 
 describe('gateway vault-env (design/VAULT-SENSITIVE-KEYS-PLAN.md §4, Wave V1)', () => {
-  it('spec reads spot-gateway (SESSION+CSRF both REQUIRED — r3-1), spot-oidc, and the V2 context key (mapped + PEM-validated)', () => {
+  it('spec reads idlezero-gateway (SESSION+CSRF both REQUIRED — r3-1), idlezero-oidc, and the V2 context key (mapped + PEM-validated)', () => {
     const paths = GATEWAY_VAULT_SPEC.reads.map((r) => r.path);
-    expect(paths).toEqual(['spot-gateway', 'spot-oidc', 'spot-gateway-context']);
+    expect(paths).toEqual(['idlezero-gateway', 'idlezero-oidc', 'idlezero-gateway-context']);
     expect(GATEWAY_VAULT_SPEC.reads[0].required).toEqual(['SESSION_SECRET', 'CSRF_SECRET', 'GATEWAY_SESSION_KEYRING_JSON']);
     expect(GATEWAY_VAULT_SPEC.reads[1].required).toEqual(['OIDC_CLIENT_SECRET']);
     expect(GATEWAY_VAULT_SPEC.reads[2]).toMatchObject({

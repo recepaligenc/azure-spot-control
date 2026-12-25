@@ -33,6 +33,7 @@ function refusingClient(raw: () => Error): unknown {
   return new Proxy({}, { get: () => new Proxy(refuse, { get: () => refuse }) });
 }
 
+const NONCE = 'n0123456789abcdef01234567'; // a well-formed connection code: a malformed one is refused before any Azure call
 const account = { id: 'a1', subscriptionId: 's1', source: 'sp' } as never;
 const tags = { managedBy: 'spot-gatekeeper' };
 const vmParams = {
@@ -52,21 +53,21 @@ function services(raw: () => Error) {
 
 const steps: Array<[string, (s: ReturnType<typeof services>) => Promise<unknown>]> = [
   ['check VM existence', (s) => s.compute.vmExists(account, 'rg', 'devbox')],
-  ['ensure vnet/subnet', (s) => s.network.ensureVnetSubnet(account, 'rg', 'eastus', 'norg1')],
+  ['ensure vnet/subnet', (s) => s.network.ensureVnetSubnet(account, 'rg', 'eastus', NONCE)],
   ['create NSG', (s) => s.network.createNsgWithSshRule(account, 'rg', 'devbox-nsg', 'eastus', '203.0.113.7/32', tags)],
-  ['create NIC', (s) => s.network.createNic(account, 'rg', 'devbox-nic', 'eastus', '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/spot-vnet/subnets/default', tags, { orgNonce: 'norg1' })],
-  ['attach public ip', (s) => s.network.attachPublicIp(account, 'rg', 'devbox-nic', 'eastus', 'devbox-ip', 'norg1', tags)],
+  ['create NIC', (s) => s.network.createNic(account, 'rg', 'devbox-nic', 'eastus', '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/spot-vnet/subnets/default', tags, { orgNonce: NONCE })],
+  ['attach public ip', (s) => s.network.attachPublicIp(account, 'rg', 'devbox-nic', 'eastus', 'devbox-ip', NONCE, tags)],
   ['create VM', (s) => s.compute.createSpotVm(account, vmParams)],
-  ['attach disk', (s) => s.disks.attachDisk(account, 'rg', 'devbox', 32, 'Premium_LRS', 'norg1', tags)],
+  ['attach disk', (s) => s.disks.attachDisk(account, 'rg', 'devbox', 32, 'Premium_LRS', NONCE, tags)],
   // box actions, typed since review W23-02 (each used to reach the operator as "Internal server error")
   ['grow disk', (s) => s.disks.growDisk(account, 'rg', 'devbox-data', 128)],
-  ['detach disk', (s) => s.disks.detachDisk(account, 'rg', 'devbox', '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Compute/disks/d', true, 'norg1')],
-  ['create snapshot', (s) => s.disks.createSnapshot(account, 'rg', 'devbox', 'os', 'snap1', 'norg1')],
-  ['restore snapshot', (s) => s.disks.restoreSnapshot(account, 'rg', 'eastus', '/x/snap1', 'restored', 'norg1')],
-  ['create disk from snapshot', (s) => s.disks.createDiskFromSnapshot(account, 'rg', 'clone-os', '/x/snap1', 'eastus', 'norg1')],
-  ['delete snapshot', (s) => s.disks.deleteSnapshot(account, 'rg', 'snap1', 'norg1')],
+  ['detach disk', (s) => s.disks.detachDisk(account, 'rg', 'devbox', '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Compute/disks/d', true, NONCE)],
+  ['create snapshot', (s) => s.disks.createSnapshot(account, 'rg', 'devbox', 'os', 'snap1', NONCE)],
+  ['restore snapshot', (s) => s.disks.restoreSnapshot(account, 'rg', 'eastus', '/x/snap1', 'restored', NONCE)],
+  ['create disk from snapshot', (s) => s.disks.createDiskFromSnapshot(account, 'rg', 'clone-os', '/x/snap1', 'eastus', NONCE)],
+  ['delete snapshot', (s) => s.disks.deleteSnapshot(account, 'rg', 'snap1', NONCE)],
   ['resize', (s) => s.compute.resize(account, 'rg', 'devbox', 'Standard_F16s_v2')],
-  ['provision Bastion', (s) => s.network.provisionBastionHost(account, { vnetId: '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/default', bastionName: 'bas', subnetPrefix: '10.0.1.0/26', region: 'eastus' }, 'norg1')],
+  ['provision Bastion', (s) => s.network.provisionBastionHost(account, { vnetId: '/subscriptions/s1/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/default', bastionName: 'bas', subnetPrefix: '10.0.1.0/26', region: 'eastus' }, NONCE)],
 ];
 
 // createSpotVm sits behind the money gate (R5); these run against a refusing fake, never Azure.

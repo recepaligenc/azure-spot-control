@@ -70,7 +70,7 @@ describe('vault-init.sh — bootstrap admin password (SEC-P1-009)', () => {
     expect(script).not.toMatch(/ADMIN_PASSWORD:-[^}]/);
     // The resolved value goes into a private file and is handed over as a file reference in a create-only write.
     expect(script).toContain(`printf '%s' "$ADMIN_PW" > "$SEED_TMP/a5"`);
-    expect(script).toMatch(/vault kv put -cas=0 secret\/spot-api \\\n(?: {4}[A-Z_]+=@"\$SEED_TMP\/a\d" \\\n){4} {4}ADMIN_PASSWORD=@"\$SEED_TMP\/a5" > \/dev\/null\n/);
+    expect(script).toMatch(/vault kv put -cas=0 secret\/idlezero-api \\\n(?: {4}[A-Z_]+=@"\$SEED_TMP\/a\d" \\\n){4} {4}ADMIN_PASSWORD=@"\$SEED_TMP\/a5" > \/dev\/null\n/);
   });
 
   it('ships an example environment file with an empty ADMIN_PASSWORD', () => {

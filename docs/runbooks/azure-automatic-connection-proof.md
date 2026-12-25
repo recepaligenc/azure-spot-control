@@ -8,7 +8,7 @@ discovery. The running deployment and its configuration must be checked separate
 ## Runtime readiness and permission completion
 
 The API needs the canonical `EXPRESS_CLIENT_ID`, registered code/consent/handoff redirects, the matching
-`EXPRESS_CLIENT_SECRET` in Vault's `secret/spot-api`, encrypted credential storage and an HTTPS application URL.
+`EXPRESS_CLIENT_SECRET` in Vault's `secret/idlezero-api`, encrypted credential storage and an HTTPS application URL.
 Interactive connection uses its own configured OAuth client; never assume two different client IDs can share
 a secret. Compose now forwards `ALLOW_LIVE_ROLE_GRANT` and defaults it to `false`. Enabling it permits an
 authenticated customer to confirm a specific preview; the switch itself grants no Azure permissions.

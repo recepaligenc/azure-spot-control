@@ -662,8 +662,8 @@ describe('BillingController — checkout intent hardening (codex R5)', () => {
 });
 
 describe('StripeWebhookController — refund SETTLEMENT (codex R2: pending money is never reported as done)', () => {
-  const refundEvent = (id: string, status: string): Stripe.Event =>
-    ({ id: 'evt_r', type: 'refund.updated', created: 1, data: { object: { id, status, metadata: { spotctlSubscription: 'sub_1' } } } } as unknown as Stripe.Event);
+  const refundEvent = (id: string, status: string, metadata: Record<string, string> = { spotctlSubscription: 'sub_1' }): Stripe.Event =>
+    ({ id: 'evt_r', type: 'refund.updated', created: 1, data: { object: { id, status, metadata } } } as unknown as Stripe.Event);
   const mkMongo = (doc: Record<string, unknown>) => {
     const store = new Map([['sub_1', doc]]);
     return {
@@ -730,6 +730,18 @@ describe('StripeWebhookController — refund SETTLEMENT (codex R2: pending money
     };
   };
   const billing = { applyStripeSubscription: jest.fn(), getSubscription: jest.fn().mockResolvedValue(null) };
+
+  it.each([
+    ['the old label name', { spotctlSubscription: 'sub_1' }, 'succeeded'],
+    ['the new label name', { idlezeroSubscription: 'sub_1' }, 'succeeded'],
+    ['both, equal', { spotctlSubscription: 'sub_1', idlezeroSubscription: 'sub_1' }, 'succeeded'],
+    ['both, different', { spotctlSubscription: 'sub_1', idlezeroSubscription: 'sub_2' }, 'submitted'],
+  ])('a notification with %s is acknowledged and leaves the record %s (W4a-7)', async (_label, metadata, status) => {
+    const { mongo, store } = mkMongo({ status: 'submitted', plan: { allocations: [{ paymentIntent: 'pi_1' }] }, executed: [{ refundId: 're_1', status: 'pending', paymentIntent: 'pi_1', amount: 5 }] });
+    const ctrl = new StripeWebhookController({ constructWebhookEvent: () => refundEvent('re_1', 'succeeded', metadata as Record<string, string>) } as never, billing as never, mongo);
+    await expect(ctrl.webhook({ rawBody: Buffer.from('{}') } as never, 'sig')).resolves.toEqual({ received: true });
+    expect(store.get('sub_1')).toMatchObject({ status });
+  });
 
   it('all allocations settled succeeded → the submitted record is promoted to succeeded', async () => {
     const { mongo, store } = mkMongo({ status: 'submitted', plan: { allocations: [{ paymentIntent: 'pi_1' }] }, executed: [{ refundId: 're_1', status: 'pending', paymentIntent: 'pi_1', amount: 5 }] });

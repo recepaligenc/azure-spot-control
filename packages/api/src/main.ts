@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { configureApp } from './app.setup';
 import { loadVaultSecretsIntoEnv } from './secrets/vault-secrets';
+import { assertNoRetiredSettings } from '../../vault-boot/src/index';
 import { envNumber } from './common/env-number';
 import { installGracefulShutdown } from './common/graceful-shutdown';
 
@@ -11,6 +12,9 @@ import { installGracefulShutdown } from './common/graceful-shutdown';
 const SHUTDOWN_TIMEOUT_MS = 25_000;
 
 async function bootstrap(): Promise<void> {
+  // Before anything is read or opened: a setting name from before the rename stops the start (a live gate that is
+  // silently ignored, or the old database name, would be worse than not starting).
+  assertNoRetiredSettings();
   // FIRST: pull platform secrets from Vault into process.env, BEFORE AppModule loads. AppModule is imported DYNAMICALLY
   // (below) — NOT statically at the top — because @nestjs/config's `ConfigModule.forRoot({ validate })` runs validateEnv
   // EAGERLY at module-load time (app.module.js top-level), which for a static import would fire before this loader and
@@ -18,7 +22,7 @@ async function bootstrap(): Promise<void> {
   // unreachable/sealed.
   const boot = new Logger('Bootstrap');
   const secrets = await loadVaultSecretsIntoEnv();
-  if (secrets.source === 'vault') boot.log(`Loaded ${secrets.loaded.length} secret(s) from Vault (secret/spot-api)`);
+  if (secrets.source === 'vault') boot.log(`Loaded ${secrets.loaded.length} secret(s) from Vault (secret/idlezero-api)`);
 
   const { AppModule } = await import('./app.module'); // deferred: app.module (→ validateEnv) loads AFTER the secrets
   const app = await NestFactory.create(AppModule, {

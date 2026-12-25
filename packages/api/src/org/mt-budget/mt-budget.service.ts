@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { ProjectBudgets, ScopedBudget } from '@spot/contracts';
+import type { ProjectBudgets, ScopedBudget } from '@idlezero/contracts';
 import { MongoBudgetRepo, type BudgetDoc } from '../repos/budget.repo';
 import { MongoVmsRepo, type VmDoc } from '../repos/vms.repo';
 import { MongoAuditRepo } from '../repos/audit.repo';

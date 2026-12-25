@@ -26,6 +26,7 @@ import { assignmentIdFor, grantMatches, readGrantResponse, type GrantVerdict } f
 import {
   expressCostRoleDefinition, expressRoleDefinition, type RoleDefinitionSpec,
 } from './express-role-definition';
+import type { NameGeneration } from '../../azure/ownership-names';
 
 /**
  * The REAL ARM adapter for express connect — and the file where "the live Azure call" stops being one thing.
@@ -154,7 +155,7 @@ export class EntraExpressArmPort implements ExpressArmPort {
    * any single field.
    */
   async grant(orgId: string, accountId: string, scope: string, progress?: (entry: ExpressGrantJournalEntryV2, beforeWrite: boolean) => Promise<void>,
-    providerStep?: ExpressProviderStep): Promise<ExpressGrantEvidenceV1> {
+    providerStep?: ExpressProviderStep, names: NameGeneration = 1): Promise<ExpressGrantEvidenceV1> {
     /**
      * The gate is checked FIRST, before any credential is touched.
      *
@@ -177,7 +178,7 @@ export class EntraExpressArmPort implements ExpressArmPort {
      */
     const principalId = await this.principalFor(orgId, accountId);
 
-    const machine = await this.grantOne(scope, expressRoleDefinition(scope), principalId, token, progress);
+    const machine = await this.grantOne(scope, expressRoleDefinition(scope, names), principalId, token, progress);
 
     /**
      * Cost/quota uses its own action set even when machine scope is the whole subscription.
@@ -187,7 +188,7 @@ export class EntraExpressArmPort implements ExpressArmPort {
     {
       const subscriptionId = scope.split('/')[2];
       const subScope = `/subscriptions/${subscriptionId}`;
-      const c = await this.grantOne(subScope, expressCostRoleDefinition(subscriptionId), principalId, token, progress);
+      const c = await this.grantOne(subScope, expressCostRoleDefinition(subscriptionId, names), principalId, token, progress);
       cost = { roleDefinitionId: c.roleDefinitionId, assignmentId: c.assignmentId, scope: subScope };
     }
 

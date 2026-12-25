@@ -3,7 +3,7 @@
  * not be 403'd by the browser CSRF middleware first.
  *
  * The audit found: `forwardableHeaders()` does not strip `Cookie`, and the api installs CSRF globally, exempting
- * only the Stripe webhook, `/api/ingest/*` and requests carrying `x-spot-internal-context`. A machine route NEVER
+ * only the Stripe webhook, `/api/ingest/*` and requests carrying `x-idlezero-internal-context`. A machine route NEVER
  * carries that header (`gateway/src/machine-routes.ts` — a machine route receiving a user context is a test-asserted
  * failure), so `POST /api/v1/wake` and `POST /api/agent/token` fell through to `doubleCsrfProtection`, which demands
  * `x-csrf-token` matching a cookie a machine client has no way to obtain.

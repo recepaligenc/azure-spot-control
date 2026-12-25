@@ -96,3 +96,34 @@ describe('hmacOf — constant-time-comparable, key-bound (no plaintext leak)', (
     expect(hmacOf('x', KEY)).not.toBe(hmacOf('x', 'another-key-at-least-32-bytes-long-xxxxxxxx'));
   });
 });
+
+describe('the DNS names of each name generation (OSS-P2-005 wave 4a, W4a-9)', () => {
+  const issue = (names: 1 | 2 | undefined, reverifyEpoch = 0) =>
+    issueChallenge({ orgId: 'oeng', domain: 'acme.dev', nowMs: 1000, ttlMs: 1000, hmacKey: KEY, fixedNonce: 'GOOD', names, reverifyEpoch });
+  const decide = (c: ReturnType<typeof issue>, value: string, nowMs = 1500) =>
+    decideVerify({ material: { recordValueHmac: c.recordValueHmac, expiresAtMs: c.expiresAtMs }, resolvedTxtValues: [value], nowMs, hmacKey: KEY }).outcome;
+
+  it('no stored generation means generation 1, with the names customers have already published', () => {
+    expect(issue(undefined)).toEqual(issue(1));
+    expect(issue(1).recordName).toBe('_spot-verify.acme.dev');
+    expect(issue(1).recordValue).toBe(`spot-verify=${hmacOf('oeng:acme.dev:0:GOOD', KEY).slice(0, 43)}`);
+  });
+
+  it('generation 2 has its own names', () => {
+    expect([issue(2).recordName, issue(2, 1).recordName]).toEqual(['_idlezero-verify.acme.dev', '_idlezero-reverify.acme.dev']);
+    expect(issue(2).recordValue).toMatch(/^idlezero-verify=/);
+  });
+
+  it.each([1, 2] as const)('generation %s: its own proof is accepted, the install proof is refused as a re-proof, and late is late', (names) => {
+    const [install, again] = [issue(names), issue(names, 1)];
+    expect(decide(install, install.recordValue)).toBe('satisfied');
+    expect(decide(again, again.recordValue)).toBe('satisfied');
+    expect(decide(again, install.recordValue)).toBe('pending');
+    expect(decide(install, install.recordValue, 9_999)).toBe('expired');
+  });
+
+  it('a proof of one generation does not satisfy a challenge of the other', () => {
+    expect(decide(issue(2), issue(1).recordValue)).toBe('pending');
+    expect(decide(issue(1), issue(2).recordValue)).toBe('pending');
+  });
+});

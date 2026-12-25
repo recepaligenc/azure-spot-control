@@ -70,7 +70,7 @@ root of the owner's question, so name them up front:
   only authenticated once the OTP verifies — `auth/auth.controller.ts:114-157`, pure OTP core
   in `auth/otp.ts` (hashed at rest, single-use, attempt-capped, constant-time compare —
   `otp.ts:41-49`).
-- **Session** cookie `spot.sid`, id rotated on every privilege transition (anti-fixation) —
+- **Session** cookie `idlezero.sid`, id rotated on every privilege transition (anti-fixation) —
   `auth/auth.controller.ts:75-82,121,154`; absolute 7-day lifetime + a 2FA-completion gate in
   `auth/session-auth.guard.ts:8,30-37`.
 - **Admin bootstrap**: on first boot with an empty user store, one `admin` is seeded from
@@ -377,7 +377,7 @@ the runtime mints the RIGHT identity in the RIGHT tenant/cloud (a partial descri
 non-runnable or wrong-tenant mint). All fields are **non-secret** (still NO credential at rest):
 
 ```ts
-// PROPOSED — @spot/contracts, m7-onboarding.ts (additive, v1-compatible)
+// PROPOSED — @idlezero/contracts, m7-onboarding.ts (additive, v1-compatible)
 export interface AzureWifConfigV1 {
   spClientId: string;          // the appId used at token exchange (the client authenticating)
   azureTenantId: string;       // the CUSTOMER tenant the SP lives in + where RBAC is scoped
@@ -682,7 +682,7 @@ design is **converged and second-model-approved** (5 rounds, within the ceiling)
 
 Kullanıcının “bu aktif olmalı her zaman” talimatı önceki varsayılan-kapalı dağıtım tercihinin yerini alır. Amaç, bu bilgisayardaki normal uygulama başlatmalarında kişisel Microsoft girişi ve Azure bağlantısının açık olmasıdır.
 
-Kapsam: Compose API ve gateway için `AZURE_INTERACTIVE_ENABLED=true`; API client ID/dönüş URI/origin ayarları; Vault boot loader için `AUTH_SSO_CLIENT_SECRET`; native OIDC callback'in split-domain arayüzüne güvenli dönüşü; ilgili regresyon testleri. Mevcut IdleZero Entra uygulamasına iki Web callback eklenir ve mevcut kimlik bilgileri silinmeden yeni backend secret üretilip `secret/spot-api` içinde saklanır. Secret source, Compose, tarayıcı ve inceleme çıktısına yazılmaz. ARM delegated izni ve hesap türleri zaten kayıtlıdır.
+Kapsam: Compose API ve gateway için `AZURE_INTERACTIVE_ENABLED=true`; API client ID/dönüş URI/origin ayarları; Vault boot loader için `AUTH_SSO_CLIENT_SECRET`; native OIDC callback'in split-domain arayüzüne güvenli dönüşü; ilgili regresyon testleri. Mevcut IdleZero Entra uygulamasına iki Web callback eklenir ve mevcut kimlik bilgileri silinmeden yeni backend secret üretilip `secret/idlezero-api` içinde saklanır. Secret source, Compose, tarayıcı ve inceleme çıktısına yazılmaz. ARM delegated izni ve hesap türleri zaten kayıtlıdır.
 
 Akış: Web → API/gateway → Microsoft → API callback → yapılandırılmış HTTPS web origin → native oturumla uygulama. Kullanıcı/org izolasyonu, PKCE/state/nonce, CSRF, kurumsal allowlist, MFA politikası ve VM yazı yetkileri değişmez. Tespit edilen dağıtım açığı: native giriş callback'i yalnız `/` döndürüyor ve ayrı API domain'inde bırakıyordu; dönüş adresi yalnız operatörün sabit HTTPS web origin'inden üretilecek.
 

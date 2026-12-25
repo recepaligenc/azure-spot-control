@@ -6,7 +6,7 @@
 // (`completeMockExpressGrant`), so it saves an account in the shared store like any other grant (GRANT-1 round 5).
 // Like the rest of the mock, nothing here invents a real Microsoft address: a step that would send the browser to
 // Microsoft is simulated as already completed.
-import type { ExpressConnectAttemptV1, DiscoveryResultV1, ExpressGrantPreviewV3 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1, DiscoveryResultV1, ExpressGrantPreviewV3 } from '@idlezero/contracts';
 import {
   cancelMockExpressSetup, discoverRefusal, discoverSubscriptionRefusal, expressAttemptView, grantConflict, handoffMockExpressSetup, mockGrantClaimable,
   mockOwnerExpressAttempts, reauthorizeMockExpressSetup, resumeMockExpressSetup, runMockExpressGrant, setMockAttemptFacts, type MockResult,

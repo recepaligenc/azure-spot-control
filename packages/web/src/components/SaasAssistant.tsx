@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, Group, Loader, Menu, Modal, Stack, Tabs, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { ASSISTANT_TITLE_MAX_CHARS, type AssistantThreadSummaryV1 } from '@spot/contracts';
+import { ASSISTANT_TITLE_MAX_CHARS, type AssistantThreadSummaryV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { debugLog } from '../lib/debug';
 import { IconBell } from '../icons';

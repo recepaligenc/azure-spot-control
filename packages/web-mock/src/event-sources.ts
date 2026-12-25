@@ -19,7 +19,7 @@
  */
 import type {
   EventSourceView, EventSourcePrereqV1, EventSourceCreatedV1, IngestAuthMode, EventDeliveryRowV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 

@@ -1,6 +1,6 @@
 /**
  * Re-verification — the takeover / drift guard (design §4.3). A verified domain is PERIODICALLY re-verified against a
- * FRESH ROTATING `_spot-reverify` nonce (the rotation/value logic lives in challenge.ts). This module owns the pure
+ * FRESH ROTATING re-verify nonce (the rotation/value logic lives in challenge.ts). This module owns the pure
  * two-speed SCHEDULE + the hysteresis DECISION over PERSISTED counters, so the 24h cadence and the fast failure window
  * compose deterministically (codex-6) and a network blip is never read as a takeover.
  *
@@ -23,7 +23,7 @@ export interface ReverifyCounters {
   nextReverifyAtMs: number;
 }
 
-/** The resolver's verdict for the rotated `_spot-reverify` TXT (injected — the DNS resolve is the edge). */
+/** The resolver's verdict for the rotated re-verify TXT (injected — the DNS resolve is the edge). */
 export type ReverifyProbe =
   | 'satisfied' // the rotated nonce resolves authoritatively (current control proven)
   | 'authoritative-miss' // an authoritative answer that the nonce is GONE (NXDOMAIN / wrong value)

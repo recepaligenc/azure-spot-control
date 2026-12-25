@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
-import type { KeptDiskStatusV1, KeptDiskV1, KeptDisksViewV1 } from '@spot/contracts';
+import type { KeptDiskStatusV1, KeptDiskV1, KeptDisksViewV1 } from '@idlezero/contracts';
 
 vi.mock('../../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api')>()),

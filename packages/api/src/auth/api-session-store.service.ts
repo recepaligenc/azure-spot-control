@@ -1,7 +1,6 @@
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import MongoStore from 'connect-mongo';
-// VALUE import stays RELATIVE (repo convention — see secrets/vault-secrets.ts).
-import { mongoAuthOptions } from '../../../vault-boot/src/index';
+import { apiMongoAuth } from '../mongo/api-login';
 
 /** Owns the legacy cookie-session connection separately from MongoService's platform client.
  * Application shutdown runs after HTTP disposal. Await the store's real client close so an
@@ -21,8 +20,8 @@ export class ApiSessionStore implements OnModuleInit, OnApplicationShutdown {
     this.store = MongoStore.create({
       mongoUrl: process.env.MONGO_URI as string,
       // SEC-P1-006: the same database login as MongoService, as driver options (never in the URI).
-      mongoOptions: mongoAuthOptions(),
-      dbName: process.env.MONGO_DB ?? 'spotctl',
+      mongoOptions: apiMongoAuth(),
+      dbName: process.env.MONGO_DB ?? 'idlezero',
       collectionName: 'sessions',
       // Cookie expiry remains authoritative; this is only the existing fallback TTL.
       ttl: 7 * 24 * 60 * 60,

@@ -3,7 +3,7 @@ import { Alert, Button, Card, Code, CopyButton, Group, Loader, Select, Stack, Te
 import { api } from '../api';
 import { expressUnavailableHint } from '../ui-model/expressAvailability';
 import { matchesMicrosoftAccount, microsoftAccountScope, type MicrosoftAccountScope } from '../ui-model/microsoftWizard';
-import type { DiscoveryResultV1, ExpressConnectAttemptV1, ExpressFailureReason } from '@spot/contracts';
+import type { DiscoveryResultV1, ExpressConnectAttemptV1, ExpressFailureReason } from '@idlezero/contracts';
 import { AzureDirectoryFields, azureDirectoryError } from './AzureDirectoryFields';
 import { ExpressGrantPreviewBody, ExpressProviderAdvisory, ExpressProviderJournal, ExpressProviderResults, NO_RESOURCE_GROUP, OUT_OF_DATE_PREVIEW, PICK_OWN_GROUP, grantPermissionNotice, isCurrentPreview } from './ExpressGrantReview';
 
@@ -85,6 +85,7 @@ const GUEST_FAILURE: Record<ExpressFailureReason | 'admin-rights-missing', strin
   'grant-identity-mismatch': 'The saved connection or an Azure role assignment no longer matches the reviewed identity and scope. Ask the person who sent you this link to review it in the app; if the Azure assignment differs, they can ask application support to reconcile it.',
   expired: 'This link’s time ran out. Ask the person who sent you this link for a new one.',
   'timed-out': `This setup ran out of time before its next Azure change; nothing further was started. ${ASK_SENDER}`,
+  'names-not-ready': `IdleZero could not check that every part of it is up to date, so this setup stopped before its next step. ${ASK_SENDER}`,
   superseded: 'A connection for the same Azure subscription and resource group is already saved. Nothing else is needed for this attempt; you may close this page.',
   'taken-over': 'Another setup for the same Azure subscription and resource group took over after this one ran out of time. If it finished, the connection is saved and nothing else is needed; otherwise, ask the person who sent you this link to finish the setup in the app.',
   'name-taken': 'An account with this connection’s name was created meanwhile. Ask the person who sent you this link to set up the connection again under another name.',
@@ -109,6 +110,10 @@ export function expressFailureMessage(reason: string | null, finishSetupOffered 
     case 'timed-out': return finishSetupOffered
       ? 'This setup ran out of time before its next Azure change; nothing further was started. Use Finish setup to complete it.'
       : 'This setup ran out of time before its next Azure change; nothing further was started. Start the permission review again.';
+    // OSS-P2-005: a setup that uses the IdleZero names is refused while an older version could still reach the database.
+    case 'names-not-ready': return finishSetupOffered
+      ? 'IdleZero could not check that every part of it is up to date, so this setup stopped before its next step. Restart IdleZero with its current version, then use Finish setup.'
+      : 'IdleZero could not check that every part of it is up to date, so this setup stopped before its next step. Restart IdleZero with its current version, then start again.';
     case 'superseded': return 'A connection for the same Azure subscription and resource group is already saved. Nothing else is needed for this attempt.';
     case 'taken-over': return finishSetupOffered
       ? 'Another setup for the same Azure subscription and resource group took over after this one ran out of time. If it finished, the connection is saved and nothing else is needed; otherwise use Finish setup.'
@@ -124,7 +129,7 @@ export function ExpressConnectFlow({target,initialAttemptId,onDone,onBack,onAtte
   const [attempt,setAttempt] = useState<ExpressConnectAttemptV1|null>(null);
   const [previousAttempt,setPreviousAttempt] = useState<ExpressConnectAttemptV1|null>(null);
   const [showResources,setShowResources] = useState(false);
-  const [discovery,setDiscovery] = useState<import('@spot/contracts').DiscoveryResultV1|null>(null);
+  const [discovery,setDiscovery] = useState<import('@idlezero/contracts').DiscoveryResultV1|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState<string|null>(null);
   const [handoff,setHandoff] = useState<string|null>(null);

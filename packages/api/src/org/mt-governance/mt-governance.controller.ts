@@ -1,8 +1,8 @@
 import { OwnershipRetryDto } from '../ownership/ownership-retry.dto';
-import type { OwnershipReceiptV1 } from '@spot/contracts';
+import type { OwnershipReceiptV1 } from '@idlezero/contracts';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { IsString, Matches, MaxLength } from 'class-validator';
-import type { UnmanagedReportV1, UnmanagedVm } from '@spot/contracts';
+import type { UnmanagedReportV1, UnmanagedVm } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

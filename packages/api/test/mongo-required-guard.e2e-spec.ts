@@ -39,14 +39,15 @@ describe('e2e Mongo connectivity guard', () => {
 });
 
 describe('explicit isolated local Mongo endpoint boundary', () => {
-  const base = { NODE_ENV: 'test', MONGO_URI: 'mongodb://127.0.0.1:27018/test?directConnection=true', MONGO_DB: 'spotctl_e2e_0123456789abcdef_w1' };
+  const base = { NODE_ENV: 'test', MONGO_URI: 'mongodb://127.0.0.1:27018/test?directConnection=true', MONGO_DB: 'idlezero_e2e_0123456789abcdef_w1' };
   it.each([
     ['default reserved endpoint', {}, true],
     ['explicit second endpoint', { E2E_LOCAL_MONGO_PORT: '27019', MONGO_URI: 'mongodb://127.0.0.1:27019/test?directConnection=true' }, true],
     ['second endpoint without opt-in', { MONGO_URI: 'mongodb://127.0.0.1:27019/test' }, false],
     ['wrong selected endpoint', { E2E_LOCAL_MONGO_PORT: '27019' }, false],
-    ['application database', { MONGO_DB: 'spotctl' }, false],
-    ['missing worker identity', { MONGO_DB: 'spotctl_e2e_0123456789abcdef' }, false],
+    ['application database', { MONGO_DB: 'idlezero' }, false],
+    ['application database of an installation that was not moved yet', { MONGO_DB: 'spotctl' }, false], // rename-keep
+    ['missing worker identity', { MONGO_DB: 'idlezero_e2e_0123456789abcdef' }, false],
     ['remote host', { MONGO_URI: 'mongodb://example.invalid:27018/test' }, false],
     ['host suffix spoof', { MONGO_URI: 'mongodb://localhost.example.invalid:27018/test' }, false],
     ['credentials', { MONGO_URI: 'mongodb://fixture:secret@127.0.0.1:27018/test' }, false],
@@ -62,11 +63,12 @@ describe('explicit isolated local Mongo endpoint boundary', () => {
 });
 
 describe('explicit CI Mongo endpoint boundary', () => {
-  const base = { NODE_ENV: 'test', CI: 'true', MONGO_URI: 'mongodb://127.0.0.1:27017/test?directConnection=true', MONGO_DB: 'spotctl_test_w1' };
+  const base = { NODE_ENV: 'test', CI: 'true', MONGO_URI: 'mongodb://127.0.0.1:27017/test?directConnection=true', MONGO_DB: 'idlezero_test_w1' };
   it.each([
     ['reserved CI worker', {}, true], ['CI flag required', { CI: 'false' }, false],
-    ['application database refused', { MONGO_DB: 'spotctl' }, false],
-    ['worker identity required', { MONGO_DB: 'spotctl_test' }, false],
+    ['application database refused', { MONGO_DB: 'idlezero' }, false],
+    ['application database of an installation that was not moved yet refused', { MONGO_DB: 'spotctl' }, false], // rename-keep
+    ['worker identity required', { MONGO_DB: 'idlezero_test' }, false],
     ['remote CI host refused', { MONGO_URI: 'mongodb://example.invalid:27017/test' }, false],
     ['credentials refused', { MONGO_URI: 'mongodb://fixture:secret@127.0.0.1:27017/test' }, false],
     ['production process refused', { NODE_ENV: 'production' }, false],

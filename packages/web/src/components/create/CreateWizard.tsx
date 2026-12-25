@@ -3,7 +3,7 @@ import { Badge, Button, Card, Group, Stack, Text, UnstyledButton } from '@mantin
 import { useMediaQuery } from '@mantine/hooks';
 import {
   BOX_ENVIRONMENT_LABEL, regionLabel, type BoxPriorityV1, type CostEstimateResultV1, type SelectedSizePriceV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { api } from '../../api';
 import { debugLog } from '../../lib/debug';
 import { adviseSizing, type SizingOption } from '../../ui-model/sizing-advice';

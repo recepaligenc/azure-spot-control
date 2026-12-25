@@ -26,7 +26,7 @@ import { MANAGED_BY_VALUE, TAG, type ManagedVm } from '../src/azure/vm-tags';
  * is read BEFORE that fresh read (§13.7), so whatever the hook does to the document happens after the worker's read and
  * before its write — exactly the window the fence closes.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_mt_test?replicaSet=rs0&directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_mt_test?replicaSet=rs0&directConnection=true';
 const SUB = 'ow-sub';
 const NAME = 'ow-vm';
 const ARM_ID = `/subscriptions/${SUB}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/${NAME}`;
@@ -54,7 +54,7 @@ describe('MtReconcileService — observation generation / ownership fence (live 
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // derive a namespace from the run's own database (never a fixed name — see mt-reconcile-isolation.e2e-spec.ts)
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_ow`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_ow`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();
@@ -81,7 +81,7 @@ describe('MtReconcileService — observation generation / ownership fence (live 
     orgId = org._id;
     const acct = await accountsRepo.create({ userId: 'userOW', orgId, role: 'org-admin', subtreeIds: [orgId] }, {
       name: 'ow', subscriptionId: SUB, azureTenantId: 't', source: 'sp-secret', spClientId: 'c', spSecretEnc: 'enc', isDefault: true,
-    });
+    }, 1);
     accountId = acct._id;
     world = [{
       azureId: ARM_ID, name: NAME, resourceGroup: 'rg', region: 'eastus', size: 'Standard_D2s_v5', priority: 'spot', powerState: 'deallocated',

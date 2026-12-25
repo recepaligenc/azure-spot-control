@@ -3,18 +3,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { armFetch } from './arm-fetch';
 import { randomUUID } from 'node:crypto';
 import { ComputeManagementClient } from '@azure/arm-compute';
-import {
-  ManagedVm,
-  MANAGED_BY_VALUE,
-  TAG,
-  normalizePowerState,
-  priorityFromVm,
-  type ObservedPriority,
-  resourceGroupFromId,
-  exceedsTagLimit,
-} from './vm-tags';
+import { generationOfManagedValue } from './ownership-names';
+import { withManagedMark, ownerCodeIn, foreignOwnershipTag, managedByApp, claimedByOrg, tagValues, isOwnershipTagName, strayOwnershipKeys } from './spot-org-gate';
+import { TAG, ManagedVm, resourceGroupFromId, normalizePowerState, priorityFromVm, exceedsTagLimit, type ObservedPriority } from './vm-tags';
 import { azureOperationError, ClaimRefusedBeforeWriteError, safeAzureMessage, SafeAzureError } from './azure-error';
-import { claimedByOrg, foreignOwnershipTag, isOwnershipTagName, managedByApp, tagValues } from './spot-org-gate';
 import { assertLiveVmCreateAllowed } from './live-vm-create-gate';
 import { RecoveryRefusedBeforeWriteError, recheckBeforeWrite, type RecoveryExpect } from '../org/ownership/recovery-proof';
 import { assertLiveTagWriteAllowed } from './live-tag-write-gate';
@@ -488,7 +480,7 @@ export class AzureComputeService {
         },
         networkProfile: { networkInterfaces: [{ id: p.nicId, primary: true }] },
         // managedBy LAST so a caller tag can NEVER override the isolation gate (defense-in-depth, review)
-        tags: { ...p.tags, [TAG.managedBy]: MANAGED_BY_VALUE },
+        tags: withManagedMark(p.tags),
       });
       const vm = complete ? await complete(poller) : await poller.pollUntilDone();
       // the CREATE's own answer names the instance it made (LIFE-1 P1): a later read of the address is only trusted
@@ -713,11 +705,12 @@ export class AzureComputeService {
       // blank → another tool's marker, never overwritten (codex 2026-07-23 HIGH-3) — discovery defines "unmanaged" as
       // NO managedBy tag at all, and this mirrors it exactly.
       const managedBy = tagValues(existing, TAG.managedBy);
-      if (managedBy.includes(MANAGED_BY_VALUE)) throw new ClaimRefusedBeforeWriteError('VM is already managed — adoption refused (it was claimed concurrently)');
+      const ownerCode = ownerCodeIn(claimTags) ?? ''; // no code in the claim → nothing below can pass
+      if (managedBy.some((v) => generationOfManagedValue(v) !== null)) throw new ClaimRefusedBeforeWriteError('VM is already managed — adoption refused (it was claimed concurrently)');
       if (managedBy.length) throw new ClaimRefusedBeforeWriteError('VM carries another tool\'s managedBy tag — adoption refused (not unmanaged)');
       // codex 2026-10-21 F1: another org's spotOrg survives the removal of managedBy — an unmanaged VM still carrying
       // a foreign nonce is that org's, and the claim must not overwrite it (the ownership-tag invariant).
-      if (foreignOwnershipTag(existing, claimTags[TAG.spotOrg] ?? '') === 'spotOrg') {
+      if (foreignOwnershipTag(existing, ownerCode) === 'spotOrg') {
         throw new ClaimRefusedBeforeWriteError('VM carries another organization\'s ownership tag (spotOrg) — adoption refused');
       }
       // An ownership tag already present under a NON-canonical spelling (e.g. `SpotOrg`, even blank or holding our own
@@ -725,7 +718,7 @@ export class AzureComputeService {
       // under that spelling, while every ownership read requires the canonical one (spot-org-gate `tagHoldsExactly`) —
       // the box would read as unclaimed and quarantine on the next pass. Refuse before writing; the admin removes the
       // stray spelling in Azure (code pre-review 2026-10-23 P-4). Key NAMES only in the message, never values.
-      const stray = Object.keys(existing).filter((k) => isOwnershipTagName(k) && k !== TAG.managedBy && k !== TAG.spotOrg);
+      const stray = strayOwnershipKeys(existing, ownerCode);
       if (stray.length) {
         throw new ClaimRefusedBeforeWriteError(`VM carries an ownership tag spelled differently (${stray.join(', ')}) — remove it in Azure, then adopt again`);
       }
@@ -738,13 +731,12 @@ export class AzureComputeService {
       // the live one — a concurrent claim that landed after ours makes this fail → adoption refused. The
       // AUTHORITATIVE cross-instance arbiter is the DB claim registry the CALLER holds (a unique-index insert
       // BEFORE this tag write — mt-governance adopt) — this verify is the Azure-side belt-and-braces.
-      const spotOrgKey = Object.keys(claimTags).find((k) => k === TAG.spotOrg);
-      if (spotOrgKey) {
+      {
         const after = await client.virtualMachines.get(rg, name);
         // our claim must read back the way every later read checks it: canonical spellings holding our values, no other
         // spelling holding anything else (the shared read rule) — a claim that only verified loosely would pass here and
         // then read as unclaimed on the next worker pass
-        if (!claimedByOrg((after.tags ?? {}) as Record<string, unknown>, claimTags[spotOrgKey])) {
+        if (!claimedByOrg((after.tags ?? {}) as Record<string, unknown>, ownerCode)) {
           throw new SafeAzureError('VM changed during adoption (concurrent claim) — adoption refused');
         }
         // STEP 4 (§13.4): the fresh read confirmed the effect by the shared ownership read rule → `verified`, with evidence

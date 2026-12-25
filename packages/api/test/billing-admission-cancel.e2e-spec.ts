@@ -11,7 +11,7 @@ import { assertMongoIfRequired } from './mongo-guard';
 /** Real replica-set transactions, two Mongo clients/process-equivalent services. No cloud/payment transport. */
 describe('BILL-01/02 durable admission versus unused cancellation (real Mongo)', () => {
   const originalDb = process.env.MONGO_DB;
-  const uniqueDb = `${originalDb ?? 'spotctl_test'}_bill_${randomBytes(5).toString('hex')}`;
+  const uniqueDb = `${originalDb ?? 'idlezero_test'}_bill_${randomBytes(5).toString('hex')}`;
   let a: MongoService; let b: MongoService;
   let repoA: BillingAdmissionRepo; let repoB: BillingAdmissionRepo;
   let serviceA: BillingAdmissionService; let serviceB: BillingAdmissionService;

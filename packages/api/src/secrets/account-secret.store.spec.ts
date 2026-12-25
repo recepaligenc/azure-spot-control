@@ -6,7 +6,7 @@
  *  - the Vault path is derived from the SCOPE, never from the document (so a misfiled doc cannot redirect a read);
  *  - the org-id grammar rejects separators/encoded separators/empties at the producer, so they can never reach a path.
  *
- * Why "Vault would have said no" is NOT a defence here: the deployed `spot-api` policy allows
+ * Why "Vault would have said no" is NOT a defence here: the deployed `idlezero-api` policy allows
  * `secret/data/orgs/+/accounts/+`, and `+` matches ANY org (verified 2026-07-26 against the running Vault). Vault
  * WOULD serve org B's secret. That is exactly why the test asserts we never ask.
  */

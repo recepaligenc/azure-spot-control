@@ -8,7 +8,7 @@ import { MongoAccountsRepo } from '../src/org/repos/accounts.repo';
 // Live Mongo REPLICA SET (single-node) — `docker run -d --name spotctl-mongo -p 27018:27017 mongo:7 --replSet rs0`
 // then `rs.initiate(...)`. Proves the PHYSICAL per-org isolation end-to-end (real transactions + per-org
 // collections + the choke point), not just with mocks. Skips cleanly if Mongo isn't reachable.
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_mt_test?replicaSet=rs0&directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_mt_test?replicaSet=rs0&directConnection=true';
 
 describe('Mongo per-org PHYSICAL isolation (live replica set)', () => {
   let mongo: MongoService;
@@ -19,7 +19,7 @@ describe('Mongo per-org PHYSICAL isolation (live replica set)', () => {
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, not fixed — see mt-reconcile-isolation.e2e-spec.ts for why a shared name broke this.
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_mt`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_mt`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();
@@ -56,8 +56,8 @@ describe('Mongo per-org PHYSICAL isolation (live replica set)', () => {
     const orgB = await orgs.createOrg({ name: 'Org B' }, 'userB');
     expect(orgA._id).not.toBe(orgB._id);
 
-    const a1 = await accounts.create(ctxFor(orgA._id, 'userA'), acct('a-acct'));
-    await accounts.create(ctxFor(orgB._id, 'userB'), acct('b-acct'));
+    const a1 = await accounts.create(ctxFor(orgA._id, 'userA'), acct('a-acct'), 1);
+    await accounts.create(ctxFor(orgB._id, 'userB'), acct('b-acct'), 1);
 
     // each org sees ONLY its own account
     expect((await accounts.list(ctxFor(orgA._id, 'userA'))).map((x) => x.name)).toEqual(['a-acct']);
@@ -78,14 +78,14 @@ describe('Mongo per-org PHYSICAL isolation (live replica set)', () => {
     // NO explicit provision — the repo's first write self-heals the indexes (codex NEEDS-WORK fix)
     const a = new MongoAccountsRepo(store);
     const ctx = ctxFor(org._id, 'iu');
-    await a.create(ctx, { ...acct('dup-name'), isDefault: true });
+    await a.create(ctx, { ...acct('dup-name'), isDefault: true }, 1);
     // duplicate account NAME within the org → rejected
-    await expect(a.create(ctx, acct('dup-name'))).rejects.toThrow(/E11000|duplicate key/i);
+    await expect(a.create(ctx, acct('dup-name'), 1)).rejects.toThrow(/E11000|duplicate key/i);
     // a SECOND default account within the org → rejected (partial unique on isDefault:true)
-    await expect(a.create(ctx, { ...acct('other'), isDefault: true })).rejects.toThrow(/E11000|duplicate key/i);
+    await expect(a.create(ctx, { ...acct('other'), isDefault: true }, 1)).rejects.toThrow(/E11000|duplicate key/i);
     // a different org may reuse the same name (separate collection; self-healed on its own first write)
     const org2 = await orgs.createOrg({ name: 'IdxOrg2' }, 'iu2');
-    await expect(a.create(ctxFor(org2._id, 'iu2'), acct('dup-name'))).resolves.toBeTruthy();
+    await expect(a.create(ctxFor(org2._id, 'iu2'), acct('dup-name'), 1)).resolves.toBeTruthy();
   });
 
   it('resolveContext: a member resolves; a NON-member of an org is refused (403) — cross-org access blocked', async () => {
@@ -115,7 +115,7 @@ describe('Mongo per-org PHYSICAL isolation (live replica set)', () => {
     const store = new OrgStore(mongo);
     const org = await orgs.createOrg({ name: 'IntegOrg' }, 'ig');
     const a = new MongoAccountsRepo(store);
-    await a.create(ctxFor(org._id, 'ig'), acct('clean')); // correctly stamped → clean
+    await a.create(ctxFor(org._id, 'ig'), acct('clean'), 1); // correctly stamped → clean
     expect(await store.checkIntegrity(org._id)).toEqual([]);
     // simulate a coding misroute: a doc whose orgId ≠ its collection's org
     await mongo.tenantDbForOrgStore().collection(`o_${org._id}_accounts`).insertOne({ _id: 'bad', orgId: 'oOTHER', name: 'evil' } as never);

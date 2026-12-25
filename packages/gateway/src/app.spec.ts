@@ -9,7 +9,7 @@ import express from 'express';
 import session from 'express-session';
 import request from 'supertest';
 import { importSPKI, jwtVerify } from 'jose';
-import { INTERNAL_CONTEXT_HEADER } from '@spot/contracts';
+import { INTERNAL_CONTEXT_HEADER } from '@idlezero/contracts';
 import { buildApp } from './app';
 import type { GatewayConfig } from './config';
 import { ContextSigner } from './context-signer';
@@ -20,7 +20,7 @@ import type { OrgDirectory, ResolvedOrgContext } from './org-directory';
 import type { KcSessionDoc } from './routes/session';
 
 // ── stubs ─────────────────────────────────────────────────────────────────────────────────────────────────
-const LINKED = { iss: 'https://mock.idp/realms/spot', sub: 'mock-user-1' };
+const LINKED = { iss: 'https://mock.idp/realms/idlezero', sub: 'mock-user-1' };
 
 function stubDirectory(): OrgDirectory {
   const stub = {
@@ -107,8 +107,8 @@ async function makeHarness(opts?: { require2fa?: boolean; identity?: Constructor
     port: 0,
     apiTarget: `http://127.0.0.1:${upstream.port}`,
     keycloakTarget: `http://127.0.0.1:${kc.port}`,
-    oidcIssuer: 'https://mock.idp/realms/spot',
-    oidcClientId: 'spot-gateway',
+    oidcIssuer: 'https://mock.idp/realms/idlezero',
+    oidcClientId: 'idlezero-gateway',
     oidcClientSecret: 'x',
     publicOrigin: 'http://gw.test',
     sessionSecret: 'test-session-secret-0123456789-0123456789',
@@ -161,9 +161,9 @@ describe('gateway app (edge integration)', () => {
     const h = await makeHarness();
     try {
       const call = method === 'POST' ? request(h.app).post(path).send({ guest: true }) : request(h.app).get(path);
-      const res = await call.set('x-spot-internal-context', 'spoofed').set('x-express-handoff', 'guest-test-header').expect(200);
+      const res = await call.set('x-idlezero-internal-context', 'spoofed').set('x-express-handoff', 'guest-test-header').expect(200);
       expect(h.upstream.captured.url).toBe(path);
-      expect(h.upstream.captured.headers!['x-spot-internal-context']).toBeUndefined();
+      expect(h.upstream.captured.headers!['x-idlezero-internal-context']).toBeUndefined();
       expect(h.upstream.captured.headers!['x-express-handoff']).toBe('guest-test-header');
       expect(res.headers['set-cookie']).toBeUndefined();
       expect(h.kcSessions.rows).toHaveLength(0);
@@ -226,7 +226,7 @@ describe('gateway app (edge integration)', () => {
       await agent.get('/api/mt/azure-interactive/callback?state=private&code=private').expect(200);
       const sent = h.upstream.captured.headers![INTERNAL_CONTEXT_HEADER] as string;
       const key = await importSPKI(h.signer.publicKeyPem, 'ES256');
-      const verified = await jwtVerify(sent, key, { issuer: 'spot-gateway', audience: 'spot-api' });
+      const verified = await jwtVerify(sent, key, { issuer: 'idlezero-gateway', audience: 'idlezero-api' });
       expect(verified.payload.sessionBinding).toMatch(/^[a-f0-9]{64}$/);
       expect(verified.payload.p).toBe('/api/mt/azure-interactive/callback');
     } finally { h.close(); }
@@ -240,6 +240,24 @@ describe('gateway app (edge integration)', () => {
       expect(me.body).toMatchObject({ v: 1, userId: 'u1', activeOrgId: 'oaaa', role: 'org-admin', idp: LINKED });
       // the human display handle (preferred_username) is exposed so the UI shows it instead of the opaque userId
       expect(me.body.username).toBe('mockuser');
+    } finally {
+      h.close();
+    }
+  });
+
+  it('cookies from before the rename are removed when the sign-in completes, and not on an ordinary request', async () => {
+    const h = await makeHarness();
+    try {
+      const removed = (res: { headers: Record<string, unknown> }) => ((res.headers['set-cookie'] as string[] | undefined) ?? [])
+        .filter((c) => /Expires=Thu, 01 Jan 1970/.test(c)).map((c) => c.split('=', 1)[0]).sort();
+      const agent = request.agent(h.app);
+      const start = await agent.get('/session/login').expect(302);
+      const location = new URL(start.headers.location, 'http://gw.test');
+      const old = 'spot.gw.sid=stale; spot.sid=stale; spot.gw.csrf=stale'; // rename-keep
+      const done = await agent.get(location.pathname + location.search).set('cookie', [...(start.headers['set-cookie'] as unknown as string[]).map((c) => c.split(';', 1)[0]), old].join('; ')).expect(302);
+      expect(removed(done)).toEqual(['spot.gw.csrf', 'spot.gw.sid', 'spot.sid']); // rename-keep
+      const me = await agent.get('/session/me').expect(200); // the new session is in place
+      expect(removed(me)).toEqual([]);
     } finally {
       h.close();
     }
@@ -305,7 +323,7 @@ describe('gateway app (edge integration)', () => {
   });
 
   it('an UNLINKED identity is refused 403 identity_not_linked — no session is established', async () => {
-    const h = await makeHarness({ identity: { idp: { iss: 'https://mock.idp/realms/spot', sub: 'stranger' } } });
+    const h = await makeHarness({ identity: { idp: { iss: 'https://mock.idp/realms/idlezero', sub: 'stranger' } } });
     try {
       const agent = request.agent(h.app);
       const start = await agent.get('/session/login').expect(302);
@@ -349,7 +367,7 @@ describe('gateway app (edge integration)', () => {
       expect(sent).toBeDefined();
       expect(sent).not.toBe('forged');
       const key = await importSPKI(h.signer.publicKeyPem, 'ES256');
-      const { payload } = await jwtVerify(sent, key, { issuer: 'spot-gateway', audience: 'spot-api' });
+      const { payload } = await jwtVerify(sent, key, { issuer: 'idlezero-gateway', audience: 'idlezero-api' });
       expect(payload).toMatchObject({ v: 1, userId: 'u1', orgId: 'oaaa', role: 'org-admin', m: 'GET', p: '/api/mt/vms' });
       expect(payload.bh).toBeUndefined(); // no body hash on GET
       expect(h.upstream.captured.url).toBe('/api/mt/vms?x=1');
@@ -377,22 +395,22 @@ describe('gateway app (edge integration)', () => {
 
   it('native API cookie routes only with the feature enabled and never carries spoofed context', async () => {
     // ROUTING only. Decision D14 (2026-09-22) briefly moved this onto the personal-sign-in switch; review showed
-    // `spot.sid` is also the password and corporate-SSO session, so that cut them all off. The personal-Microsoft
+    // `idlezero.sid` is also the password and corporate-SSO session, so that cut them all off. The personal-Microsoft
     // session is now refused by the API's session guard from the session's recorded source — see
     // packages/api/src/auth/session-auth.guard.spec.ts — and this gate is exactly what it was before.
     const old = process.env.AZURE_INTERACTIVE_ENABLED;
     const h = await makeHarness();
     try {
       process.env.AZURE_INTERACTIVE_ENABLED = 'false';
-      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'spot.sid=opaque').expect(401);
+      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'idlezero.sid=opaque').expect(401);
       expect(h.upstream.captured.url).toBeUndefined();
       process.env.AZURE_INTERACTIVE_ENABLED = 'true';
-      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'spot.sid=opaque').set(INTERNAL_CONTEXT_HEADER, 'forged').expect(200);
+      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'idlezero.sid=opaque').set(INTERNAL_CONTEXT_HEADER, 'forged').expect(200);
       expect(h.upstream.captured.headers![INTERNAL_CONTEXT_HEADER]).toBeUndefined();
-      expect(h.upstream.captured.headers!.cookie).toContain('spot.sid=opaque');
+      expect(h.upstream.captured.headers!.cookie).toContain('idlezero.sid=opaque');
       // Cookie presence chooses routing only; the real API still validates its session and CSRF.
       h.upstream.captured.url = undefined;
-      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'spot.sid=opaque; spot.gw.sid=invalid').expect(401);
+      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'idlezero.sid=opaque; idlezero.gw.sid=invalid').expect(401);
       expect(h.upstream.captured.url).toBeUndefined();
     } finally { if (old === undefined) delete process.env.AZURE_INTERACTIVE_ENABLED; else process.env.AZURE_INTERACTIVE_ENABLED = old; h.close(); }
   });
@@ -405,7 +423,7 @@ describe('gateway app (edge integration)', () => {
     try {
       process.env.AZURE_INTERACTIVE_ENABLED = 'true';
       process.env.AUTH_PERSONAL_SIGNIN_ENABLED = 'false';
-      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'spot.sid=opaque').expect(200);
+      await request(h.app).get('/api/mt/azure-interactive/status').set('cookie', 'idlezero.sid=opaque').expect(200);
     } finally {
       if (oldI === undefined) delete process.env.AZURE_INTERACTIVE_ENABLED; else process.env.AZURE_INTERACTIVE_ENABLED = oldI;
       if (oldP === undefined) delete process.env.AUTH_PERSONAL_SIGNIN_ENABLED; else process.env.AUTH_PERSONAL_SIGNIN_ENABLED = oldP;
@@ -449,8 +467,8 @@ describe('gateway app (edge integration)', () => {
   it('/auth/* proxies to Keycloak but /auth/admin is BLOCKED (owner rule: Keycloak only via the gateway)', async () => {
     const h = await makeHarness();
     try {
-      await request(h.app).get('/auth/realms/spot/.well-known/openid-configuration').expect(200);
-      expect(h.kc.captured.url).toBe('/auth/realms/spot/.well-known/openid-configuration');
+      await request(h.app).get('/auth/realms/idlezero/.well-known/openid-configuration').expect(200);
+      expect(h.kc.captured.url).toBe('/auth/realms/idlezero/.well-known/openid-configuration');
       await request(h.app).get('/auth/admin/master/console').expect(403);
     } finally {
       h.close();
@@ -497,13 +515,13 @@ describe('gateway app (edge integration)', () => {
     }
   });
 
-  it('X-Spot-Org is the per-request org input — validated EVERY  request; a foreign org 403s, malformed 403s', async () => {
+  it('X-Idlezero-Org is the per-request org input — validated EVERY  request; a foreign org 403s, malformed 403s', async () => {
     const h = await makeHarness();
     try {
       const agent = await login(h.app);
-      await agent.get('/api/mt/vms').set('x-spot-org', 'oaaa').expect(200); // member org — ok
-      await agent.get('/api/mt/vms').set('x-spot-org', 'oevil').expect(403); // non-member — resolveContext refuses
-      await agent.get('/api/mt/vms').set('x-spot-org', 'INVALID ID').expect(403); // grammar refused before lookup
+      await agent.get('/api/mt/vms').set('x-idlezero-org', 'oaaa').expect(200); // member org — ok
+      await agent.get('/api/mt/vms').set('x-idlezero-org', 'oevil').expect(403); // non-member — resolveContext refuses
+      await agent.get('/api/mt/vms').set('x-idlezero-org', 'INVALID ID').expect(403); // grammar refused before lookup
     } finally {
       h.close();
     }
@@ -553,7 +571,7 @@ describe('gateway app (edge integration)', () => {
       expect(h.upstream.captured.url).toBe('/api/health');
       await request(h.app).post('/api/auth/login').send({ username: 'a', password: 'b' }).expect(200);
       expect(h.upstream.captured.url).toBe('/api/auth/login');
-      expect(h.upstream.captured.headers!['x-spot-internal-context']).toBeUndefined();
+      expect(h.upstream.captured.headers!['x-idlezero-internal-context']).toBeUndefined();
     } finally {
       h.close();
     }
@@ -567,7 +585,7 @@ describe('gateway app (edge integration)', () => {
       const agent = await login(h.app);
       await agent.get('/api/auth/my-ip').expect(200);
       expect(h.upstream.captured.url).toBe('/api/auth/my-ip');
-      const forwarded = h.upstream.captured.headers!['x-spot-internal-context'] as string;
+      const forwarded = h.upstream.captured.headers!['x-idlezero-internal-context'] as string;
       expect(forwarded).toBeDefined();
       const key = await importSPKI(h.signer.publicKeyPem, 'ES256');
       const { payload } = await jwtVerify(forwarded, key);
@@ -580,7 +598,7 @@ describe('gateway app (edge integration)', () => {
   });
 
   it('LEGACY coexistence: login → me → logout all pass through on the API cookie, no BFF session, no context (codex round-1)', async () => {
-    // The legacy (non-Keycloak) flow authenticates at the API with its own spot.sid cookie + CSRF; the gateway
+    // The legacy (non-Keycloak) flow authenticates at the API with its own idlezero.sid cookie + CSRF; the gateway
     // must forward these WITHOUT demanding a BFF session and WITHOUT minting a context — the api is the authority.
     const h = await makeHarness();
     try {
@@ -588,10 +606,10 @@ describe('gateway app (edge integration)', () => {
       await agent.post('/api/auth/login').send({ username: 'a', password: 'b' }).expect(200);
       await agent.get('/api/auth/me').expect(200);
       expect(h.upstream.captured.url).toBe('/api/auth/me');
-      expect(h.upstream.captured.headers!['x-spot-internal-context']).toBeUndefined();
+      expect(h.upstream.captured.headers!['x-idlezero-internal-context']).toBeUndefined();
       await agent.post('/api/auth/logout').expect(200); // upstream stub answers 200; the api's own CSRF applies live
       expect(h.upstream.captured.url).toBe('/api/auth/logout');
-      expect(h.upstream.captured.headers!['x-spot-internal-context']).toBeUndefined();
+      expect(h.upstream.captured.headers!['x-idlezero-internal-context']).toBeUndefined();
     } finally {
       h.close();
     }
@@ -627,7 +645,7 @@ describe('gateway app (edge integration)', () => {
   });
 
   it('JIT ON: an UNLINKED identity is PROVISIONED on first login and gets a session (owner rule: KC owns users)', async () => {
-    const h = await makeHarness({ jitProvision: true, identity: { idp: { iss: 'https://mock.idp/realms/spot', sub: 'brand-new' }, username: 'newbie' } });
+    const h = await makeHarness({ jitProvision: true, identity: { idp: { iss: 'https://mock.idp/realms/idlezero', sub: 'brand-new' }, username: 'newbie' } });
     try {
       const agent = await login(h.app);
       await agent.get('/session/me').expect(200);
@@ -637,7 +655,7 @@ describe('gateway app (edge integration)', () => {
   });
 
   it('JIT OFF: the unlinked identity still gets 403 identity_not_linked (fail closed)', async () => {
-    const h = await makeHarness({ jitProvision: false, identity: { idp: { iss: 'https://mock.idp/realms/spot', sub: 'brand-new' } } });
+    const h = await makeHarness({ jitProvision: false, identity: { idp: { iss: 'https://mock.idp/realms/idlezero', sub: 'brand-new' } } });
     try {
       const agent = request.agent(h.app);
       const start = await agent.get('/session/login').expect(302);

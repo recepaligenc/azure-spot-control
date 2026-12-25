@@ -120,7 +120,7 @@ describe('W4 OBO — interactive start/stop under the user delegated Azure RBAC 
     const spSecretEnc = app.get(CryptoService).encrypt('dummy-sp-secret');
     const acct = await accountsRepo.create(acctCtx, {
       name: 'obo-acct', subscriptionId: SUB, azureTenantId: TENANT, source: 'sp-secret', spClientId: 'c', spSecretEnc, isDefault: true,
-    });
+    }, 1);
     nonce = acct.spOrgNonce;
     await app.get(MtVmsService).syncFromAzure(acctCtx, armId('box-1'), {
       _id: 'vbox1', accountId: acct._id, azureId: armId('box-1'), name: 'box-1', resourceGroup: 'rg', region: 'eastus',
@@ -142,11 +142,11 @@ describe('W4 OBO — interactive start/stop under the user delegated Azure RBAC 
 
   const server = () => app.getHttpServer();
 
-  /** Extract the raw express-session id from a `set-cookie` header value (`spot.sid=s:<id>.<sig>; ...`), store-agnostic. */
+  /** Extract the raw express-session id from a `set-cookie` header value (`idlezero.sid=s:<id>.<sig>; ...`), store-agnostic. */
   function sessionIdFromSetCookie(setCookie: string[] | undefined): string {
-    const header = (setCookie ?? []).find((c) => c.startsWith('spot.sid='));
-    if (!header) throw new Error('no spot.sid in set-cookie');
-    const value = decodeURIComponent(header.split(';')[0].slice('spot.sid='.length)); // `s:<id>.<sig>`
+    const header = (setCookie ?? []).find((c) => c.startsWith('idlezero.sid='));
+    if (!header) throw new Error('no idlezero.sid in set-cookie');
+    const value = decodeURIComponent(header.split(';')[0].slice('idlezero.sid='.length)); // `s:<id>.<sig>`
     return value.slice(2, value.lastIndexOf('.'));
   }
 

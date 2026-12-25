@@ -78,7 +78,7 @@ describe('the desktop rail', () => {
 
     const first = renderWithMock(<SaasShell role="org-admin" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Collapse sidebar to icons' }));
-    expect(localStorage.getItem('spot.navRail')).toBe('1');
+    expect(localStorage.getItem('idlezero.navRail')).toBe('1');
     const overview = within(nav()).getByRole('button', { name: 'Overview' }); // home ('/') is the Overview
     expect(overview.textContent).toBe(''); // icon only — its name comes from aria-label (and a tooltip)
     expect(overview).toHaveAttribute('aria-current', 'page');
@@ -87,7 +87,7 @@ describe('the desktop rail', () => {
     renderWithMock(<SaasShell role="org-admin" />);
     expect(await screen.findByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument(); // remembered
     await userEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
-    expect(localStorage.getItem('spot.navRail')).toBe('0');
+    expect(localStorage.getItem('idlezero.navRail')).toBe('0');
     expect(within(nav()).getByRole('button', { name: 'Overview' }).textContent).toBe('Overview');
   });
 });

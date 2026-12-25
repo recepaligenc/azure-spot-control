@@ -1,8 +1,8 @@
 {
-  "realm": "spot",
+  "realm": "idlezero",
   "enabled": true,
   "displayName": "IdleZero",
-  "loginTheme": "spot",
+  "loginTheme": "idlezero",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "resetPasswordAllowed": true,

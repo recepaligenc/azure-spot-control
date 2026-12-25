@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-// VALUE import via the relative contract file (repo convention — @spot/contracts is raw-TS ESM).
+// VALUE import via the relative contract file (repo convention — @idlezero/contracts is raw-TS ESM).
 import { VM_SIZE_NAME_RE } from '../../../contracts/src/m12-create-box';
 import { BoundedKeyedCache } from '../common/bounded-keyed-cache';
 

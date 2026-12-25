@@ -1,7 +1,8 @@
+import type { NameGeneration } from './connection-names';
 import type { StopCauseProvenance } from './stop-causes';
 import type { AzureCapabilityBundleKey } from './azure-permission-model';
 // Shared API contracts — the response/DTO shapes both the web app (api.ts) and the
-// mock layer (@spot/web-mock) agree on. Type-only; neither side owns the other, and
+// mock layer (@idlezero/web-mock) agree on. Type-only; neither side owns the other, and
 // nothing is duplicated (global §4.0 — bidirectional isolation via a shared module).
 
 export interface Health {
@@ -522,7 +523,7 @@ export interface UnmanagedVm {
   powerState: string;
 }
 
-/** Adopt an existing spot VM: add the managedBy=spot-gatekeeper tag (admin only). ⛔ live tag write = owner-gated. */
+/** Adopt an existing spot VM: add the connection's managedBy and organization tags (admin only). ⛔ live tag write = owner-gated. */
 export interface AdoptVmInput {
   azureId: string;
 }
@@ -537,6 +538,8 @@ export type UnmanagedAccountStatusV1 = 'ok' | 'forbidden' | 'token-error' | 'tra
 export interface UnmanagedAccountRowV1 {
   accountId: string;
   name: string;
+  /** Which name set this connection writes (never its ownership code). Absent when the stored code is malformed. */
+  nameGeneration?: NameGeneration;
   status: UnmanagedAccountStatusV1;
   /** Sanitized category message (safeAzureMessage) — never a raw Azure error. Absent when status is 'ok'. */
   reason?: string;
@@ -1022,11 +1025,11 @@ export * from './m10-access-modes';
 export * from './auth-sso';
 
 // M12 (design/CREATE-BOX-LIVE-DESIGN.md) — the Create Box request + region/size/disk/SSH-key grammars shared by
-// the wizard, the API DTO, and the mock (additive; the LIVE ARM call stays behind SPOT_ALLOW_LIVE_CREATE).
+// the wizard, the API DTO, and the mock (additive; the LIVE ARM call stays behind IDLEZERO_ALLOW_LIVE_CREATE).
 export * from './m12-create-box';
 
 // GW1 (design/ARCH-GATEWAY-KEYCLOAK.md §3.1/§3.3) — the gateway↔api signed InternalContextV1 contract + the BFF
-// /session/* shapes: the one definition @spot/gateway (issuer), @spot/api (verifier) and web/mock agree on.
+// /session/* shapes: the one definition @idlezero/gateway (issuer), @idlezero/api (verifier) and web/mock agree on.
 export * from './gateway-context';
 
 // M13 (owner GATE-B 2026-07-10) — Saved SSH keys (personal + org-shared): reuse a key across Create Box runs.
@@ -1080,6 +1083,9 @@ export type { CloudCostSnapshotV1, CloudCostCacheV1, CloudCostAllowanceV1 } from
 
 // PLAT-P2-014 (2026-11-26): wire contract of the C# AWS adapter, slice 0.
 export * from './aws-adapter';
+
+// OSS-P2-005 step 2 (2026-12-25): the two name generations — the settings and how the screens spell the names.
+export * from './connection-names';
 
 // UI-P1-003 wave 8 (2026-12-05): the read-only Assistant.
 export * from './m-assistant';

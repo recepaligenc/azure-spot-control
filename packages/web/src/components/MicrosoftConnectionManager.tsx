@@ -5,7 +5,7 @@ import { canRepairMicrosoftCost, microsoftAccessChecks, microsoftAccessReady, mi
 import { useCostRetry } from '../lib/useCostRetry';
 import { StatusBadge } from './StatusBadge';
 import { TypedNameConfirm } from './TypedNameConfirm';
-import type { ExpressAvailabilityV1 } from '@spot/contracts';
+import type { ExpressAvailabilityV1 } from '@idlezero/contracts';
 import { ExpressAccountMarks, expressMark } from './ExpressAccountMarks';
 import { expressUnavailableHint } from '../ui-model/expressAvailability';
 import type { SaasRole } from './SaasSidebar';

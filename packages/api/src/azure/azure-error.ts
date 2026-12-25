@@ -173,7 +173,7 @@ export function startBlockReason(code: string | null | undefined): string | null
  * reason on its screen.
  */
 export const ON_DEMAND_START_BLOCKS: readonly string[] = ['capacity', 'quota', 'sku_region_unavailable'];
-export type OnDemandStartBlock = 'capacity' | 'quota' | 'sku_region_unavailable' | import('@spot/contracts').StartOperatorAction;
+export type OnDemandStartBlock = 'capacity' | 'quota' | 'sku_region_unavailable' | import('@idlezero/contracts').StartOperatorAction;
 export const isOnDemandStartBlock = (code: string | null | undefined): code is OnDemandStartBlock =>
   code != null && (ON_DEMAND_START_BLOCKS.includes(code) || isStartOperatorAction(code));
 

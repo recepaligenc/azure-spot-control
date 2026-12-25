@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Select, Stack, Text } from '@mantine/core';
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { CloudCostPanel } from './CloudCostPanel';
 

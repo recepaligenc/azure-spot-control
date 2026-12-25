@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import type { CreateAttemptLeftoverV1, CreateAttemptResolvedByV1, CreateAttemptStatusResolvedV1 } from '@spot/contracts';
+import type { CreateAttemptLeftoverV1, CreateAttemptResolvedByV1, CreateAttemptStatusResolvedV1 } from '@idlezero/contracts';
 import type {
   AttemptRowView, CreateProgress, CreateResourceKind, CreateTombstoneDoc, IntendedResource, OperationRecord, RequestedManifest,
 } from './box-template.types';
@@ -13,7 +13,7 @@ import type {
  */
 
 // ── codes the replay answers carry ───────────────────────────────────────────────────────────────────────────────────
-// The eight attempt/disk codes live in @spot/contracts (BOX_TEMPLATE_ERROR_CODES). These four are named in design §3.2 but
+// The eight attempt/disk codes live in @idlezero/contracts (BOX_TEMPLATE_ERROR_CODES). These four are named in design §3.2 but
 // are not in that list (see the T3 report, question 2).
 export const REQUEST_ID_REUSED = 'REQUEST_ID_REUSED';
 export const TEMPLATE_NAME_TAKEN = 'TEMPLATE_NAME_TAKEN';

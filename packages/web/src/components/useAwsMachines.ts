@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CloudConnectionV1, CloudInventoryV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudInventoryV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { connectionRead } from '../lib/awsConnectionRead';
 import { debugLog } from '../lib/debug';

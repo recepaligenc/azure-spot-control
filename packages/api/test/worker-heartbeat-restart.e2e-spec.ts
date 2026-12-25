@@ -26,7 +26,7 @@ describe('LIV-P1-001 persisted heartbeat restart round trip', () => {
   }
 
   beforeAll(async () => {
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_heartbeat_restart`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_heartbeat_restart`;
     mongo = new MongoService();
     try { await mongo.onModuleInit(); available = mongo.isConnected(); } catch { available = false; }
     assertMongoIfRequired(available);

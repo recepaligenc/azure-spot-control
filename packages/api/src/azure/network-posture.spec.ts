@@ -1,5 +1,5 @@
 import { computePosture, isOpenSource, isManagementPort, validateCidr } from './network-posture';
-import type { NsgRule } from '@spot/contracts';
+import type { NsgRule } from '@idlezero/contracts';
 
 const rule = (over: Partial<NsgRule> = {}): NsgRule => ({ name: 'r', port: '22', source: '0.0.0.0/0', access: 'Allow', ...over });
 

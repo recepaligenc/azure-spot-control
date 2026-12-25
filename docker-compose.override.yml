@@ -26,7 +26,7 @@ services:
   # LOCAL-DEV: publish Mongo to a host port so the VS Code "Run All" (api on the HOST, not in a container) can reach
   # it. Harmless for the full dockerized stack (the in-container api still talks to `db` over the compose network).
   # directConnection=true is required from the host — the single-node rs advertises its container hostname `db`.
-  # The port needs a LOGIN like every other connection: the host-run api uses MONGO_USER + Vault (see .vscode/launch.json).
+  # The port needs a LOGIN like every other connection: the host-run api logs in with its password from Vault (see .vscode/launch.json).
   db:
     ports:
       - "127.0.0.1:6502:27017"

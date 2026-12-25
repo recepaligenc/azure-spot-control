@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { AzureInteractiveConnectPanel } from './AzureInteractiveConnectPanel';
 import { api } from '../api';
-import type { AzureInteractiveDiscoveryV1 } from '@spot/contracts';
+import type { AzureInteractiveDiscoveryV1 } from '@idlezero/contracts';
 
 vi.mock('../api', () => ({ api: { azureInteractive: {
   status: vi.fn(), start: vi.fn(), groups: vi.fn(), selectDirectory: vi.fn(), cancelDiscovery: vi.fn(), disconnect: vi.fn(),

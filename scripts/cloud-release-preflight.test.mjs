@@ -95,11 +95,11 @@ test('invalid key, missing template, secret and provider identity each block met
   }
 });
 const keyring = JSON.stringify({ activeKid: 'one', keys: { one: Buffer.alloc(32, 6).toString('base64') } });
-const env = { VAULT_CREDENTIALS_FILE: '/vault-api/spot-api-token.txt', VAULT_ADDR: 'http://vault:8200', MONGO_URI: 'mongodb://db:27017/app', MONGO_DB: 'app' };
+const env = { VAULT_CREDENTIALS_FILE: '/vault-api/idlezero-api-token.txt', VAULT_ADDR: 'http://vault:8200', MONGO_URI: 'mongodb://db:27017/app', MONGO_DB: 'app' };
 test('Vault uses only existing scoped token, GET and redirect:error; no root fallback or provider requests', async () => {
   let fetched = 0;
   const out = await probe('api', { env: { ...env, MONGO_URI: '' }, exists: () => false, readFile: () => `ROOT_TOKEN=${canary}\nSCOPED_TOKEN=scoped\n`, fetch: async (url, options) => {
-    fetched++; assert.ok(['http://vault:8200/v1/secret/data/spot-api', 'http://vault:8200/v1/secret/data/spot-context-public'].includes(url));
+    fetched++; assert.ok(['http://vault:8200/v1/secret/data/idlezero-api', 'http://vault:8200/v1/secret/data/idlezero-context-public'].includes(url));
     assert.equal(options.method, 'GET'); assert.equal(options.redirect, 'error'); assert.equal(options.headers['X-Vault-Token'], 'scoped');
     return { ok: true, status: 200, json: async () => ({ data: { data: { SESSION_SECRET: canary } } }) };
   } });
@@ -199,7 +199,7 @@ test('gateway checks its own database and differing target cannot produce a meta
       }; },
     }; }
   }
-  const out = await probe('gateway', { env: { ...env, MONGO_DB: 'gateway_other', VAULT_CREDENTIALS_FILE: '/vault-gateway/spot-gateway-token.txt' }, MongoClient, readFile: () => '', exists: () => false });
+  const out = await probe('gateway', { env: { ...env, MONGO_DB: 'gateway_other', VAULT_CREDENTIALS_FILE: '/vault-gateway/idlezero-gateway-token.txt' }, MongoClient, readFile: () => '', exists: () => false });
   assert.equal(inspectedDb, 'gateway_other'); assert.equal(out.mongo.gatewayLogoutTtlSeconds, 28800);
   const { run } = runner();
   const report = inspectRelease(config, opts((bin, args, options) => {
@@ -309,19 +309,19 @@ test('optional gateway context public key follows boot precedence and read failu
     let effective;
     const out = await probe('api', { env: { ...env, MONGO_URI: '', GATEWAY_CONTEXT_PUBLIC_KEY: explicit }, exists: () => false,
       readFile: () => 'SCOPED_TOKEN=scoped', signingMetadata: e => { effective = e; return publicMeta; },
-      fetch: async url => ({ ok: true, status: 200, json: async () => ({ data: { data: url.endsWith('spot-context-public') ? { publicPem } : {} } }) }),
+      fetch: async url => ({ ok: true, status: 200, json: async () => ({ data: { data: url.endsWith('idlezero-context-public') ? { publicPem } : {} } }) }),
     });
     assert.equal(effective.GATEWAY_CONTEXT_PUBLIC_KEY, explicit === undefined ? publicPem : explicit);
     assert.equal(out.gcp.contextKeyReadComplete, true); assert.equal(JSON.stringify(out).includes(publicPem), false);
   }
   const malformed = await probe('api', { env: { ...env, MONGO_URI: '' }, exists: () => false, readFile: () => 'SCOPED_TOKEN=scoped',
     signingMetadata: () => publicMeta, fetch: async url => ({ ok: true, status: 200, json: async () => ({ data: { data:
-      url.endsWith('spot-context-public') ? { publicPem: '-----BEGIN PUBLIC KEY----- without footer' } : {} } }) }),
+      url.endsWith('idlezero-context-public') ? { publicPem: '-----BEGIN PUBLIC KEY----- without footer' } : {} } }) }),
   });
   assert.equal(malformed.gcp.contextKeyReadComplete, false);
   for (const status of [403, 500, 404]) {
     const out = await probe('api', { env: { ...env, MONGO_URI: '' }, exists: () => false, readFile: () => 'SCOPED_TOKEN=scoped',
-      signingMetadata: () => publicMeta, fetch: async url => ({ ok: !url.endsWith('spot-context-public'), status: url.endsWith('spot-context-public') ? status : 200,
+      signingMetadata: () => publicMeta, fetch: async url => ({ ok: !url.endsWith('idlezero-context-public'), status: url.endsWith('idlezero-context-public') ? status : 200,
         json: async () => ({ data: { data: {} } }),
       }),
     });
@@ -361,9 +361,9 @@ test('actual runtime parser agrees with boot-loaded Vault context key and reject
         SECRETS_KEY: Buffer.alloc(32, 7).toString('base64'), ADMIN_PASSWORD: 'local-fixture',
         GCP_WIF_SIGNING_KEYRING_JSON: JSON.stringify({ v: 1, defaultKid: 'new', keys: [{ kid: 'new', privateKeyPem: pem }] }) };
       const env = { VAULT_ADDR: 'http://vault:8200', VAULT_TOKEN: 'local-fixture', GCP_WIF_ISSUER: 'https://issuer.test/cloud',
-        VAULT_CREDENTIALS_FILE: '/vault-api/spot-api-token.txt', MONGO_URI: '' };
+        VAULT_CREDENTIALS_FILE: '/vault-api/idlezero-api-token.txt', MONGO_URI: '' };
       const fetcher = async url => ({ ok: true, status: 200, json: async () => ({ data: { data:
-        url.endsWith('spot-context-public') ? { publicPem: pub } : apiData } }) });
+        url.endsWith('idlezero-context-public') ? { publicPem: pub } : apiData } }) });
       const bootEnv = { ...env }; await loadVaultSecretsIntoEnv(fetcher, bootEnv);
       const actual = metadata(bootEnv);
       const preflight = await probe('api', { env, fetch: fetcher, signingMetadata: metadata, readFile: () => 'SCOPED_TOKEN=local-fixture', exists: () => false });

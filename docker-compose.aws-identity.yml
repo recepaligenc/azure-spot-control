@@ -1,0 +1,29 @@
+# OPTIONAL: the app's own AWS identity (IAM Roles Anywhere, a certificate). Add this file to COMPOSE_FILE in .env and set
+# AWS_VENDOR_ROLE_ARN and AWS_IDENTITY_DIR. It lives in a Compose file so that making the api container again never
+# loses it (PLAT-P2-026).
+#
+# AWS_IDENTITY_DIR has two folders. `runtime` holds aws_signing_helper, client.key, client.pem and `config` (a profile named
+# idlezero-runtime whose credential_process runs the helper); only this one is mounted, the name is fixed below. `issuer` holds
+# the key that signs the certificate and never enters a container.
+# BEFORE EVERY START run `node scripts/aws-identity/renew-certificate.mjs --identity-dir <dir> --check`: Docker follows links, so
+# only this check makes sure that `runtime` is a real folder without the signing key. The same script renews the certificate
+# (without --check); no restart is needed after a renewal.
+#
+# The identity is explicit: no shared credentials file and no instance metadata, so nothing else can stand in for it.
+# This file turns on no power, schedule or cost feature.
+services:
+  api:
+    environment:
+      AWS_VENDOR_ROLE_ARN: ${AWS_VENDOR_ROLE_ARN:?set the runtime role of the AWS identity}
+      AWS_CONFIG_FILE: /opt/aws-identity/config
+      AWS_PROFILE: idlezero-runtime
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_IDENTITY_CERTIFICATE_FILE: /opt/aws-identity/client.pem
+    volumes:
+      - type: bind
+        source: ${AWS_IDENTITY_DIR:?set the folder of the AWS identity}/runtime
+        target: /opt/aws-identity
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Alert, CloudConnectionV1, CostTrend } from '@spot/contracts';
+import type { Alert, CloudConnectionV1, CostTrend } from '@idlezero/contracts';
 import type { MtAccount, MtVm } from '../api';
 import { aboveMaxPriceCount, awsConnectedCount, problemItems, problemKinds, spendSeries } from './overview-model';
 

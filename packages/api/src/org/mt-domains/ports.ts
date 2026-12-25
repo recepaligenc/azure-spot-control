@@ -51,7 +51,7 @@ export interface DnsResolver {
 export interface DnsWriter {
   /** scope-A: write the `_acme-challenge` TXT (issuance) — may be CNAME-delegated off-zone. GATE-D live. */
   upsertAcmeChallengeTxt(domain: string, value: string): Promise<void>;
-  /** scope-A: write the `_spot-reverify` TXT — MUST be a DIRECT TXT in the authoritative zone (codex-r5). GATE-D. */
+  /** scope-A: write the re-verify TXT — MUST be a DIRECT TXT in the authoritative zone (codex-r5). GATE-D. */
   upsertReverifyTxt(domain: string, value: string): Promise<void>;
   /** scope-B: the routing record (`*.<domain>` CNAME / apex ALIAS|A) — SEPARATE broader authority. GATE-D live. */
   upsertRoutingRecord(domain: string, recordType: 'CNAME' | 'ALIAS' | 'A', target: string): Promise<void>;

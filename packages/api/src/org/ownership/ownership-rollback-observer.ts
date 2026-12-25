@@ -1,6 +1,7 @@
 /** Standalone read-only cloud adapter for the offline rollback command. No AppModule or scheduler boot. */
 import { MongoService } from '../../mongo/mongo.service';
 import { AzureComputeService } from '../../azure/azure-compute.service';
+import { generationOf } from '../../azure/ownership-names';
 import { claimedByOrg } from '../../azure/spot-org-gate';
 import { MtAzureCredentialFactory } from '../mt-reconcile/mt-azure-credential.factory';
 import { MongoAccountsRepo } from '../repos/accounts.repo';
@@ -22,7 +23,7 @@ export class OwnershipRollbackObserver {
     const azure = azureRefFromId(claim._id);
     if (!account || !azure || account.subscriptionId.toLowerCase() !== azure.subscriptionId.toLowerCase()
       || (account.scopeRg && account.scopeRg.toLowerCase() !== azure.resourceGroup.toLowerCase())
-      || !/^n[a-z0-9]{24}$/i.test(account.spOrgNonce ?? '')) throw new Error('rollback: account or resource scope unavailable');
+      || generationOf(account.spOrgNonce) === null) throw new Error('rollback: account or resource scope unavailable');
     const ref = await this.credentials.toAccountRef(scope, account);
     const vm = await this.compute.getVmIdentityTags(ref, azure.resourceGroup, azure.name);
     if (vm && vm.azureId.toLowerCase() !== claim._id) throw new Error('rollback: provider identity mismatch');

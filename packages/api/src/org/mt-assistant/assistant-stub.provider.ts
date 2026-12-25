@@ -1,4 +1,4 @@
-import type { AssistantSourceV1 } from '@spot/contracts';
+import type { AssistantSourceV1 } from '@idlezero/contracts';
 import { ASSISTANT_VM_SOURCES } from '../../../../contracts/src/m-assistant';
 import type { AssistantProvider, ProviderMessage, ProviderReply, ProviderRequest } from './assistant-provider';
 import type { ToolCall } from './assistant-tools';
@@ -161,7 +161,7 @@ export function assistantProviderFromEnv(value: string | undefined, env: NodeJS.
     const orgIds = (env.ASSISTANT_BRIDGE_ORG_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const privacy = (env.ASSISTANT_BRIDGE_PRIVACY_CONFIRMED_ON ?? '').trim();
     if (!/^http:\/\/[a-z0-9.-]+(:\d+)?\/?$/.test(url)) missing.push('ASSISTANT_BRIDGE_URL (http://assistant-bridge:<port>)');
-    if (!token) missing.push('ASSISTANT_BRIDGE_TOKEN (Vault secret/spot-api)');
+    if (!token) missing.push('ASSISTANT_BRIDGE_TOKEN (Vault secret/idlezero-api)');
     if (ack !== 'owner-only') missing.push('ASSISTANT_BRIDGE_PERSONAL_ACK=owner-only');
     if (!orgIds.length) missing.push('ASSISTANT_BRIDGE_ORG_IDS (the owner\'s organisation ids)');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(privacy)) missing.push('ASSISTANT_BRIDGE_PRIVACY_CONFIRMED_ON (YYYY-MM-DD the owner turned "Help improve Claude" off)');

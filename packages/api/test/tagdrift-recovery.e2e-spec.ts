@@ -30,9 +30,10 @@ import { OrgService } from '../src/org/org.service';
 import {
   Booted, Actor, CrashError, adminOfNewOrg, armId, auditRows, boot, claimDoc, seedBox, seedUsers, shutdown, SUB, RG,
 } from './ownership-ops-harness';
+import { NAMES } from './connection-names';
 
 const MIN = 60_000;
-const OURS = 'spot-gatekeeper';
+const OURS = NAMES.managedValue;
 let seq = 0;
 const fresh = (p: string) => `${p}${++seq}x${Date.now().toString(36)}`;
 
@@ -113,7 +114,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       const box = await driftA(name, {}, {});
       const version = (await row(box._id))!.quarantineVersion;
       await readopt(box._id);
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       expect(b.azure.sends.claim).toBe(1); // ONE tag write: spotOrg merged, managedBy untouched
       expect(b.azure.sends.disk).toBe(1); //   and the children after it
       const doc = (await claimDoc(b, armId(name)))!;
@@ -127,7 +128,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       const done = await successRows(armId(name));
       expect(done).toHaveLength(1);
       expect(done[0].detail).toMatch(/back into management/);
-      expect(done[0].detail).toMatch(/the missing spotOrg tag was written back/);
+      expect(done[0].detail).toMatch(new RegExp(`the missing ${NAMES.owner} tag was written back`));
       expect(done[0].detail).toMatch(/\(it had left:/);
       expect(await auditRows(b, A.orgId, { action: 're-adopt-refused', vmAzureId: armId(name) })).toEqual([]);
     });
@@ -140,8 +141,8 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       expect(d.op).toMatchObject({ kind: 'recover-a', phase: 'verified', request: 'readopt' });
       expect(d.op.writes).toHaveLength(1);
       expect(d.op.writes[0]).toMatchObject({
-        kind: 'vm-tags-merge', state: 'verified', intent: { operation: 'Merge', tags: [{ key: 'spotOrg', value: A.nonce }] },
-        evidence: { rule: 'claimedByOrg', claimedByUs: true, tagNames: ['spotOrg'] },
+        kind: 'vm-tags-merge', state: 'verified', intent: { operation: 'Merge', tags: [{ key: NAMES.owner, value: A.nonce }] },
+        evidence: { rule: 'claimedByOrg', claimedByUs: true, tagNames: [NAMES.owner] },
       });
     });
 
@@ -163,7 +164,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       b.azure.diskIds = [diskIdOf(name)];
       const box = await driftB(name);
       await readopt(box._id);
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       expect(b.azure.vm(name).priority).toBe('regular'); // never substituted: the machine is exactly what it was
       expect(b.azure.sends.claim).toBe(1);
       expect(b.azure.sends.disk).toBe(1);
@@ -173,7 +174,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       expect((await row(box._id))!.quarantinedAt).toBeNull();
       const done = await successRows(armId(name));
       expect(done).toHaveLength(1);
-      expect(done[0].detail).toMatch(/the missing managedBy and spotOrg tags were written back/);
+      expect(done[0].detail).toMatch(new RegExp(`the missing managedBy and ${NAMES.owner} tags were written back`));
     });
 
     it('the recovery write merges BOTH keys (read from a crashed copy of the same flow)', async () => {
@@ -182,15 +183,15 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       await crashAfter(3, () => readopt(box._id));
       const d = (await claimDoc(b, armId(name)))!;
       expect(d.op).toMatchObject({ kind: 'recover-b', phase: 'verified' });
-      expect(d.op.writes[0].intent).toEqual({ operation: 'Merge', tags: expect.arrayContaining([{ key: 'managedBy', value: OURS }, { key: 'spotOrg', value: A.nonce }]) });
+      expect(d.op.writes[0].intent).toEqual({ operation: 'Merge', tags: expect.arrayContaining([{ key: 'managedBy', value: OURS }, { key: NAMES.owner, value: A.nonce }]) });
       expect(d.op.writes[0].intent.tags).toHaveLength(2);
     });
 
     it('a case-B box that still carries OUR spotOrg recovers too (spotOrg "absent or ours")', async () => {
       const name = fresh('b1c-');
-      const box = await driftB(name, {}, { tags: { spotOrg: A.nonce } });
+      const box = await driftB(name, {}, { tags: { [NAMES.owner]: A.nonce } });
       await readopt(box._id);
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       expect((await claimDoc(b, armId(name)))!.receipts[0]).toMatchObject({ kind: 'recover-b' });
     });
 
@@ -238,12 +239,12 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       },
       {
         title: '4 — another organization\'s spotOrg is on the machine (case A shape)',
-        setup: async () => { const name = fresh('r4a-'); return { name, box: await driftA(name, {}, { tags: { managedBy: OURS, spotOrg: B.nonce } }) }; },
+        setup: async () => { const name = fresh('r4a-'); return { name, box: await driftA(name, {}, { tags: { managedBy: OURS, [NAMES.owner]: B.nonce } }) }; },
         reason: 'other-owner', condition: 4, words: 'another organization or tool owns this machine now',
       },
       {
         title: '4 — another organization\'s spotOrg under a LOWER-CASE spelling (case A shape)',
-        setup: async () => { const name = fresh('r4b-'); return { name, box: await driftA(name, {}, { tags: { managedBy: OURS, spotorg: B.nonce } }) }; },
+        setup: async () => { const name = fresh('r4b-'); return { name, box: await driftA(name, {}, { tags: { managedBy: OURS, [NAMES.owner.toLowerCase()]: B.nonce } }) }; },
         reason: 'other-owner', condition: 4, words: 'another organization or tool owns this machine now',
       },
       {
@@ -253,7 +254,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       },
       {
         title: '4 — another organization\'s spotOrg on an on-demand box (case B shape)',
-        setup: async () => { const name = fresh('r4d-'); return { name, box: await driftB(name, {}, { tags: { spotOrg: B.nonce } }) }; },
+        setup: async () => { const name = fresh('r4d-'); return { name, box: await driftB(name, {}, { tags: { [NAMES.owner]: B.nonce } }) }; },
         reason: 'other-owner', condition: 4, words: 'another organization or tool owns this machine now',
       },
       {
@@ -343,11 +344,11 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       it('another organization writes spotOrg AFTER the first check and before the send → refused (condition 4), NOTHING sent, no ledger entry, the other organization\'s tag untouched', async () => {
         const name = fresh('s2a-');
         const box = await driftA(name);
-        b.azure.beforeClaim = async () => { b.azure.vm(name).tags.spotOrg = B.nonce; }; // the window between the two checks
+        b.azure.beforeClaim = async () => { b.azure.vm(name).tags[NAMES.owner] = B.nonce; }; // the window between the two checks
         const err = await attempt(box._id);
         expect(err!.response).toMatchObject({ code: 'readopt-refused', reason: 'other-owner' });
         expect(b.azure.sends.claim).toBe(0);
-        expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: B.nonce }); // not overwritten
+        expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: B.nonce }); // not overwritten
         expect(await claimDoc(b, armId(name))).toBeNull(); // the `failed` edge: prior shape restored, and no entry was ever recorded
         expect((await row(box._id))!.quarantinedAt).not.toBeNull();
         const refusal = await auditRows(b, A.orgId, { action: 're-adopt-refused', vmAzureId: armId(name) });
@@ -377,7 +378,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
     const GENERIC = 'the app cannot decide who owns this machine — contact support';
     const shapes: Array<[string, (name: string) => void]> = [
       ['adopt (an unmanaged SPOT machine)', (n) => { b.azure.addVm(n); }],
-      ['repair (still ours in Azure)', (n) => { b.azure.addVm(n, { tags: { managedBy: OURS, spotOrg: A.nonce } }); }],
+      ['repair (still ours in Azure)', (n) => { b.azure.addVm(n, { tags: { managedBy: OURS, [NAMES.owner]: A.nonce } }); }],
       ['recover-a (spotOrg stripped)', (n) => { b.azure.addVm(n, { tags: { managedBy: OURS } }); }],
       ['recover-b (a drifted on-demand box)', (n) => { b.azure.addVm(n, { priority: 'regular', tags: {} }); }],
     ];
@@ -475,7 +476,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       await claims().updateOne({ _id: armId(name).toLowerCase() } as never, { $set: { 'op.writes.0.issueBy': new Date(Date.now() - 31 * MIN) } });
       await readopt(box._id);
       expect(b.azure.sends.claim).toBe(2); // the first (unknown) and exactly one more
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       const d = (await claimDoc(b, armId(name)))!;
       expect(d).toMatchObject({ state: 'confirmed' });
       expect(d.receipts[0]).toMatchObject({ opId, kind });
@@ -489,7 +490,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       const box = await drift(name);
       b.azure.queue.claim = ['silent-landed']; // applied at Azure, but the answer never came back
       await expect(readopt(box._id)).rejects.toMatchObject({ status: 409 });
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       const opId = (await claimDoc(b, armId(name)))!.op.id;
       await claims().updateOne({ _id: armId(name).toLowerCase() } as never, { $set: { 'op.writes.0.issueBy': new Date(Date.now() - 31 * MIN) } });
       await readopt(box._id);
@@ -591,7 +592,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       const r = (await row(box._id))!;
       expect(r.quarantinedAt).toBeNull();
       expect(r.quarantineVersion).toBe(5);
-      expect((await successRows(armId(name)))[0].detail).toMatch(/back into management — the missing spotOrg tag was written back \(it had left/);
+      expect((await successRows(armId(name)))[0].detail).toMatch(new RegExp(`back into management — the missing ${NAMES.owner} tag was written back \\(it had left`));
     });
 
     it('outcome NEWER QUARANTINE KEPT — the episode survives a takeover: the box left management again meanwhile; the clear (bound to the old episode) matches nothing', async () => {
@@ -638,7 +639,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       await b.store.for(A.orgId).collection('vms').deleteOne({ _id: box._id } as never);
       await expire(armId(name));
       await readopt(box._id);
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
       expect(await claimDoc(b, armId(name))).toMatchObject({ state: 'confirmed' });
     });
 
@@ -710,7 +711,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       }
       hold.open();
       await first;
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce }); // the release never ran
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce }); // the release never ran
     });
 
     it('a competing organization\'s adoption loses at the registry document, before Azure is touched; the recovery finishes', async () => {
@@ -846,7 +847,7 @@ describe('tag-drift recovery — re-adopt kinds recover-a and recover-b (real Mo
       const res = await b.app.get(OwnershipAdminService).abandon(A.ctx, armId(name), `user:${A.username}`);
       expect(res.settledTo).toBe('confirmed');
       expect(await claimDoc(b, armId(name))).toMatchObject({ state: 'confirmed', orgId: A.orgId });
-      expect(tagsOf(name)).toEqual({ managedBy: OURS, spotOrg: A.nonce });
+      expect(tagsOf(name)).toEqual({ managedBy: OURS, [NAMES.owner]: A.nonce });
     });
   });
 });

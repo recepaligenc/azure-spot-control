@@ -118,7 +118,7 @@ describe('the delivery route rejects a malformed query at the boundary, never be
   it.each(DELIVERY_QUERY_REFUSALS.map((c) => [c.name, c.query] as [string, Record<string, string>]))(
     'refuses the SHARED case: %s', async (_n, query) => {
       /**
-       * The table lives in `@spot/contracts` and the dev mock is tested against the SAME rows. Encoding the same
+       * The table lives in `@idlezero/contracts` and the dev mock is tested against the SAME rows. Encoding the same
        * validation twice is two authorities and a drift risk: a mock that accepts what this route rejects teaches
        * a design that breaks when the mock comes off (review, 2026-08-31). Neither implementation is the
        * authority — the table is.

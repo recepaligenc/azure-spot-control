@@ -112,7 +112,7 @@ describe('Multi-tenant VM mirror — route-level cross-org IDOR (e2e)', () => {
     await app.get(MongoAccountsRepo).create(ctx(orgC, USERS.carol.username), {
       _id: 'acc', name: 'c', subscriptionId: 'x', azureTenantId: 't', source: 'sp-secret', spClientId: 'c', spSecretEnc: 'enc', isDefault: true,
       capabilityIntent: { power: true },
-    } as never);
+    } as never, 1);
     const res = await c.agent.get('/api/mt/vms/vplan/plan').expect(200);
     expect(res.body).toMatchObject({ desired: 'running', action: 'start', willAct: true }); // effectiveDesired(tags) wins
     expect(res.body.reason).toContain('manual override: run');

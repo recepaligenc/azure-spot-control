@@ -5,8 +5,8 @@ import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { handle, resetMockState, setRole, setScenario, type Scenario } from '@spot/web-mock';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import { handle, resetMockState, setRole, setScenario, type Scenario } from '@idlezero/web-mock';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import { AuthContext } from '../auth';
 import { installMockFetch } from '../test-utils';
 import { SaasCreate } from './SaasCreate';
@@ -16,7 +16,7 @@ import { openFullFormWhenShown } from './create/test-helpers';
 // prototype uses), so the request bodies, the refusals and the attempt answers are the design's (§3.2, §5), not a stub's.
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl me@laptop';
-const JOURNAL = 'spotctl.create.journal.v1';
+const JOURNAL = 'idlezero.create.journal.v1';
 
 function wrap(ui: ReactElement) {
   const auth = { user: { username: 'admin', role: 'admin' }, ready: true, login: async () => {}, logout: async () => {}, ssoAvailable: false, ssoLogin: () => {} };
@@ -62,7 +62,7 @@ describe('Start again — the form is filled in from the template (design §3.3 
   });
 
   it('template > stored draft: an older draft never overrides the template\'s values', async () => {
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({
       v: 1, accountId: 'ac2', name: 'draft-name', region: 'westeurope', size: 'Standard_D4as_v5', osDiskGb: 200, dataDiskGb: 0, access: 'public',
       sshSourceCidr: '9.9.9.9/32', sshPublicKey: KEY, maxPrice: -1, priority: 'spot', workload: 'serving', idle: false, savedAt: '2026-10-27T00:00:00Z',
     }));
@@ -384,7 +384,7 @@ describe('the attempt journal — a retry finds its first attempt; only a no-att
   it('blocked storage is said BEFORE any attempt (resume would be impossible)', async () => {
     const real = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
-      if (k.startsWith('spotctl.create.journal')) throw new Error('denied'); // only the journal's storage is blocked
+      if (k.startsWith('idlezero.create.journal')) throw new Error('denied'); // only the journal's storage is blocked
       real.call(this, k, v);
     });
     mount(<SaasCreate role="admin" />);

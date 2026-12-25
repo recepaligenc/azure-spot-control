@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { AssistantAskResponseV1, AssistantSettingsV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1 } from '@spot/contracts';
+import type { AssistantAskResponseV1, AssistantSettingsV1, AssistantStatusV1, AssistantThreadSummaryV1, AssistantThreadV1 } from '@idlezero/contracts';
 import { ASSISTANT_SOURCES } from '../../contracts/src/m-assistant';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';

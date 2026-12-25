@@ -20,7 +20,7 @@ import { MongoAuditRepo } from '../repos/audit.repo';
 import { MongoService } from '../../mongo/mongo.service';
 import type { ClientSession } from 'mongodb';
 import { accountRefFromAccountDoc } from '../../providers/account-ref';
-// VALUE import via the RELATIVE path (the @spot/contracts alias is runtime-unresolvable in the built api).
+// VALUE import via the RELATIVE path (the @idlezero/contracts alias is runtime-unresolvable in the built api).
 import { requiredCapability } from '../../../../contracts/src/azure-permission-model';
 import { resolveCheckAccess } from '../capabilities/checkaccess-resolve';
 import type { ToggleableCapabilityKey } from '../../../../contracts/src/capability-intent';
@@ -31,10 +31,12 @@ import { BOX_ADDRESS_PORT, releaseDeletedBoxAddresses, type BoxAddressPort } fro
 import { capabilityStatus } from '../capabilities/capability-status';
 import { capabilityEvidenceFromAccount } from '../capabilities/capability-evidence';
 import { defaultCapabilityIntentForNewAccount, backfillCapabilityIntentForExisting } from '../capabilities/capability-migration';
-// VALUE import (isToggleableCapability) via the RELATIVE path — the @spot/contracts alias is runtime-unresolvable
-// in the built api; a value import through it crashes startup (`Cannot find module '@spot/contracts'`).
+// VALUE import (isToggleableCapability) via the RELATIVE path — the @idlezero/contracts alias is runtime-unresolvable
+// in the built api; a value import through it crashes startup (`Cannot find module '@idlezero/contracts'`).
 import { isToggleableCapability, type CapabilityStatusV1 } from '../../../../contracts/src/capability-intent';
 import type { OrgContext } from '../org.service';
+import { generationOf, NEW_CONNECTION_GENERATION, type NameGeneration } from '../../azure/ownership-names';
+import { allowNames, NewNamesGuard } from '../new-names/new-names.guard';
 import { isAzureTenantId } from '../../providers/azure/azure-tenant-id';
 
 /** DI token for the per-context provider seam factory the recheck probe reaches `checkSession` through (mirrors
@@ -49,6 +51,8 @@ export interface SafeMtAccount {
   azureTenantId: string | null;
   source: 'wif' | 'sp-cert' | 'sp-secret' | 'express-app';
   isDefault: boolean;
+  /** Which name set this connection writes, so a screen can name its tags. Null when the stored code is malformed. */
+  nameGeneration: NameGeneration | null;
   createdAt: Date;
   // Derived credential health (typed status + proactive secret-expiry warning) — the legacy `SafeAccount.health`
   // twin, computed from the mt model. Restores the account-health surface the inventory (§2.4) flagged as dropped.
@@ -139,6 +143,7 @@ function toSafe(a: AccountDoc, nowMs: number): SafeMtAccount {
     azureTenantId: isAzureTenantId(a.azureTenantId) && a.azureTenantId.toLowerCase() !== '9188040d-6c67-4c5b-b112-36a304b66dad' ? a.azureTenantId.toLowerCase() : null,
     source: a.source,
     isDefault: a.isDefault,
+    nameGeneration: generationOf(a.spOrgNonce),
     createdAt: a.createdAt,
     lastTokenOkAt,
     lastError,
@@ -210,10 +215,11 @@ export class MtAccountsService {
     @Optional() @Inject(AZURE_RESOURCE_PROVIDERS) private readonly providers?: AzureResourceProvidersPort,
     /**
      * UI-F-013: an account removal gives up its boxes' wake addresses (`BOX_ADDRESS_PORT`, the @Global MtBoxAddressModule —
-     * MtAccountsModule never imports MtDomainsModule, see box-address.port.ts). @Optional and LAST, so a hand-built service
+     * MtAccountsModule never imports MtDomainsModule, see box-address.port.ts). @Optional and near the end, so a hand-built service
      * keeps working; without it the removal still happens and the missing release is logged.
      */
     @Optional() @Inject(BOX_ADDRESS_PORT) private readonly boxAddress?: BoxAddressPort,
+    @Optional() private readonly newNames?: NewNamesGuard,
   ) {
     this.secrets = secrets ?? new AccountSecretStore(this.vault);}
 
@@ -306,6 +312,8 @@ export class MtAccountsService {
     // an INVISIBLE-INERT orphan Vault entry (no listed account points to it), never a VISIBLE-BROKEN account row whose
     // secret is nowhere. The crypto-fallback path has NO such window (the ciphertext is IN the doc, atomic with the
     // insert), so it lets the repo generate the id as before.
+    // Asked before the credential goes to Vault: a refusal leaves nothing behind.
+    const names = await allowNames(this.newNames, NEW_CONNECTION_GENERATION);
     const accountId = useVault ? newAccountId() : undefined;
     if (useVault) {
       // ORG + USER scoped: the path carries the org; addedByUserId records WHO connected it.
@@ -334,7 +342,7 @@ export class MtAccountsService {
         // still requires the real grant, so this only surfaces the grant steps, never activates an ungranted capability.
         capabilityIntent: defaultCapabilityIntentForNewAccount(),
         isDefault: false,
-      });
+      }, names);
     } catch (err) {
       // The insert failed AFTER the Vault write — roll back the now-orphan Vault secret so it doesn't linger (§3.2).
       // ACCEPTED LOW residual (codex, §1.3 disclose): an AMBIGUOUS insert (throws but actually committed) would destroy

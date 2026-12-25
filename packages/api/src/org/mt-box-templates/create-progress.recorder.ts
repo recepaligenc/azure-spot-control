@@ -1,6 +1,6 @@
 import type { CreateWriteEvent } from '../../azure/azure-create-operation';
 import { Injectable } from '@nestjs/common';
-import type { CreateAttemptLeftoverV1 } from '@spot/contracts';
+import type { CreateAttemptLeftoverV1 } from '@idlezero/contracts';
 import { OrgStore } from '../org-store';
 import type { OrgContext } from '../org.service';
 import type {

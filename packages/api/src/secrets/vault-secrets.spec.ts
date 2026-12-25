@@ -47,7 +47,7 @@ describe('loadVaultSecretsIntoEnv', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('reads secret/spot-api (KV-v2 shape) into env — filling only UNSET keys (env override wins)', async () => {
+  it('reads secret/idlezero-api (KV-v2 shape) into env — filling only UNSET keys (env override wins)', async () => {
     const env = { VAULT_ADDR: 'http://vault:8200', VAULT_TOKEN: 't', SESSION_SECRET: 'preset' } as unknown as NodeJS.ProcessEnv;
     const fetchImpl = jest.fn(async () =>
       okResp({ SESSION_SECRET: 'vaultval', CSRF_SECRET: 'cs', COOKIE_SECRET: 'ck', SECRETS_KEY: 'sk', ADMIN_PASSWORD: 'ap' }),
@@ -58,7 +58,7 @@ describe('loadVaultSecretsIntoEnv', () => {
     expect(env.SECRETS_KEY).toBe('sk');
     expect(env.SESSION_SECRET).toBe('preset');
     // KV-v2 data path was hit with the token header
-    expect(fetchImpl).toHaveBeenCalledWith('http://vault:8200/v1/secret/data/spot-api', { headers: { 'X-Vault-Token': 't' } });
+    expect(fetchImpl).toHaveBeenCalledWith('http://vault:8200/v1/secret/data/idlezero-api', { headers: { 'X-Vault-Token': 't' } });
   });
 
   it('exports the OPTIONAL Stripe billing fields when seeded — and still boots without them', async () => {
@@ -120,7 +120,7 @@ describe('loadVaultSecretsIntoEnv', () => {
   it('BOOT SELF-HEAL: a 403 (lapsed scoped token) re-logins via the AppRole creds + retries once, then loads', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'vs-'));
     try {
-      const file = join(dir, 'spot-api-token.txt');
+      const file = join(dir, 'idlezero-api-token.txt');
       writeFileSync(file, 'SCOPED_TOKEN=expired\nVAULT_ROLE_ID=r1\nVAULT_SECRET_ID=s1\n');
       const env = { VAULT_ADDR: 'http://vault:8200', VAULT_TOKEN: 'expired', VAULT_CREDENTIALS_FILE: file } as unknown as NodeJS.ProcessEnv;
       const tokens: (string | undefined)[] = [];
@@ -136,7 +136,7 @@ describe('loadVaultSecretsIntoEnv', () => {
       expect(res.source).toBe('vault');
       expect(env.SECRETS_KEY).toBe('sk');
       // read tried with the expired token (403), retried with the fresh one; the SECOND read (the V2
-      // spot-context-public path) reuses the fresh token — no second re-login.
+      // idlezero-context-public path) reuses the fresh token — no second re-login.
       expect(tokens).toEqual(['expired', 'fresh', 'fresh']);
     } finally {
       rmSync(dir, { recursive: true, force: true });

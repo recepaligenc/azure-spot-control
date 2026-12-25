@@ -15,7 +15,7 @@ import { IANAZone } from 'luxon';
 /**
  * The NORMALISED schedule the service hands to the seam — the cloud-neutral schedule intent.
  *
- * RENAMED from `ScheduleInput` (2026-08-31), because `@spot/contracts` exports a `ScheduleInput` of its own and it
+ * RENAMED from `ScheduleInput` (2026-08-31), because `@idlezero/contracts` exports a `ScheduleInput` of its own and it
  * is a DIFFERENT shape: the contract's is the REQUEST — `openUk?: string`, plus a `tz` this one does not carry.
  * This is what a request becomes once normalised: the times are present-or-explicitly-null and the days are a real
  * array. One name for two meanings is worse than either name being long, and one file legitimately uses both.

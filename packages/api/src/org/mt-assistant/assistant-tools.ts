@@ -1,5 +1,5 @@
 import { ASSISTANT_ACTIONS, ASSISTANT_LIVE_SOURCES, ASSISTANT_PAGE_TOPICS, ASSISTANT_SOURCES, ASSISTANT_SOURCE_LABEL, ASSISTANT_VM_SOURCES } from '../../../../contracts/src/m-assistant';
-import type { AssistantActionKindV1, AssistantActionV1, AssistantPageTopicV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantSourceV1, AssistantTopicV1 } from '@spot/contracts';
+import type { AssistantActionKindV1, AssistantActionV1, AssistantPageTopicV1, AssistantSettingsV1, AssistantSourceReadV1, AssistantSourceV1, AssistantTopicV1 } from '@idlezero/contracts';
 import type { OrgContext } from '../org.service';
 import { asDataBlock, reduceSerialLog, redactForEgress } from './assistant-redaction';
 import type { RoleSet, StoredToolResult } from './assistant-store';

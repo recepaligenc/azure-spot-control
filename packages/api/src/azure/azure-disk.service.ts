@@ -2,19 +2,20 @@ import { createResourceId, journalCreateWrite, type CreateWriteJournal } from '.
 import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { ComputeManagementClient } from '@azure/arm-compute';
-import type { VmDisk, VmSnapshot } from '@spot/contracts';
+import type { VmDisk, VmSnapshot } from '@idlezero/contracts';
 import { assertInGrantScope, type GrantScope } from '../org/capabilities/grant-scope';
 import { AccountRef, credentialFor } from './azure-credential';
 import { azureOperationError, safeAzureMessage, SafeAzureError } from './azure-error';
-import { creationMarkerTags, isAppDataDisk, NOT_CREATED_BY_APP, provenCreatedByApp } from './creation-provenance';
+import { OWNERSHIP_NAMES } from './ownership-names';
+import { newResourceTags, snapshotSourceTags, markedGeneration, foreignOwnershipTag, claimedByOrg, withOrgClaim, carriesOrgClaim } from './spot-org-gate';
+import { creationMarkerTags, provenCreatedByApp, isAppDataDisk, NOT_CREATED_BY_APP } from './creation-provenance';
+import { resourceGroupFromId } from './vm-tags';
 import { assertLiveTagWriteAllowed } from './live-tag-write-gate';
 import {
   LedgerSendRefusedError, classifyThrownError, tagIntent,
   type LedgerToken, type WriteAnswer,
 } from '../org/ownership/ownership-ledger';
 import { OwnershipWriteAnswerError, assertLedgerToken } from './ownership-write-token';
-import { MANAGED_BY_VALUE, TAG, resourceGroupFromId } from './vm-tags';
-import { carriesOrgClaim, foreignOwnershipTag, managedByApp, tagHoldsExactly, withOrgClaim } from './spot-org-gate';
 
 /** /subscriptions/…/resourceGroups/{rg}/…/{name} → { rg, name }. */
 function splitId(id: string): { rg: string; name: string } {
@@ -180,7 +181,7 @@ export class AzureDiskService {
         // stamp spotOrg (when multi-tenant) so this disk's COST is attributed to the org in a shared subscription
         // (the billed-actuals query filters by spotOrg) — not just managedBy (codex billed-isolation completeness).
         // extraTags FIRST so the isolation claims always win (create-box passes spotCreateId provenance — R3-M4)
-        tags: { ...extraTags, [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+        tags: { ...extraTags, ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
       }));
       else await client.disks.beginCreateOrUpdateAndWait(rg, diskName, {
         location: seed.location ?? '',
@@ -190,7 +191,7 @@ export class AzureDiskService {
         // stamp spotOrg (when multi-tenant) so this disk's COST is attributed to the org in a shared subscription
         // (the billed-actuals query filters by spotOrg) — not just managedBy (codex billed-isolation completeness).
         // extraTags FIRST so the isolation claims always win (create-box passes spotCreateId provenance — R3-M4)
-        tags: { ...extraTags, [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+        tags: { ...extraTags, ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
       });
       createdId = (await client.disks.get(rg, diskName)).id;
 
@@ -420,15 +421,18 @@ export class AzureDiskService {
       for await (const s of snapshots) {
         const tags = (s.tags ?? {}) as Record<string, string>;
         // isolation: ours (managedBy) AND this VM (name + rg disambiguate same-name VMs across RGs — codex)
-        if (!managedByApp(tags) || tags['spot-vm'] !== vmName || tags['spot-rg'] !== rg) continue;
+        const generation = markedGeneration(tags);
+        if (generation === null) continue;
+        const names = OWNERSHIP_NAMES[generation];
+        if (tags[names.snapshotVm] !== vmName || tags[names.snapshotRg] !== rg) continue;
         // per-org isolation (multi-tenant): a snapshot must carry THIS org's nonce — fail closed if requested
-        if (orgNonce !== undefined && !tagHoldsExactly(tags, TAG.spotOrg, orgNonce)) continue;
+        if (orgNonce !== undefined && !claimedByOrg(tags, orgNonce)) continue;
         out.push({
           id: s.id ?? s.name ?? '',
           name: s.name ?? '',
           createdAt: s.timeCreated?.toISOString() ?? '',
           sizeGiB: s.diskSizeGB ?? 0,
-          source: tags['spot-disk'] === 'data' ? 'data' : 'os',
+          source: tags[names.snapshotDisk] === 'data' ? 'data' : 'os',
           billingModel: s.incremental ? 'incremental' : 'full',
           monthlyCost: null,
           currency: 'USD',
@@ -458,7 +462,7 @@ export class AzureDiskService {
         location: vm.location ?? '',
         creationData: { createOption: 'Copy', sourceResourceId: diskId },
         incremental: true,
-        tags: { [TAG.managedBy]: MANAGED_BY_VALUE, 'spot-vm': vmName, 'spot-rg': rg, 'spot-disk': source, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+        tags: { ...newResourceTags(orgNonce), ...snapshotSourceTags(orgNonce, vmName, rg, source), ...creationMarkerTags(orgNonce) },
       });
     } catch (err) {
       if (err instanceof SafeAzureError) throw err;
@@ -478,7 +482,7 @@ export class AzureDiskService {
         location,
         creationData: { createOption: 'Copy', sourceResourceId: snapshotId },
         // stamp spotOrg (multi-tenant) so the restored disk's COST is attributed to the org (billed filters by spotOrg)
-        tags: { [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+        tags: { ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
       });
       const d = await client.disks.get(rg, newDiskName);
       return d.id ?? '';
@@ -498,7 +502,7 @@ export class AzureDiskService {
       const disk = await client.disks.beginCreateOrUpdateAndWait(rg, name, {
         location: region,
         creationData: { createOption: 'Copy', sourceResourceId: snapshotId },
-        tags: { [TAG.managedBy]: MANAGED_BY_VALUE, ...(orgNonce ? { [TAG.spotOrg]: orgNonce } : {}), ...creationMarkerTags(orgNonce) },
+        tags: { ...newResourceTags(orgNonce), ...creationMarkerTags(orgNonce) },
       });
       return disk.id ?? '';
     } catch (err) {

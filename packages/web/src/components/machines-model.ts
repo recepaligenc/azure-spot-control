@@ -1,4 +1,4 @@
-import type { CloudConnectionV1, CloudResourceV1, VmCostEstimate } from '@spot/contracts';
+import type { CloudConnectionV1, CloudResourceV1, VmCostEstimate } from '@idlezero/contracts';
 import type { MtVm, WorkloadType } from '../api';
 import { boxStatus, fleetCounts, type BoxStatus, type Fleet } from './SaasBoxes';
 import { navForRole, visibleWorkspaceNav, type SaasRole } from './SaasSidebar';

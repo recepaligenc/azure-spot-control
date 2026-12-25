@@ -16,9 +16,9 @@ jobs:
     env:
       SESSION_SECRET: ci-session-secret-at-least-32-characters-long-xx
       NODE_ENV: test
-      MONGO_URI: "mongodb://localhost:27017/spotctl_test?directConnection=true"
+      MONGO_URI: "mongodb://localhost:27017/idlezero_test?directConnection=true"
       # MongoService selects the DB from MONGO_DB (NOT the URI path), and the e2e drops that DB — pin it explicitly.
-      MONGO_DB: spotctl_test
+      MONGO_DB: idlezero_test
       # Fail the run LOUDLY if Mongo is required but not connected — an omitted/broken URI would otherwise
       # SILENTLY skip every multi-tenant isolation e2e (a green run that proved nothing). See CLAUDE.md.
       E2E_MONGO_REQUIRED: "1"
@@ -75,7 +75,7 @@ jobs:
           retention-days: 14
 
       - name: E2E (HTTP + Mongo)
-        run: yarn workspace @spot/api test:e2e
+        run: yarn workspace @idlezero/api test:e2e
 
       # Blocking gate: any high/critical outside the accepted allow-list fails CI — and so does an audit that
       # could not RUN. Those are different outcomes and the old inline block collapsed them: it ended
@@ -104,7 +104,7 @@ jobs:
         id: chrome
         uses: browser-actions/setup-chrome@v1
       - name: Visual regression (geometric + screenshots)
-        run: yarn workspace @spot/web test:visual
+        run: yarn workspace @idlezero/web test:visual
         env:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
       - name: Upload screenshots (vision-audit artifacts)
@@ -133,15 +133,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the web image (the one that broke silently)
-        run: docker build -f packages/web/Dockerfile -t spot-web:ci .
+        run: docker build -f packages/web/Dockerfile -t idlezero-web:ci .
       - name: Build the api image
-        run: docker build -f packages/api/Dockerfile -t spot-api:ci --iidfile "$RUNNER_TEMP/api-image.id" .
+        run: docker build -f packages/api/Dockerfile -t idlezero-api:ci --iidfile "$RUNNER_TEMP/api-image.id" .
       - name: Build the gateway image
-        run: docker build -f packages/gateway/Dockerfile -t spot-gateway:ci .
+        run: docker build -f packages/gateway/Dockerfile -t idlezero-gateway:ci .
       - name: Verify gateway production dependencies
-        run: docker run --rm --network none --entrypoint node -v "$PWD/scripts/gateway-image-dependencies.cjs:/tmp/gateway-image-dependencies.cjs:ro" spot-gateway:ci /tmp/gateway-image-dependencies.cjs
+        run: docker run --rm --network none --entrypoint node -v "$PWD/scripts/gateway-image-dependencies.cjs:/tmp/gateway-image-dependencies.cjs:ro" idlezero-gateway:ci /tmp/gateway-image-dependencies.cjs
       - name: Build the Vault keys initializer
-        run: docker build -f infra/vault/keys-init.Dockerfile -t spot-keys-init:ci .
+        run: docker build -f infra/vault/keys-init.Dockerfile -t idlezero-keys-init:ci .
       - name: Boot the exact API image with isolated Vault and Mongo
         run: CI_API_IMAGE="$(cat "$RUNNER_TEMP/api-image.id")" ./scripts/ci-api-image-smoke.sh
         env:

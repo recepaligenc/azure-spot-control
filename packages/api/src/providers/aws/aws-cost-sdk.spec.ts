@@ -82,4 +82,13 @@ describe('billed Cost Explorer transport — all SDK I/O mocked', () => {
     const doc = fixture(); doc.aws!.billing!.roleArn = 'arn:aws:iam::987654321098:role/other'; await expect(new AwsCostSdk().query(doc, budget(), window, jest.fn())).rejects.toThrow('billing trust');
     doc.aws!.billing!.roleArn = `arn:aws:iam::${account}:role/spot-billing-${id}`; doc.aws!.ownershipNonce = 'n' + 'b'.repeat(24); await expect(new AwsCostSdk().query(doc, budget(), window, jest.fn())).rejects.toThrow('billing trust'); expect(sts).not.toHaveBeenCalled();
   });
+  it('refuses a malformed ownership code, and a code whose billing role has the other generation of names, before AWS', async () => {
+    for (const code of ['x' + 'a'.repeat(24), 'n' + 'a'.repeat(23), 'i' + 'a'.repeat(24)]) {
+      const doc = fixture(); doc.aws!.ownershipNonce = code; doc.aws!.billing!.ownershipNonce = code;
+      await expect(new AwsCostSdk().query(doc, { ...budget(), ownershipNonce: code }, window, jest.fn())).rejects.toThrow('billing trust');
+      doc.aws!.billing!.status = 'prepared';
+      await expect(new AwsCostSdk().verifyTrust(doc)).rejects.toThrow('billing trust');
+    }
+    expect(sts).not.toHaveBeenCalled(); expect(ce).not.toHaveBeenCalled();
+  });
 });

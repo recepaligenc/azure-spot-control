@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Group, Loader, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
-import { PLAN_CATALOG_V1, PLAN_TIER_ORDER_V1, type PlanTierV1 } from '@spot/contracts';
+import { PLAN_CATALOG_V1, PLAN_TIER_ORDER_V1, type PlanTierV1 } from '@idlezero/contracts';
 import { hasCreateDraft } from '../lib/createDraft';
 import { formatStripeMinor as fmtMoney, hasKnownStripeAmount } from '../lib/stripe-money';
 import { api, type BillingInterval, type MtBilling, type PriceCatalog } from '../api';

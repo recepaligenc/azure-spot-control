@@ -2,12 +2,12 @@ import { MtReconcileService } from '../src/org/mt-reconcile/mt-reconcile.service
 import { MtVmOpsService } from '../src/org/mt-vms/mt-vmops.service';
 import { BoxOperationsService } from '../src/org/mt-vms/box-operations.service';
 import { MongoAccountsRepo } from '../src/org/repos/accounts.repo';
-import { MANAGED_BY_VALUE, TAG } from '../src/azure/vm-tags';
 import { AzureOperationError } from '../src/azure/azure-error';
 import { createPayloadHash } from '../src/org/mt-box-templates/create-journey.service';
 import type { BoxTemplateDoc } from '../src/org/mt-box-templates/box-template.types';
 import { adminOfNewOrg, seedUsers, shutdown, count, type Actor } from './box-templates-harness';
 import { addAccount, bootWired, diskArm, keptDiskInv, liveOff, RG, SUB, uuid, vmArm, armId, type Wired } from './box-templates-wired-harness';
+import { NAMES } from './connection-names';
 
 /**
  * REQ-BOX-TEMPLATE T4 — the delete path (save-before-accept receipt, identity-bound data-disk choice, the `deleted` tombstone),
@@ -128,7 +128,7 @@ describe('box templates — delete, reaper and sweeper through the real paths (e
     /** A real box: the row, and its VM, NIC, OS disk and data disks in the fake Azure, carrying the markers the executor requires. */
     async function seedRealBox(o: { disks?: string[]; id?: string; createRequestId?: string } = {}): Promise<Doc> {
       const id = o.id ?? 'v-real';
-      const tags = { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: acct.nonce, [TAG.spotCreateId]: id };
+      const tags = { [NAMES.managedBy]: NAMES.managedValue, [NAMES.owner]: acct.nonce, [NAMES.createId]: id };
       const disks = o.disks ?? ['box-data-e'];
       const nicId = armId('Microsoft.Network', 'networkInterfaces', 'real-box-nic');
       b.azure.put({ kind: 'vm', id: vmArm('real-box'), inv: {
@@ -348,7 +348,7 @@ describe('box templates — delete, reaper and sweeper through the real paths (e
       const landedId = vmArm('late-lander');
       await col('vms').insertOne({
         _id: landedId, orgId: ada.orgId, accountId: acct.id, azureId: landedId, name: 'late-lander', resourceGroup: RG, region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot',
-        maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [TAG.spotCreateId]: row._id }, lastSeenAt: new Date(),
+        maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [NAMES.createId]: row._id }, lastSeenAt: new Date(),
       } as never);
       await reap();
       expect((await docs('create_tombstones', { requestId: rid }))[0]).toMatchObject({ resolved: true });
@@ -371,7 +371,7 @@ describe('box templates — delete, reaper and sweeper through the real paths (e
       const landedId = vmArm('late-partial');
       await col('vms').insertOne({
         _id: landedId, orgId: ada.orgId, accountId: acct.id, azureId: landedId, name: 'late-partial', resourceGroup: RG, region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot',
-        maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [TAG.spotCreateId]: row._id }, lastSeenAt: new Date(),
+        maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [NAMES.createId]: row._id }, lastSeenAt: new Date(),
       } as never);
       await reap();
       expect((await docs('create_tombstones', { requestId: rid }))[0].resolved).toBe(true);
@@ -445,7 +445,7 @@ describe('box templates — delete, reaper and sweeper through the real paths (e
         const rid = uuid();
         const row = await pendingRow('landed-after', { powerState: 'creating', createState: 'compensation-unresolved', createLeftovers: [], ...journaled(rid, progress({ intended: [intent('vm', 'landed-after', vmArm('landed-after'))], verified: [{ key: 'vm', instanceId: 'g', at: 't' }] })) });
         const landedId = vmArm('landed-after');
-        await col('vms').insertOne({ _id: landedId, orgId: ada.orgId, accountId: acct.id, azureId: landedId, name: 'landed-after', resourceGroup: RG, region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot', maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [TAG.spotCreateId]: row._id }, vmId: 'g', lastSeenAt: new Date() } as never);
+        await col('vms').insertOne({ _id: landedId, orgId: ada.orgId, accountId: acct.id, azureId: landedId, name: 'landed-after', resourceGroup: RG, region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot', maxPrice: -1, powerState: 'running', desiredState: 'running', project: null, tagsJson: { [NAMES.createId]: row._id }, vmId: 'g', lastSeenAt: new Date() } as never);
         await reap();
         expect(await docs('vms', { _id: row._id })).toHaveLength(0);
         expect((await docs('vms', { _id: landedId }))[0]).toMatchObject({ createRequestId: rid });
@@ -457,7 +457,7 @@ describe('box templates — delete, reaper and sweeper through the real paths (e
         const landedId = vmArm(name);
         await col('vms').insertOne({
           _id: landedId, orgId: ada.orgId, accountId: acct.id, azureId: landedId, name, resourceGroup: RG, region: 'eastus', size: 'Standard_D2as_v5', priority: 'spot', maxPrice: -1,
-          powerState: 'running', desiredState: 'running', project: null, tagsJson: { [TAG.spotCreateId]: reservation._id }, vmId: `vmguid-${name}`, lastSeenAt: new Date(),
+          powerState: 'running', desiredState: 'running', project: null, tagsJson: { [NAMES.createId]: reservation._id }, vmId: `vmguid-${name}`, lastSeenAt: new Date(),
         } as never);
         return landedId;
       };

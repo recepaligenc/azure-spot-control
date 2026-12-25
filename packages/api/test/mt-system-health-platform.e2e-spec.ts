@@ -10,7 +10,7 @@ import { AuthService } from '../src/auth/auth.service';
 import { MongoVmsRepo } from '../src/org/repos/vms.repo';
 import { OrgStore } from '../src/org/org-store';
 import type { OrgContext } from '../src/org/org.service';
-import type { SystemHealth } from '@spot/contracts';
+import type { SystemHealth } from '@idlezero/contracts';
 
 /**
  * The PLATFORM SystemHealth twin (`GET /api/mt/health/system`, L4 BLOCKER-3). Two invariants under test:

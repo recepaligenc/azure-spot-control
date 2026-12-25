@@ -29,39 +29,39 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
   it('dev no-op ONLY when VAULT_ADDR itself is absent (env-only source, nothing loaded)', async () => {
     const env = { SESSION_SECRET: 'from-env' } as NodeJS.ProcessEnv;
     const fetchImpl = jest.fn();
-    const res = await loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env);
+    const res = await loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env);
     expect(res.source).toBe('env');
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('an EMPTY VAULT_ADDR is a misconfiguration → throws (never treated as "no Vault")', async () => {
     const env = { VAULT_ADDR: '', VAULT_TOKEN: 't' } as NodeJS.ProcessEnv;
-    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
+    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
       .rejects.toThrow(/empty/i);
   });
 
   it('VAULT_ADDR set + NO resolvable token → throws (never silently degrades to env-only)', async () => {
     const env = baseEnv({ VAULT_TOKEN: undefined, VAULT_CREDENTIALS_FILE: join(dir, 'missing.txt') });
-    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
+    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
       .rejects.toThrow(/token/i);
   });
 
   it('VAULT_ADDR set + EMPTY token file → throws too (empty ≠ configured)', async () => {
     const env = baseEnv({ VAULT_TOKEN: undefined, VAULT_CREDENTIALS_FILE: tokenFile('') });
-    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
+    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), jest.fn(), env))
       .rejects.toThrow(/token/i);
   });
 
   it('loads each read path, exports ONLY declared fields under their mapped names, ignores unknown fields', async () => {
     const env = baseEnv();
     const fetchImpl = jest.fn(async (url: string) => {
-      if (String(url).includes('/spot-gateway')) return kv({ SESSION_SECRET: 's1', CSRF_SECRET: 'c1', SNEAKY: 'x' });
+      if (String(url).includes('/idlezero-gateway')) return kv({ SESSION_SECRET: 's1', CSRF_SECRET: 'c1', SNEAKY: 'x' });
       return kv({ OIDC_CLIENT_SECRET: 'o1' });
     }) as unknown as typeof fetch;
     const res = await loadVaultSecretsIntoEnv(
       reads([
-        { path: 'spot-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] },
-        { path: 'spot-oidc', required: ['OIDC_CLIENT_SECRET'] },
+        { path: 'idlezero-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] },
+        { path: 'idlezero-oidc', required: ['OIDC_CLIENT_SECRET'] },
       ]),
       fetchImpl,
       env,
@@ -76,7 +76,7 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
   it('an explicitly-set env var WINS over the Vault value (debug override) and still satisfies required', async () => {
     const env = baseEnv({ SESSION_SECRET: 'operator-set' });
     const fetchImpl = jest.fn(async () => kv({ SESSION_SECRET: 'vault-value', CSRF_SECRET: 'c1' })) as unknown as typeof fetch;
-    await loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] }]), fetchImpl, env);
+    await loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] }]), fetchImpl, env);
     expect(env.SESSION_SECRET).toBe('operator-set');
     expect(env.CSRF_SECRET).toBe('c1');
   });
@@ -85,14 +85,14 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
     const env = baseEnv();
     const fetchImpl = jest.fn(async () => kv({ SESSION_SECRET: 's1' })) as unknown as typeof fetch;
     await expect(
-      loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] }]), fetchImpl, env),
+      loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] }]), fetchImpl, env),
     ).rejects.toThrow(/CSRF_SECRET/);
   });
 
   it('an EMPTY required field counts as missing (never boots on an empty secret)', async () => {
     const env = baseEnv();
     const fetchImpl = jest.fn(async () => kv({ SESSION_SECRET: '' })) as unknown as typeof fetch;
-    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env))
+    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env))
       .rejects.toThrow(/SESSION_SECRET/);
   });
 
@@ -101,7 +101,7 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
     const pem = '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n';
     const fetchImpl = jest.fn(async () => kv({ privatePem: pem })) as unknown as typeof fetch;
     await loadVaultSecretsIntoEnv(
-      reads([{ path: 'spot-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } }]),
+      reads([{ path: 'idlezero-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } }]),
       fetchImpl,
       env,
     );
@@ -113,7 +113,7 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
     const fetchImpl = jest.fn(async () => kv({ privatePem: 'not-a-pem' })) as unknown as typeof fetch;
     await expect(
       loadVaultSecretsIntoEnv(
-        reads([{ path: 'spot-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } }]),
+        reads([{ path: 'idlezero-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } }]),
         fetchImpl,
         env,
       ),
@@ -125,11 +125,11 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
     const env = baseEnv();
     const fetchImpl = jest.fn(async () => httpErr(404)) as unknown as typeof fetch;
     await expect(
-      loadVaultSecretsIntoEnv(reads([{ path: 'spot-context-public', map: { publicPem: 'GATEWAY_CONTEXT_PUBLIC_KEY' }, optionalPath: true }]), fetchImpl, env),
+      loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-context-public', map: { publicPem: 'GATEWAY_CONTEXT_PUBLIC_KEY' }, optionalPath: true }]), fetchImpl, env),
     ).resolves.toMatchObject({ source: 'vault' });
     await expect(
-      loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env),
-    ).rejects.toThrow(/spot-gateway/);
+      loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env),
+    ).rejects.toThrow(/idlezero-gateway/);
   });
 
   it('Vault unreachable while configured → throws (fail-closed)', async () => {
@@ -137,7 +137,7 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
     const fetchImpl = jest.fn(async () => {
       throw new Error('ECONNREFUSED');
     }) as unknown as typeof fetch;
-    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'spot-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env))
+    await expect(loadVaultSecretsIntoEnv(reads([{ path: 'idlezero-gateway', required: ['SESSION_SECRET'] }]), fetchImpl, env))
       .rejects.toThrow(/unreachable/i);
   });
 
@@ -152,13 +152,13 @@ describe('loadVaultSecretsIntoEnv (per-consumer contract)', () => {
       }
       const tok = (init?.headers as Record<string, string>)['X-Vault-Token'];
       if (tok === 'stale') return httpErr(403);
-      if (String(url).includes('/spot-gateway')) return kv({ SESSION_SECRET: 's1', CSRF_SECRET: 'c1' });
+      if (String(url).includes('/idlezero-gateway')) return kv({ SESSION_SECRET: 's1', CSRF_SECRET: 'c1' });
       return kv({ OIDC_CLIENT_SECRET: 'o1' });
     }) as unknown as typeof fetch;
     await loadVaultSecretsIntoEnv(
       reads([
-        { path: 'spot-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] },
-        { path: 'spot-oidc', required: ['OIDC_CLIENT_SECRET'] },
+        { path: 'idlezero-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET'] },
+        { path: 'idlezero-oidc', required: ['OIDC_CLIENT_SECRET'] },
       ]),
       fetchImpl,
       env,

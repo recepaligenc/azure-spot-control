@@ -1,4 +1,4 @@
-import type { BoxTemplateV1 } from '@spot/contracts';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import { BoxTemplatesRepo } from '../src/org/mt-box-templates/box-templates.repo';
 import { KeptDiskHoldsRepo } from '../src/org/mt-box-templates/kept-disk-holds.repo';
 import { FenceRefused, FENCE_ABORT_MS } from '../src/org/mt-box-templates/hold-fence';

@@ -67,7 +67,7 @@ describe('Multi-tenant server create — per-plan server cap (e2e)', () => {
     expect((await agent.get('/api/mt/vms').expect(200)).body).toHaveLength(1); // still 1 — the reservation rolled back
   });
 
-  // DEV provision-mode DOUBLE-GATE (§5.5): the live gate (SPOT_ALLOW_LIVE_CREATE) is OFF in the test env, so a
+  // DEV provision-mode DOUBLE-GATE (§5.5): the live gate (IDLEZERO_ALLOW_LIVE_CREATE) is OFF in the test env, so a
   // per-box 'live' request must be REFUSED (400, no VM, no money), while 'mock' still creates. This pins that a
   // UI/client can never force a real spend past the deployment gate.
   it("provisionMode 'live' with the gate OFF → 400, no VM created; 'mock' still creates; config reports gate off", async () => {

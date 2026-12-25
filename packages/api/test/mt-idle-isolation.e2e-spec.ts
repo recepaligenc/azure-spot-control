@@ -17,7 +17,7 @@ import type { IdlePolicyDoc, IdleSignalDoc, IdleStateDoc } from '../src/org/mt-i
  * Mongo isn't reachable so the unit-style no-Mongo run stays green (mongo-required-guard.e2e fails loudly when a
  * Mongo run was intended but the connection didn't establish).
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_mt_test?replicaSet=rs0&directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_mt_test?replicaSet=rs0&directConnection=true';
 
 describe('Mongo per-org PHYSICAL isolation — mt-idle fact-layer (live)', () => {
   let mongo: MongoService;
@@ -28,7 +28,7 @@ describe('Mongo per-org PHYSICAL isolation — mt-idle fact-layer (live)', () =>
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, not fixed — see mt-reconcile-isolation.e2e-spec.ts for why a shared name broke this.
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_mt`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_mt`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();

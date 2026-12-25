@@ -2,7 +2,7 @@ import {
   BOX_ENVIRONMENT_LABEL, COST_ESTIMATE_HOURS_PER_MONTH, estimateScheduledMonthly, scheduleDutyCycle,
   type BoxEnvironmentV1, type CostEstimateResultV1, type CreateBoxAddressNotMappedReasonV1, type CreateBoxIdleV1, type ScheduleInput,
   type SelectedSizePriceV1, type WorkloadType,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { DataKey, TechKey, ToleranceKey, UsersKey, WorkloadKey } from '../../ui-model/sizing-advice';
 
 /**

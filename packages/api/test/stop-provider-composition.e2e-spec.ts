@@ -67,7 +67,7 @@ describe('Provider cause capture — real authenticated HTTP/Nest/Mongo, fake cl
     const org = await app.get(OrgService).createOrg({ name: 'Capture fixture' }, userId);
     const ctx: OrgContext = { orgId: org._id, userId, role: 'org-admin', subtreeIds: [org._id] };
     const account = await accounts.create(ctx, { name: 'shared', subscriptionId: 'shared', azureTenantId: 'tenant',
-      source: 'sp-secret', spClientId: 'app-principal', spSecretEnc: 'fake-not-used', isDefault: true });
+      source: 'sp-secret', spClientId: 'app-principal', spSecretEnc: 'fake-not-used', isDefault: true }, 1);
     const name = 'vm' + randomUUID().replace(/-/g, ''), resourceId = `/subscriptions/shared/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/${name}`;
     live = { azureId: resourceId, name, resourceGroup: 'rg', region: 'eastus', size: 'D2s_v5', priority: 'spot', powerState: 'running', vmId: 'vm-one',
       tags: { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: account.spOrgNonce } };

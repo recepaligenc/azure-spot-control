@@ -1,7 +1,7 @@
 # M6 domain event consumer
 
-M8 publishes to `spot.domain-events.v1`; the default-off M6 consumer uses group
-`spot.m6.domain-projection.v1`. Enable with `DOMAIN_CONSUMER_ENABLED=true` and
+M8 publishes to `idlezero.domain-events.v1`; the default-off M6 consumer uses group
+`idlezero.m6.domain-projection.v1`. Enable with `DOMAIN_CONSUMER_ENABLED=true` and
 explicit `DOMAIN_KAFKA_BROKERS`. It uses the existing local Kafka and Mongo services.
 No additional paid service, credential issuance or grant expansion is performed.
 

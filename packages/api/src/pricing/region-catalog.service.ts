@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { RegionListV1, RegionV1 } from '@spot/contracts';
+import type { RegionListV1, RegionV1 } from '@idlezero/contracts';
 // VALUE import via the relative contract file (repo convention — runtime bare-specifier value require would fail).
 import { REGION_CACHE_TTL_MS } from '../../../contracts/src/m17-regions';
 import { MongoService } from '../mongo/mongo.service';

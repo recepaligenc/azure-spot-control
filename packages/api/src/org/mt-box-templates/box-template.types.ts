@@ -1,7 +1,7 @@
 import type { Document } from 'mongodb';
 import type {
   BoxTemplateV1, CreateAttemptLeftoverV1, CreateAttemptStateV1, ScheduleInput,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 /**
  * REQ-BOX-TEMPLATE (design/BOX-TEMPLATES-DESIGN.md §3.2, §5) — the documents the template module keeps per org, and the
@@ -158,7 +158,7 @@ export interface AttemptRowView {
   createLeftovers: CreateAttemptLeftoverV1[];
   createProgress: CreateProgress | null;
   completionRevision?: string;
-  completion?: import('@spot/contracts').CreateAttemptCompletionV1;
+  completion?: import('@idlezero/contracts').CreateAttemptCompletionV1;
   fromTemplate: { templateId: string; versionId: string } | null;
 }
 

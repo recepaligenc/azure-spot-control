@@ -53,8 +53,8 @@ describe('context-key convergence (plan §5 — Wave V2)', () => {
       const { deps, writes } = io();
       const res = await convergeContextKey(deps);
       expect(res.action).toBe('generated');
-      const ctx = writes['spot-gateway-context'];
-      const pub = writes['spot-context-public'];
+      const ctx = writes['idlezero-gateway-context'];
+      const pub = writes['idlezero-context-public'];
       expect(isValidP256Pkcs8(ctx.privatePem)).toBe(true);
       expect(pub.publicPem).toBe(ctx.publicPem);
       expect(pub.kid).toBe(ctx.kid);
@@ -66,22 +66,22 @@ describe('context-key convergence (plan §5 — Wave V2)', () => {
       const { deps, writes } = io({ readLegacyPrivate: jest.fn(() => priv) });
       const res = await convergeContextKey(deps);
       expect(res.action).toBe('adopted');
-      expect(writes['spot-gateway-context'].privatePem).toBe(priv);
-      expect(writes['spot-context-public'].publicPem).toBe(derivePublicPem(priv));
+      expect(writes['idlezero-gateway-context'].privatePem).toBe(priv);
+      expect(writes['idlezero-context-public'].publicPem).toBe(derivePublicPem(priv));
     });
 
     it('existing VALID stored private key is authoritative — never replaced; stale public path repaired', async () => {
       const { priv } = freshPair();
       const stored: Record<string, Record<string, string> | undefined> = {
-        'spot-gateway-context': { privatePem: priv, publicPem: 'stale', kid: 'stale' },
-        'spot-context-public': undefined,
+        'idlezero-gateway-context': { privatePem: priv, publicPem: 'stale', kid: 'stale' },
+        'idlezero-context-public': undefined,
       };
       const { deps, writes } = io({ readKv: jest.fn(async (p: string) => stored[p]) });
       const res = await convergeContextKey(deps);
       expect(res.action).toBe('repaired');
-      expect(writes['spot-gateway-context'].privatePem).toBe(priv); // same key, repaired derivations
-      expect(writes['spot-gateway-context'].publicPem).toBe(derivePublicPem(priv));
-      expect(writes['spot-context-public'].kid).toBe(computeKid(derivePublicPem(priv)));
+      expect(writes['idlezero-gateway-context'].privatePem).toBe(priv); // same key, repaired derivations
+      expect(writes['idlezero-gateway-context'].publicPem).toBe(derivePublicPem(priv));
+      expect(writes['idlezero-context-public'].kid).toBe(computeKid(derivePublicPem(priv)));
     });
 
     it('coherent stored state → no writes at all (idempotent no-op)', async () => {
@@ -89,8 +89,8 @@ describe('context-key convergence (plan §5 — Wave V2)', () => {
       const pub = derivePublicPem(priv);
       const kid = computeKid(pub);
       const stored: Record<string, Record<string, string>> = {
-        'spot-gateway-context': { privatePem: priv, publicPem: pub, kid },
-        'spot-context-public': { publicPem: pub, kid },
+        'idlezero-gateway-context': { privatePem: priv, publicPem: pub, kid },
+        'idlezero-context-public': { publicPem: pub, kid },
       };
       const { deps } = io({ readKv: jest.fn(async (p: string) => stored[p]) });
       const res = await convergeContextKey(deps);
@@ -100,7 +100,7 @@ describe('context-key convergence (plan §5 — Wave V2)', () => {
 
     it('INVALID stored private key → throws context-key-invalid (a stored secret is never silently replaced)', async () => {
       const stored: Record<string, Record<string, string>> = {
-        'spot-gateway-context': { privatePem: 'garbage', publicPem: 'x', kid: 'y' },
+        'idlezero-gateway-context': { privatePem: 'garbage', publicPem: 'x', kid: 'y' },
       };
       const { deps } = io({ readKv: jest.fn(async (p: string) => stored[p]) });
       await expect(convergeContextKey(deps)).rejects.toThrow(/context-key-invalid/);
@@ -109,7 +109,7 @@ describe('context-key convergence (plan §5 — Wave V2)', () => {
 
     it('EXISTING document with privatePem MISSING → throws too (partial/malformed state never re-keys — V2-B3)', async () => {
       const stored: Record<string, Record<string, string>> = {
-        'spot-gateway-context': { publicPem: 'orphan', kid: 'orphan' },
+        'idlezero-gateway-context': { publicPem: 'orphan', kid: 'orphan' },
       };
       const { deps } = io({ readKv: jest.fn(async (p: string) => stored[p]) });
       await expect(convergeContextKey(deps)).rejects.toThrow(/context-key-invalid/);

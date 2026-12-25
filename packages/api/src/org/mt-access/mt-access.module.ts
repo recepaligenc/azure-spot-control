@@ -38,7 +38,7 @@ function makeAccessStore(orgStore: OrgStore): AccessStore {
  * SAFE/MOCKED build (design §8): the lockdown rule MODEL + the drift CHECK + the access policy API + the plan
  * computations are fully built and tested here on mocked seams. Every LIVE customer NSG/SG mutation / private-infra
  * deploy is a GATE-D port the service calls through `GateDNetworkControl`, which THROWS `GateDRequiredError` before
- * any SDK call unless the owner flag `SPOT_ALLOW_LIVE_NETWORK_MUTATION` is set (§8.1) — so no live mutation can fire
+ * any SDK call unless the owner flag `IDLEZERO_ALLOW_LIVE_NETWORK_MUTATION` is set (§8.1) — so no live mutation can fire
  * here. The owner/integration stage swaps the real SDK-backed adapter onto `NETWORK_CONTROL` (built behind the same
  * NIC-scoped/managed/this-org isolation gate as `mt-vmops.restrictNsgSource`) — a module change, not a service one.
  */

@@ -1,4 +1,4 @@
-import { requiredCapability, expressRoleActions, EXPRESS_MACHINE_BUNDLES, EXPRESS_SUBSCRIPTION_BUNDLES, EXPRESS_EXCLUDED_BUNDLES } from '@spot/contracts';
+import { requiredCapability, expressRoleActions, EXPRESS_MACHINE_BUNDLES, EXPRESS_SUBSCRIPTION_BUNDLES, EXPRESS_EXCLUDED_BUNDLES } from '@idlezero/contracts';
 import { ComputeManagementClient } from '@azure/arm-compute';
 import { NetworkManagementClient } from '@azure/arm-network';
 import { createHttpHeaders, type PipelineRequest } from '@azure/core-rest-pipeline';

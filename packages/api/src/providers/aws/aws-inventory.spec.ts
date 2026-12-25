@@ -62,7 +62,7 @@ describe('AwsInventory.listManagedBoxes — DescribeInstances(tag:managedBy) →
     // the server-side filter scoped the listing to managedBy=spot-gatekeeper.
     const describe = fake.calls[0]!;
     expect((describe.input as { Filters?: Array<{ Name: string; Values: string[] }> }).Filters).toEqual([
-      { Name: 'tag:managedBy', Values: ['spot-gatekeeper'] },
+      { Name: 'tag:managedBy', Values: ['spot-gatekeeper', 'idlezero'] },
     ]);
   });
 

@@ -15,6 +15,7 @@
  * NOTE — secrets: the `recordValueHmac` on a challenge is an HMAC (not a secret); NO TLS private key and NO DNS-write
  * credential is ever stored in any of these shapes (design §5 "vendor holds metadata only").
  */
+import type { NameGeneration } from '../../azure/ownership-names';
 import type {
   DomainApexKind,
   DomainOwnership,
@@ -35,7 +36,9 @@ export interface DomainDoc {
   ownership: DomainOwnership;
   ownershipEpoch: number; // monotonic — bumped on every ownership transition (the event-ordering authority)
   apexKind: DomainApexKind;
-  dns: { wildcardRecord: WildcardRecordState; recordType: DnsRecordType; target: string };
+  dns: { wildcardRecord: WildcardRecordState; recordType: DnsRecordType; target: string | null };
+  /** Which DNS record names this domain was asked to publish; missing = 1 (`_spot-…`). Never changed afterwards. */
+  nameGeneration?: NameGeneration;
   /**
    * A monotonic counter with NO domain meaning — it exists ONLY so the mapBox guard performs a REAL modification and
    * therefore takes a write lock on this document (U6-O1c).
@@ -73,6 +76,7 @@ export interface DomainChallengeDoc {
   orgId: string;
   domainId: string;
   recordName: string;
+  nameGeneration?: NameGeneration; // the generation of `recordName`; missing = 1
   recordValueHmac: string; // the ONLY stored proof material — NO plaintext nonce (codex-7)
   state: 'pending' | 'satisfied' | 'expired' | 'failed';
   attempts: number;

@@ -1,4 +1,4 @@
-import { START_OPERATOR_ACTIONS } from '@spot/contracts';
+import { START_OPERATOR_ACTIONS } from '@idlezero/contracts';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MtIdleService } from './mt-idle.service';
 import { IdleError } from './idle-events';

@@ -16,7 +16,7 @@ import { OrgDirectory } from './org-directory';
 import type { KcSessionDoc } from './routes/session';
 import { assertNoEphemeralKeyWhileVaultConfigured, loadGatewaySecrets } from './vault-env';
 // VALUE import stays RELATIVE (repo convention — see vault-env.ts).
-import { mongoAuthOptions } from '../../vault-boot/src/index';
+import { assertNoRetiredSettings, mongoAuthOptions } from '../../vault-boot/src/index';
 import { createSessionCrypto } from './session-crypto';
 import { createGatewaySessionStore, ensureGatewayLogoutIndexes } from './session-store';
 import { GatewayShutdown } from './shutdown';
@@ -57,8 +57,10 @@ const shutdown = new GatewayShutdown({
 shutdown.installSignals(); // Before Vault/Mongo/OIDC boot: PID1 must handle signals even while starting.
 
 async function main(): Promise<void> {
-  // Secrets FIRST (Wave V1): session/CSRF/OIDC-client secrets come from Vault (secret/spot-gateway +
-  // secret/spot-oidc) via the shared @spot/vault-boot loader — fail-closed when VAULT_ADDR is set, env-only in
+  // Before any secret is read: a setting name from before the rename stops the start (see retired-settings.ts).
+  assertNoRetiredSettings();
+  // Secrets FIRST (Wave V1): session/CSRF/OIDC-client secrets come from Vault (secret/idlezero-gateway +
+  // secret/idlezero-oidc) via the shared @idlezero/vault-boot loader — fail-closed when VAULT_ADDR is set, env-only in
   // dev. Runs BEFORE loadConfig so `required(...)` sees the filled env. Key NAMES only are ever logged.
   const secrets = await loadGatewaySecrets();
   if (shutdown.stopping) return;

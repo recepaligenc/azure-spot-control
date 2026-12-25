@@ -5,6 +5,7 @@ import {
 import { MSA_CONSUMERS_TENANT } from './express-signin';
 import { TenantResolver } from './tenant-resolver';
 import type { OrgContext } from '../org.service';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 /**
  * THE FAIL-CLOSED GUARD, pinned as an INVARIANT (2026-08-25).
@@ -41,6 +42,7 @@ function serviceWith() {
   const svc = new ExpressConnectService(
     attempts as never, {} as never, {} as never, oauthStates as never, {} as never,
     new TenantResolver(), new MockedExpressArmPort(),
+    undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, updatedInstallationGuard(),
   );
   return { svc, attempts, oauthStates };
 }
@@ -105,6 +107,7 @@ function harnessWith(tenants: TenantResolver) {
     attempts as never, {} as never, { findExpressCreateConflict: async () => null } as never, oauthStates as never, consents as never,
     tenants, { grantReadiness: () => 'ready', discover: async () => { throw new Error('unexpected discovery'); },
       grant: async () => { throw new Error('unexpected grant'); } }, undefined, {ready:true,encrypt:(x:string)=>x} as never,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, updatedInstallationGuard(),
   );
   return { svc, attempts, oauthStates, consents };
 }

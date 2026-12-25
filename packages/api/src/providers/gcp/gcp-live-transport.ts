@@ -4,6 +4,7 @@ import type { CloudConnectionDoc } from '../../org/mt-cloud-connections/cloud-co
 import { gcpVmDetails, gcpVmTarget, objectRecord } from '../cloud-vm-details';
 import type { CloudInventoryV1, CloudVmDetailsV1 } from '../../../../contracts/src/cloud-connections';
 import { GcpWorkloadAssertion, type GcpSigningSelection } from './gcp-workload-assertion.port';
+import { gcpNameGeneration } from '../../azure/ownership-names';
 
 /** Fixed Google endpoints only; tokens and provider error bodies never cross the API boundary. */
 @Injectable()
@@ -32,7 +33,7 @@ export class GcpLiveTransport {
   }
   private async read(connection: CloudConnectionDoc, signingCandidate?: GcpSigningSelection, targetId?: string): Promise<{ inventory: CloudInventoryV1; vm: CloudVmDetailsV1 | null }> {
     const gcp = connection.gcp;
-    if (!gcp || connection.provider !== 'gcp' || gcp.projectId !== connection.scopeId || !/^[1-9][0-9]{5,29}$/.test(gcp.projectNumber) || !gcp.serviceAccount.endsWith(`@${gcp.projectId}.iam.gserviceaccount.com`)) throw new ForbiddenException('Google Cloud identity binding is invalid');
+    if (!gcp || connection.provider !== 'gcp' || gcp.projectId !== connection.scopeId || !/^[1-9][0-9]{5,29}$/.test(gcp.projectNumber) || gcpNameGeneration(gcp) === null || !gcp.serviceAccount.endsWith(`@${gcp.projectId}.iam.gserviceaccount.com`)) throw new ForbiddenException('Google Cloud identity binding is invalid');
     const signal = AbortSignal.timeout(60_000);
     const audience = `//iam.googleapis.com/projects/${gcp.projectNumber}/locations/global/workloadIdentityPools/${gcp.poolId}/providers/${gcp.providerId}`;
     if (gcp.audience !== `https:${audience}`) throw new ForbiddenException('Google Cloud audience binding is invalid');

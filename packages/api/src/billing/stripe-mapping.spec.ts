@@ -1,4 +1,5 @@
 import { tierForPriceId, mapStripeStatus, subscriptionUpdateFromStripe } from './stripe-mapping';
+import { NEW_PLAN_LABEL_GENERATION, decodeStripeLabel, hasConflictingLabels, isRefundOfCancellation, refundMetadata } from './stripe-mapping';
 import { refundPlanFromInvoices, classifyInvoiceLine, classifyPriorRefund, unusedAmountForRefund, refundStatusForPlan } from './stripe-mapping';
 
 const PRICE_MAP = { price_std: 'standard' as const, price_pro: 'professional' as const, price_ent: 'enterprise' as const };
@@ -488,4 +489,43 @@ it('per-refund preview choices never mutate caller facts reused by another previ
   expect(invoices).toEqual(before);
   expect(refundPlanFromInvoices(invoices, now, { decisions: [{ refundId: 're_repeat', treatAs: 'goodwill' }] }).total).toBe(5000);
   expect(refundPlanFromInvoices(invoices, now).hold?.reason).toBe('unlabelled-prior-refund');
+});
+
+describe('our labels on Stripe objects are read under the old and the new name (OSS-P2-005 wave 4a, W4a-7)', () => {
+  it.each([
+    ['only the old name', { spotctlSubscription: 'sub_1' }, { state: 'value', value: 'sub_1' }],
+    ['only the new name', { idlezeroSubscription: 'sub_1' }, { state: 'value', value: 'sub_1' }],
+    ['both, equal', { spotctlSubscription: 'sub_1', idlezeroSubscription: 'sub_1' }, { state: 'value', value: 'sub_1' }],
+    ['both, different', { spotctlSubscription: 'sub_1', idlezeroSubscription: 'sub_2' }, { state: 'conflict' }],
+    ['one blank', { spotctlSubscription: ' ', idlezeroSubscription: 'sub_1' }, { state: 'value', value: 'sub_1' }],
+    ['neither', {}, { state: 'none' }],
+  ])('%s', (_label, metadata, expected) => {
+    expect(decodeStripeLabel(metadata as Record<string, string>, 'subscription')).toEqual(expected);
+  });
+
+  it('the purpose a person typed is compared without case and spaces, so " Service " and "service" agree', () => {
+    expect(decodeStripeLabel({ spotctlRefundType: ' Service ', idlezeroRefundType: 'service' }, 'refundType')).toEqual({ state: 'value', value: 'service' });
+    expect(hasConflictingLabels({ spotctlRefundType: 'service', idlezeroRefundType: 'goodwill' })).toBe(true);
+  });
+
+  it.each([1, 2] as const)('a refund written with generation %s labels is recognised as this cancellation and no other', (generation) => {
+    const metadata = refundMetadata(generation, 'sub_1');
+    expect(isRefundOfCancellation(metadata, 'sub_1')).toBe(true);
+    expect(isRefundOfCancellation(metadata, 'sub_2')).toBe(false);
+    expect(classifyPriorRefund({ status: 'succeeded', metadata }, 'sub_1')).toBe('this-cancel');
+    expect(classifyPriorRefund({ status: 'succeeded', metadata }, 'sub_2')).toBe('service');
+    expect(classifyPriorRefund({ status: 'failed', metadata }, 'sub_1')).toBe('not-live');
+  });
+
+  it('two different answers are a conflict, never one of the two', () => {
+    const metadata = { ...refundMetadata(1, 'sub_1'), ...refundMetadata(2, 'sub_2') };
+    expect(isRefundOfCancellation(metadata, 'sub_1')).toBe(false);
+    expect(isRefundOfCancellation(metadata, 'sub_2')).toBe(false);
+    expect(classifyPriorRefund({ status: 'succeeded', metadata }, 'sub_1')).toBe('conflict');
+  });
+
+  it('this release still writes the first generation, with exactly the names it always wrote', () => {
+    expect(NEW_PLAN_LABEL_GENERATION).toBe(1);
+    expect(refundMetadata(1, 'sub_1')).toEqual({ spotctlSubscription: 'sub_1', kind: 'immediate-cancel-unused', spotctlRefundType: 'service' });
+  });
 });

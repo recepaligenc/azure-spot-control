@@ -47,7 +47,7 @@ export function assertMongoIfRequired(mongoOn: boolean): void {
       'Mongo e2e REQUIRED (MONGO_URI set or E2E_MONGO_REQUIRED=1) but the app is NOT connected — refusing to ' +
         'silent-skip the isolation tests (that would false-green while proving nothing about tenant isolation). ' +
         'Start Mongo (`docker start spotctl-mongo`) and set ' +
-        'MONGO_URI="mongodb://localhost:27018/spotctl_test?directConnection=true" (directConnection=true, NOT ' +
+        'MONGO_URI="mongodb://localhost:27018/idlezero_test?directConnection=true" (directConnection=true, NOT ' +
         'replicaSet=rs0 — the dockerized single-node rs advertises an unreachable container hostname).',
     );
   }
@@ -65,7 +65,7 @@ export function isLocalTestMongo(env: NodeJS.ProcessEnv = process.env): boolean 
     const uri = new URL(env.MONGO_URI ?? '');
     return env.NODE_ENV === 'test' && uri.protocol === 'mongodb:' && !uri.username && !uri.password &&
       ['localhost', '127.0.0.1'].includes(uri.hostname) && uri.port === localTestMongoPort(env) &&
-      /^spotctl_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '');
+      /^idlezero_e2e_[a-f0-9]{16}_w\d+$/.test(env.MONGO_DB ?? '');
   } catch { return false; }
 }
 
@@ -75,6 +75,6 @@ export function isIsolatedTestMongo(env: NodeJS.ProcessEnv = process.env): boole
   try {
     const uri = new URL(env.MONGO_URI ?? '');
     return env.NODE_ENV === 'test' && env.CI === 'true' && uri.protocol === 'mongodb:' && !uri.username && !uri.password &&
-      ['localhost', '127.0.0.1'].includes(uri.hostname) && uri.port === '27017' && /^spotctl_test_w\d+$/.test(env.MONGO_DB ?? '');
+      ['localhost', '127.0.0.1'].includes(uri.hostname) && uri.port === '27017' && /^idlezero_test_w\d+$/.test(env.MONGO_DB ?? '');
   } catch { return false; }
 }

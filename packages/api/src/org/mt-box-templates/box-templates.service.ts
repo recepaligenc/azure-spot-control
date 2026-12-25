@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { ClientSession } from 'mongodb';
 import type {
   BoxTemplateV1, CreateBoxTemplateRequestV1, DeleteTemplateReceiptV1, StartAgainKeptDiskV1, StartAgainPrefillV1, TemplateSshKeyV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { UserStore } from '../../users/user-store.service';
 import { MtSshKeysService } from '../mt-ssh-keys/mt-ssh-keys.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
@@ -19,7 +19,7 @@ import { receiptMatches, type ReceiptTarget } from './template-receipt';
 import { nameKey, REQUEST_ID_RE, templateNameError } from './template-name';
 import type { BoxTemplateDoc } from './box-template.types';
 
-// The shapes of `GET mt/box-templates/:id/start-again` are published in @spot/contracts; they are imported, never re-declared here.
+// The shapes of `GET mt/box-templates/:id/start-again` are published in @idlezero/contracts; they are imported, never re-declared here.
 /** `GET mt/box-templates/:id/start-again` — the template as the reader may see it, plus the kept-disk eligibility read. */
 export type BoxTemplateStartAgainV1 = StartAgainPrefillV1;
 

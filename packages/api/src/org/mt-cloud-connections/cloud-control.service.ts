@@ -8,6 +8,7 @@ import { OrgService, type OrgContext } from '../org.service';
 import { ConnectionArtifactsService } from '../mt-onboarding/connection-artifacts.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import { CloudConnectionsRepo, type CloudConnectionDoc } from './cloud-connections.repo';
+import { awsRoleArn, ownershipCodeFrom } from '../../azure/ownership-names';
 
 @Injectable()
 export class CloudControlService {
@@ -39,8 +40,10 @@ export class CloudControlService {
     // Repeating preparation never rotates a nonce or trust secret silently.
     let saved = doc;
     if (doc.aws?.control?.status !== 'prepared') {
-      const control = { status: 'prepared' as const, nonce: knownAwsOwnershipNonce(doc) ?? 'n' + randomBytes(12).toString('hex'),
-        roleArn: `arn:aws:iam::${doc.scopeId}:role/spot-control-${doc._id}`, externalId: randomBytes(32).toString('hex'),
+      // A connection without a stored code was made before the second generation existed, so it is generation 1.
+      const nonce = knownAwsOwnershipNonce(doc) ?? ownershipCodeFrom(randomBytes(12).toString('hex'), 1);
+      const control = { status: 'prepared' as const, nonce,
+        roleArn: awsRoleArn('control', nonce, doc.scopeId, doc._id), externalId: randomBytes(32).toString('hex'),
         preparedAt: new Date(), preparedBy: ctx.userId, verifiedAt: null, dispatchFence: 0 };
       const result = await this.repo.prepareAwsControl(ctx, doc, control);
       if (!result) throw new ConflictException('Connection changed while preparing AWS control');

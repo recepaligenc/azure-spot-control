@@ -33,6 +33,7 @@ public class ContractTests
         { "health-ok.json", Adapter.Credential, false, null, HttpStatusCode.OK },
         { "health-degraded.json", null, false, null, HttpStatusCode.ServiceUnavailable },
         { "vendor-configured.json", Adapter.Credential, true, Adapter.Credential, HttpStatusCode.OK },
+        { "names-tables.json", Adapter.Credential, false, Adapter.Credential, HttpStatusCode.OK },
         { "error-vendor-unconfigured.json", Adapter.Credential, false, Adapter.Credential, HttpStatusCode.ServiceUnavailable },
         { "error-unauthenticated.json", Adapter.Credential, true, "wrong", HttpStatusCode.Unauthorized },
         { "error-adapter-unconfigured.json", null, false, Adapter.Credential, HttpStatusCode.ServiceUnavailable },
@@ -44,7 +45,7 @@ public class ContractTests
     {
         Dictionary<string, string>? fields = stored is null ? null : Adapter.Fields(vendor);
         using var f = Adapter.With(fields);
-        var path = fixture.StartsWith("health") ? "/health" : "/v1/vendor";
+        var path = fixture.StartsWith("health") ? "/health" : fixture.StartsWith("names") ? "/v1/names" : "/v1/vendor";
         var res = await f.CreateClient().SendAsync(presented is null ? Adapter.Get(path) : Adapter.Get(path, presented));
         Assert.Equal(status, res.StatusCode);
         Assert.Equal(Fixture(fixture), await res.Content.ReadAsStringAsync());
@@ -54,7 +55,7 @@ public class ContractTests
     public void Every_fixture_parses_and_round_trips()
     {
         var files = Directory.GetFiles(FixtureDir(), "*.json");
-        Assert.Equal(20, files.Length);
+        Assert.Equal(21, files.Length);
         foreach (var file in files)
         {
             var raw = File.ReadAllText(file).TrimEnd('\n');
@@ -188,7 +189,7 @@ public class LogTests
                 b.ConfigureTestServices(s => s.AddSingleton<ISecretSource>(new FakeSecretSource(fields)));
             });
             var client = f.CreateClient();
-            foreach (var path in new[] { "/health", "/v1/vendor", "/v1/unknown" })
+            foreach (var path in new[] { "/health", "/v1/vendor", "/v1/names", "/v1/unknown" })
             foreach (var cred in new string?[] { null, Adapter.Credential, presentedWrong })
                 await client.SendAsync(cred is null ? Adapter.Get(path) : Adapter.Get(path, cred));
         }

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@n
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 // VALUE import via the relative contract file (repo convention — runtime bare-specifier value require would fail).
 import { OBSERVATION_SCOPES } from '../../../../contracts/src/m14-observe';
-import type { DiscoveredVmV1, ObservationScopeV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1, ObserveRequestV1, SetObservationScopeRequestV1 } from '@spot/contracts';
+import type { DiscoveredVmV1, ObservationScopeV1, ObservedCostV1, ObservedVmListV1, ObservedVmV1, ObserveRequestV1, SetObservationScopeRequestV1 } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

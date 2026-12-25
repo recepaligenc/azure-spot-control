@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { MtDomainV1 } from '@spot/contracts';
-import { handle } from '@spot/web-mock';
+import type { MtDomainV1 } from '@idlezero/contracts';
+import { handle } from '@idlezero/web-mock';
 import { api } from '../api';
 import { renderWithMock } from '../test-utils';
 import { SaasDomains } from './SaasDomains';
 
 // UI-F-015 Part A — the Domains flow on the REAL mock handlers (the code the running prototype uses), through the real
 // api.ts calls. Happy path only (global §1.22).
-const mockDomains = () => handle('GET', '/mt/domains', undefined).body as MtDomainV1[];
+const mockDomains = () => handle('GET', '/v1/mt/domains', undefined).body as MtDomainV1[];
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,8 +27,8 @@ describe('SaasDomains — add, prove and remove a domain (UI-F-015)', () => {
 
     // the row is added (trimmed + lower-cased) and its own record is shown without another click
     const record = await screen.findByLabelText('Your DNS record for example.dev');
-    expect(within(record).getByText('_spot-verify.example.dev')).toBeInTheDocument();
-    expect(within(record).getByText(/^spot-verify=/)).toBeInTheDocument();
+    expect(within(record).getByText('_idlezero-verify.example.dev')).toBeInTheDocument();
+    expect(within(record).getByText(/^idlezero-verify=/)).toBeInTheDocument();
     expect(within(record).getByText(/^Valid until .+; asking again replaces it\.$/)).toBeInTheDocument();
     expect(mockDomains().find((d) => d.domain === 'example.dev')).toMatchObject({ ownership: 'verifying', accountId: 'ac1' });
 

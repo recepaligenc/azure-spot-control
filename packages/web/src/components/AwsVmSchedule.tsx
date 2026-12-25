@@ -1,5 +1,5 @@
 import { Alert } from '@mantine/core';
-import type { CloudConnectionV1, CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudVmDetailsV1 } from '@idlezero/contracts';
 import { CloudSchedulePanel } from './CloudSchedulePanel';
 
 /** Unsupported VMs never even read schedule tags. Mutation authority is rechecked by the server. */

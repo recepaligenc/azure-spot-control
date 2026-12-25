@@ -18,7 +18,7 @@
  * spot preemption (`evicted`). A plain stop is NEVER guessed as evicted — an unrecognized system stop is
  * `unknown-platform-deallocate` (needs-review).
  */
-import type { LifecycleKind } from '@spot/contracts';
+import type { LifecycleKind } from '@idlezero/contracts';
 import { NormalizedProviderEvent, ProviderEventAdapter } from '../../mt-events/provider-event-adapter';
 import { isWellFormedGcpInstanceName, parseGcpInstanceName, toFullResourceName } from './gcp-locator';
 

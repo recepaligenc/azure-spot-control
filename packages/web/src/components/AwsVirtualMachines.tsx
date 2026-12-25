@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Group, Select, SimpleGrid, Stack, Table, Tabs, Text } from '@mantine/core';
-import type { CloudConnectionV1, CloudInventoryV1, CloudVmDetailsV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudInventoryV1, CloudVmDetailsV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { awsVmDetailId, connectionRead } from '../lib/awsConnectionRead';
 import { awsPowerBlockedReason, awsSpotRequestSettling } from '../lib/awsPowerEligibility';

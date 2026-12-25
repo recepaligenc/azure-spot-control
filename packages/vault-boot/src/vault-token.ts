@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
  */
 export function resolveToken(env: NodeJS.ProcessEnv = process.env, opts: { allowRootFallback?: boolean } = {}): string | undefined {
   if (env.VAULT_TOKEN) return env.VAULT_TOKEN;
-  const file = env.VAULT_CREDENTIALS_FILE ?? '/vault-credentials/spot-vault-keys.txt';
+  const file = env.VAULT_CREDENTIALS_FILE ?? '/vault-credentials/idlezero-vault-keys.txt';
   try {
     const txt = readFileSync(file, 'utf8');
     const scoped = txt.match(/^SCOPED_TOKEN=(.+)$/m);
@@ -32,7 +32,7 @@ export function resolveToken(env: NodeJS.ProcessEnv = process.env, opts: { allow
 /** The consumer's AppRole LOGIN credentials (role_id + secret_id) from its scoped creds file — undefined if
  *  absent. These let it mint a FRESH scoped token when the current one lapses (self-heal). */
 export function readAppRoleCreds(env: NodeJS.ProcessEnv = process.env): { roleId: string; secretId: string } | undefined {
-  const file = env.VAULT_CREDENTIALS_FILE ?? '/vault-credentials/spot-vault-keys.txt';
+  const file = env.VAULT_CREDENTIALS_FILE ?? '/vault-credentials/idlezero-vault-keys.txt';
   try {
     const txt = readFileSync(file, 'utf8');
     const roleId = txt.match(/^VAULT_ROLE_ID=(.+)$/m)?.[1]?.trim();

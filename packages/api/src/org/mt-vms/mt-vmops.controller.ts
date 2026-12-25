@@ -21,7 +21,7 @@ import { CurrentOrg } from '../current-org.decorator';
 import type { OrgContext } from '../org.service';
 import { MtVmOpsService } from './mt-vmops.service';
 import type { SafeVm, MtVmSchedule } from './mt-vms.service';
-import type { ReleaseResponseV1, BoxOperationV1, DataDiskChoiceV1, VmDisk, VmSnapshot, VmNetwork, VmLock, QuotaIncreaseResult } from '@spot/contracts';
+import type { ReleaseResponseV1, BoxOperationV1, DataDiskChoiceV1, VmDisk, VmSnapshot, VmNetwork, VmLock, QuotaIncreaseResult } from '@idlezero/contracts';
 import { BoxMutationInterceptor } from './box-mutation.interceptor';
 import { DeleteTemplateFieldsDto } from '../mt-box-templates/box-template.dtos';
 import { UnsafeJsonGuard } from '../mt-box-templates/unsafe-json.guard';

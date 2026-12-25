@@ -11,6 +11,7 @@ import type { DomainErrorCategory } from '../../../../contracts/src/m8-domains';
 const STATUS_BY_CATEGORY: Record<DomainErrorCategory, HttpStatus> = {
   domain_taken: HttpStatus.CONFLICT, // 409 — another org proved control first (generic, no owner leak)
   bad_domain: HttpStatus.BAD_REQUEST, // 400
+  activator_target_unset: HttpStatus.SERVICE_UNAVAILABLE, // 503 — the installation has no ACTIVATOR_DNS_TARGET
   not_verified: HttpStatus.CONFLICT, // 409 — op requires ownership='verified'
   verify_pending: HttpStatus.OK, // informational — verify ran, TXT not yet resolvable (not an error status)
   verify_failed: HttpStatus.UNPROCESSABLE_ENTITY, // 422 — the challenge itself errored
@@ -38,6 +39,7 @@ const MESSAGE_BY_CATEGORY: Record<DomainErrorCategory, string> = {
   claim_lease_expired: 'request expired before it could be applied — retry',
   domain_taken: 'domain already claimed',
   bad_domain: 'invalid domain',
+  activator_target_unset: 'custom domains are not set up on this installation: its public address (ACTIVATOR_DNS_TARGET) is missing',
   not_verified: 'domain ownership not verified',
   verify_pending: 'verification pending',
   verify_failed: 'verification failed',

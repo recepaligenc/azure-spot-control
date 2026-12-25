@@ -8,6 +8,7 @@ import { OrgService, type OrgContext } from '../org.service';
 import { ConnectionArtifactsService } from '../mt-onboarding/connection-artifacts.service';
 import { MongoAuditRepo } from '../repos/audit.repo';
 import { CloudConnectionsRepo, type CloudConnectionDoc } from './cloud-connections.repo';
+import { awsRoleArn } from '../../azure/ownership-names';
 
 @Injectable()
 export class CloudScheduleAccessService {
@@ -42,7 +43,7 @@ export class CloudScheduleAccessService {
       const nonce = knownAwsOwnershipNonce(doc);
       if (!nonce) throw new ConflictException('A verified power ownership scope is required');
       const schedule = { status: 'prepared' as const, nonce,
-        roleArn: `arn:aws:iam::${doc.scopeId}:role/spot-schedule-${doc._id}`, externalId: randomBytes(32).toString('hex'),
+        roleArn: awsRoleArn('schedule', nonce, doc.scopeId, doc._id), externalId: randomBytes(32).toString('hex'),
         preparedAt: new Date(), preparedBy: ctx.userId, verifiedAt: null, dispatchFence: 0 };
       await this.admin(ctx);
       const result = await this.repo.prepareAwsSchedule(ctx, doc, schedule);

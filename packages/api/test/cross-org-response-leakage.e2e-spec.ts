@@ -9,7 +9,7 @@
  * WHAT THIS SUITE IS — and is not (calibrated after codex U3-R1-1). It is a **cross-org response SMOKE TEST**, not
  * proof that the U3 fix works. On the paths it drives, the refusing code never HOLDS the other company's values:
  * account fetch/delete resolve only the caller's physical collection and 404 before loading anything of B's, the
- * org switch checks membership before loading the org, and `x-spot-org` is ignored by the api entirely. I tried to
+ * org switch checks membership before loading the org, and `x-idlezero-org` is ignored by the api entirely. I tried to
  * mutation-test it by making a refusal echo an org id and the suite did NOT fail — because on these routes there is
  * nothing to echo. That is physical isolation working, and it also means these assertions are largely
  * un-triggerable here. The fix itself is proven by the unit test in `src/secrets/account-secret.store.spec.ts`,
@@ -153,14 +153,14 @@ describe('U3 — a cross-org refusal must not echo the other company\'s identifi
     expect(text).not.toContain(bAcctId);
   });
 
-  it('an X-Spot-Org header naming B is IGNORED by the api — the session\'s org decides, and B leaks nothing', async () => {
+  it('an X-Idlezero-Org header naming B is IGNORED by the api — the session\'s org decides, and B leaks nothing', async () => {
     if (!mongoOn) return;
-    // `x-spot-org` is a GATEWAY concern (gateway/src/app.ts:231): the gateway resolves it, re-checks membership and
+    // `x-idlezero-org` is a GATEWAY concern (gateway/src/app.ts:231): the gateway resolves it, re-checks membership and
     // signs a context. The api NEVER reads it — verified by grep, no production reference. So a client talking to
     // the api directly cannot select another org by header: the request resolves under ALICE's session org.
     // The first draft of this test asserted a 4xx and got 200, which is the correct behaviour, not a bug.
     const a = await login(USERS.alice);
-    const res = await a.agent.get('/api/mt/vms').set('x-spot-org', bOrgId);
+    const res = await a.agent.get('/api/mt/vms').set('x-idlezero-org', bOrgId);
     expect(res.status).toBe(200); // answered as Alice's own org
     assertNoBLeak(res, bOrgId, bAcctId); // ...and carries nothing of B's
   });

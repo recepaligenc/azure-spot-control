@@ -192,7 +192,7 @@ test('gateway absence check rejects aliases even when executable package metadat
   const dir = mkdtempSync(join(tmpdir(), 'gateway-dependencies-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'packages/gateway'), { recursive: true });
-  writeJson(join(dir, 'packages/gateway/package.json'), { name: '@spot/gateway', dependencies: {} });
+  writeJson(join(dir, 'packages/gateway/package.json'), { name: '@idlezero/gateway', dependencies: {} });
   assert.match(verifyGatewayDependencies(dir), /development packages absent/);
   const alias = join(dir, 'node_modules/renamed');
   cpSync(join(root, 'node_modules/braces'), alias, { recursive: true });

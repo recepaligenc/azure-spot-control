@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import type { AssistantActionV1 } from '@spot/contracts';
+import type { AssistantActionV1 } from '@idlezero/contracts';
 import { notifications } from '@mantine/notifications';
 import { ActionIcon, Alert, AppShell, Box, Burger, Group, Text } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
@@ -75,7 +75,7 @@ const TITLES: Record<SaasView, string> = {
 };
 
 /** The desktop rail choice (collapsed to icons or labelled) is remembered per browser under this key. */
-const RAIL_KEY = 'spot.navRail';
+const RAIL_KEY = 'idlezero.navRail';
 function readRail(): boolean {
   try {
     return window.localStorage.getItem(RAIL_KEY) === '1';
@@ -122,7 +122,7 @@ export function SaasShell({ role: backendRole, platformAdmin = false }: { role: 
   const [entityId, setEntityId] = useState<string | null>(deepLink.entityId);
   // Capability-gated nav (design §7 / codex F11): a nav view is locked when its Azure capability is not effective on
   // ANY account. Best-effort + FAIL-OPEN — any fetch error leaves nothing locked (the REAL gate is always
-  // server-side, §5.2), so this can never break the shell (the lesson from the @spot/contracts runtime crash).
+  // server-side, §5.2), so this can never break the shell (the lesson from the @idlezero/contracts runtime crash).
   const [lockedViews, setLockedViews] = useState<SaasView[]>([]);
   // UI-P1-003 wave 8: the Assistant's status (any member may read it). While it is off — or unreadable — no entry point is
   // shown anywhere, the sidebar entry included; the server still refuses every question when it is off.

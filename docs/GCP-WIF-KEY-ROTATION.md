@@ -46,7 +46,7 @@ A retained public-only entry has the shape `{"kid":"old-key","publicJwk":{"kty":
 
 When canonical JSON is absent, `GCP_WIF_KEY_ID` plus `GCP_WIF_SIGNING_KEY_PEM` remain a compatible single-key configuration. If legacy variables are kept alongside canonical JSON, they must exactly match its `legacyKid` and public fingerprint. Invalid or explicitly empty canonical JSON never falls back to a legacy secret.
 
-The API boot loader reads the optional PEM/JSON secrets from the `spot-api` Vault secret. A process environment variable that is **defined, even as an empty string**, overrides Vault. Issuer and legacy kid come from the process environment. Vault updates do not reload a running API. Restart/recreate every relevant replica through the normal release procedure and compare safe public metadata; never assume a Vault read describes the live process configuration. No deployment or secret update is performed by this runbook's implementation tests.
+The API boot loader reads the optional PEM/JSON secrets from the `idlezero-api` Vault secret. A process environment variable that is **defined, even as an empty string**, overrides Vault. Issuer and legacy kid come from the process environment. Vault updates do not reload a running API. Restart/recreate every relevant replica through the normal release procedure and compare safe public metadata; never assume a Vault read describes the live process configuration. No deployment or secret update is performed by this runbook's implementation tests.
 
 ## Migration of historical records
 

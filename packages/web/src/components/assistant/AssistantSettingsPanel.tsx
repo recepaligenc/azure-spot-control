@@ -4,7 +4,7 @@ import { notifications } from '@mantine/notifications';
 import {
   ASSISTANT_LIMITS, ASSISTANT_LIVE_SOURCES, ASSISTANT_SOURCE_LABEL, ASSISTANT_SOURCES,
   type AssistantSettingsV1, type AssistantSourceV1, type AssistantStatusV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { api } from '../../api';
 import { debugLog } from '../../lib/debug';
 import type { SaasRole } from '../SaasSidebar';

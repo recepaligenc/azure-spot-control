@@ -1,4 +1,4 @@
-import type { Alert, CloudConnectionV1, CostTrend } from '@spot/contracts';
+import type { Alert, CloudConnectionV1, CostTrend } from '@idlezero/contracts';
 import type { MtAccount, MtVm } from '../api';
 import { boxStatus, type AttentionKind } from './SaasBoxes';
 

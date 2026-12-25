@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Group, Stack, Text, Textarea } from '@mantine/core';
-import type { CloudConnectionV1, CloudPowerResultV1 } from '@spot/contracts';
+import type { CloudConnectionV1, CloudPowerResultV1 } from '@idlezero/contracts';
 import { api } from '../api';
 
 /** The durable journal remains visible after control revocation/disconnect; observation never retries a mutation. */

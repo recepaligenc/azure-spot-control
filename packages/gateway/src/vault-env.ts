@@ -1,7 +1,7 @@
-// VALUE import stays RELATIVE (repo convention — a bare "@spot/…" require would resolve to TS source at
+// VALUE import stays RELATIVE (repo convention — a bare "@idlezero/…" require would resolve to TS source at
 // runtime in the container; only type imports may use the package name).
 import { loadVaultSecretsIntoEnv } from '../../vault-boot/src/index';
-import type { VaultBootSpec } from '@spot/vault-boot';
+import type { VaultBootSpec } from '@idlezero/vault-boot';
 
 /**
  * The gateway's Vault consumer spec (design/VAULT-SENSITIVE-KEYS-PLAN.md §4, Wave V1) — its session/CSRF
@@ -16,12 +16,12 @@ export const GATEWAY_VAULT_SPEC: VaultBootSpec = {
     // MONGO_PASSWORD (SEC-P1-006): the gateway's own database password, copied here by vault-init. OPTIONAL in the
     // spec — a deployment without a database login has none; with MONGO_USER set, a missing password stops the boot
     // in mongoAuthOptions with a clear message.
-    { path: 'spot-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET', 'GATEWAY_SESSION_KEYRING_JSON'], optional: ['MONGO_PASSWORD'] },
-    { path: 'spot-oidc', required: ['OIDC_CLIENT_SECRET'] },
+    { path: 'idlezero-gateway', required: ['SESSION_SECRET', 'CSRF_SECRET', 'GATEWAY_SESSION_KEYRING_JSON'], optional: ['MONGO_PASSWORD'] },
+    { path: 'idlezero-oidc', required: ['OIDC_CLIENT_SECRET'] },
     // Wave V2: the ES256 context private key comes from Vault (vault-keys-init converged it). The exported
     // env WINS over the transitional *_KEY_FILE mount in loadConfig (explicit env > Vault > file precedence
     // lives in the loader; config.ts reads GATEWAY_CONTEXT_PRIVATE_KEY first). PEM-validated before export.
-    { path: 'spot-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } },
+    { path: 'idlezero-gateway-context', map: { privatePem: 'GATEWAY_CONTEXT_PRIVATE_KEY' }, required: ['privatePem'], validate: { privatePem: 'pem' } },
   ],
 };
 

@@ -3,14 +3,16 @@ import { isKept } from './kept-disks.service';
 import { SafeAzureError, safeAzureMessage } from '../../azure/azure-error';
 import { AzureDeleteOps } from '../../azure/azure-delete-ops.service';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-// VALUE import via the relative contract file (the event-classify.ts pattern): '@spot/contracts' resolves only
+// VALUE import via the relative contract file (the event-classify.ts pattern): '@idlezero/contracts' resolves only
 // for type-imports in the api image (main = src/index.ts, not shipped) — a bare value import crashes at boot.
 import { sshPublicKeyError, sshSourceCidrError } from '../../../../contracts/src/m12-create-box';
 import { MtAzureCredentialFactory } from '../mt-reconcile/mt-azure-credential.factory';
 import { AzureComputeService } from '../../azure/azure-compute.service';
 import { AzureNetworkService } from '../../azure/azure-network.service';
 import { AzureDiskService } from '../../azure/azure-disk.service';
+import { namesFor } from '../../azure/ownership-names';
 import { orgClaimTags } from '../../azure/spot-org-gate';
+import { creationMarkerTags } from '../../azure/creation-provenance';
 import { TAG } from '../../azure/vm-tags';
 import { deploymentScheduleTz, isValidTz, resolveScheduleTz } from '../../reconcile-shared/schedule-tz';
 import { boundedOverrideUntil } from '../../reconcile-shared/schedule-time';
@@ -20,7 +22,6 @@ import type { AccountRef } from '../../azure/azure-credential';
 import type { OrgContext } from '../org.service';
 import type { CreateServerSpec } from './mt-vms.service';
 import { trustedScopeFromContext } from '../trusted-org-scope';
-import { creationMarkerTags } from '../../azure/creation-provenance';
 import { liveVmCreateAllowed } from '../../azure/live-vm-create-gate';
 import { renderCloudInit, projectLabel } from '../../azure/cloud-init-render';
 import type { CreateProgressPort } from '../mt-box-templates/create-journey.service';
@@ -43,7 +44,7 @@ const ORCHESTRATION_BUDGET_MS = 10 * 60_000;
 /**
  * The create-box provisioner (design/CREATE-BOX-LIVE-DESIGN.md §3.2) — fills the `provisionSpotVm` seam.
  *
- * GATE: `SPOT_ALLOW_LIVE_CREATE !== '1'` (read per call, worker-style) → the MOCK path, byte-compatible with
+ * GATE: `IDLEZERO_ALLOW_LIVE_CREATE !== '1'` (read per call, worker-style) → the MOCK path, byte-compatible with
  * the previous inline mock. Flag ON → the LIVE saga under the BOUND ACCOUNT'S OWN service principal (never the
  * host identity, §5.3): preflight names → ensure vnet/subnet → [NSG] → NIC → [static IP] → spot VM → [data disk],
  * every resource tagged managedBy + the org nonce from birth, all inside the account's granted `scopeRg`.
@@ -72,7 +73,7 @@ export class MtVmProvisioner {
 
   /**
    * Can a LIVE create run right now? BOTH switches must be on (test-box readiness BOX-GATE-01, 2026-10-07):
-   *  - `SPOT_ALLOW_LIVE_CREATE=1` — the DEPLOYMENT gate: this server may create real resources at all;
+   *  - `IDLEZERO_ALLOW_LIVE_CREATE=1` — the DEPLOYMENT gate: this server may create real resources at all;
    *  - `ALLOW_LIVE_VM_CREATE=true` — the owner's PER-RUN consent to spend money (live-vm-create-gate.ts, R5/R6).
    * This used to read only the first. The second was checked inside `createSpotVm`, the LAST step — after this
    * provisioner had already built the vnet, the NSG, the NIC and a static public IP, which bills from creation. With
@@ -89,14 +90,14 @@ export class MtVmProvisioner {
   /** WHICH switch is off, in words an operator can act on; null when a live create may run. */
   static liveGateOffReason(): string | null {
     const off = [
-      ...(process.env.SPOT_ALLOW_LIVE_CREATE === '1' ? [] : ['SPOT_ALLOW_LIVE_CREATE is not 1 (this server does not allow real creates)']),
+      ...(process.env.IDLEZERO_ALLOW_LIVE_CREATE === '1' ? [] : ['IDLEZERO_ALLOW_LIVE_CREATE is not 1 (this server does not allow real creates)']),
       ...(liveVmCreateAllowed() ? [] : ['ALLOW_LIVE_VM_CREATE is not true (no per-run consent to spend money)']),
     ];
     return off.length ? off.join('; ') : null;
   }
 
   /**
-   * The DOUBLE-GATE resolution (owner rule 2026-07-25): the server env flag `SPOT_ALLOW_LIVE_CREATE` is the OUTER
+   * The DOUBLE-GATE resolution (owner rule 2026-07-25): the server env flag `IDLEZERO_ALLOW_LIVE_CREATE` is the OUTER
    * deployment gate (no live create possible where it is off — prod safety); the per-box `provisionMode` is the INNER
    * choice. PURE (no I/O), so it is trivially testable and used identically by the service (fail-fast pre-check) and
    * this provisioner (defense-in-depth).
@@ -106,7 +107,7 @@ export class MtVmProvisioner {
    */
   static resolveLiveDecision(mode: 'mock' | 'live' | undefined, gateOn: boolean, offReason?: string | null): { live: boolean; refuse?: string } {
     if (mode === 'live' && !gateOn) {
-      return { live: false, refuse: `live create requested but the server live gate is off (${offReason || 'SPOT_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE must both be on'}) — pick mock, or ask the owner to enable the gate` };
+      return { live: false, refuse: `live create requested but the server live gate is off (${offReason || 'IDLEZERO_ALLOW_LIVE_CREATE and ALLOW_LIVE_VM_CREATE must both be on'}) — pick mock, or ask the owner to enable the gate` };
     }
     return { live: mode === 'live' ? true : mode === 'mock' ? false : gateOn };
   }
@@ -191,7 +192,7 @@ export class MtVmProvisioner {
       [TAG.manualOverride]: 'run',
       [TAG.manualOverrideUntil]: MtVmProvisioner.birthOverrideUntil(scheduleTags, spec.scheduleTz),
       // provenance back to the reservation row (codex R2-B1): a late-landing VM is matched to its pending row
-      [TAG.spotCreateId]: id,
+      [namesFor(nonce).createId]: id,
       ...orgClaimTags(nonce),
       // the creation marker (LIFE-1 Part P): every resource this create makes carries it; reused ones never get it
       ...creationMarkerTags(nonce),

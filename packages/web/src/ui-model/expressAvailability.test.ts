@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpressAvailabilityV1 } from '@spot/contracts';
+import type { ExpressAvailabilityV1 } from '@idlezero/contracts';
 import { expressUnavailableHint, readExpressAvailability } from './expressAvailability';
 
 const REASONS: ExpressAvailabilityV1['reason'][] = ['ready', 'configuration-required', 'permission-grants-disabled', 'credential-storage-unavailable'];

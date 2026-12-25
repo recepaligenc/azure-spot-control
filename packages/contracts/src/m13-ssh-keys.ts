@@ -59,9 +59,9 @@ export interface SaveSshKeyRequestV1 {
 // ---- W2 possession challenge (design rev 4) ----
 
 /** The SSHSIG namespace — immutable + versioned; a signature under any other namespace is rejected. */
-export const SSH_POSSESSION_NAMESPACE = 'azure-spot-vm/key-possession/v1';
-/** Prefix of the single shell-safe signed token: `spotctl-possession-v1.<base64url(canonical JSON)>`. */
-export const SSH_POSSESSION_PAYLOAD_PREFIX = 'spotctl-possession-v1.';
+export const SSH_POSSESSION_NAMESPACE = 'idlezero/key-possession/v1';
+/** Prefix of the single shell-safe signed token: `idlezero-possession-v1.<base64url(canonical JSON)>`. */
+export const SSH_POSSESSION_PAYLOAD_PREFIX = 'idlezero-possession-v1.';
 /** Challenge TTL (single-use, atomically consumed server-side). */
 export const SSH_CHALLENGE_TTL_MS = 5 * 60_000;
 /** Max size of the pasted armored SSHSIG block accepted by the verify endpoint. */

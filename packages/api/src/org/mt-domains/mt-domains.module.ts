@@ -78,6 +78,7 @@ function makeDomainsConfig(): MtDomainsConfig {
   return {
     hmacKey: process.env.DOMAINS_CHALLENGE_HMAC_KEY ?? randomBytes(32).toString('hex'),
     ourCa: process.env.DOMAINS_ACME_CA ?? 'https://acme-v02.api.letsencrypt.org/directory',
+    activatorTarget: process.env.ACTIVATOR_DNS_TARGET?.trim() || null,
     now: () => Date.now(),
     newId: () => 'd' + randomBytes(12).toString('hex'),
   };

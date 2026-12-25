@@ -19,8 +19,9 @@
  *   5 inside the account's declared scope · 6 the same kind of machine · 7 a shape recovery handles.
  */
 import { ClaimRefusedBeforeWriteError } from '../../azure/azure-error';
-import { SPOT_ORG_NONCE, foreignOwnershipTag, isBlankTagValue, isOwnershipTagName, tagValues } from '../../azure/spot-org-gate';
-import { MANAGED_BY_VALUE, TAG, resourceGroupFromId } from '../../azure/vm-tags';
+import { generationOf, namesFor } from '../../azure/ownership-names';
+import { orgClaimTags, foreignOwnershipTag, isBlankTagValue, tagValues, strayOwnershipKeys } from '../../azure/spot-org-gate';
+import { resourceGroupFromId } from '../../azure/vm-tags';
 import { decidePriorityMatch, readPriority } from '../vm-priority';
 
 export type RecoveryKind = 'recover-a' | 'recover-b';
@@ -120,19 +121,19 @@ function refuse(reason: RecoveryReason): RecoveryVerdict {
   return { ok: false, refused: true, condition: CONDITION_OF[reason], reason, words: REFUSAL_WORDS[reason] };
 }
 
-/** The tag patch recovery writes (§14.4): A merges `spotOrg`; B merges `managedBy` and `spotOrg`. */
+/** The tag patch recovery writes (§14.4): A merges the owner tag; B merges `managedBy` and the owner tag, in the nonce's name generation. */
 export function recoveryPatch(kind: RecoveryKind, nonce: string): Record<string, string> {
-  if (!SPOT_ORG_NONCE.test(nonce)) throw new Error('cannot recover a VM: malformed or missing spOrgNonce');
-  return kind === 'recover-a' ? { [TAG.spotOrg]: nonce } : { [TAG.managedBy]: MANAGED_BY_VALUE, [TAG.spotOrg]: nonce };
+  if (generationOf(nonce) === null) throw new Error('cannot recover a VM: malformed or missing spOrgNonce');
+  return kind === 'recover-a' ? { [namesFor(nonce).owner]: nonce } : orgClaimTags(nonce);
 }
 
 /** Condition 7 (shape): case A, case B, or a refusal. Call only after condition 4 passed (no foreign value anywhere). */
-export function recoveryShape(tags: Record<string, unknown>, liveKind: string | null | undefined): { ok: true; kind: RecoveryKind } | { ok: false; reason: 'stray-spelling' | 'shape-unsupported' } {
+export function recoveryShape(tags: Record<string, unknown>, nonce: string, liveKind: string | null | undefined): { ok: true; kind: RecoveryKind } | { ok: false; reason: 'stray-spelling' | 'shape-unsupported' } {
   // a non-canonical spelling (even blank or holding our own value) would capture the Merge — Azure keeps the casing a tag
   // name was first written with — and the box would read as unclaimed again; the claim path refuses it the same way
-  if (Object.keys(tags).some((k) => isOwnershipTagName(k) && k !== TAG.managedBy && k !== TAG.spotOrg)) return { ok: false, reason: 'stray-spelling' };
-  const managedByHeld = tagValues(tags, TAG.managedBy).some((v) => !isBlankTagValue(v)); // a held value is ours: condition 4 passed
-  const spotOrgHeld = tagValues(tags, TAG.spotOrg).some((v) => !isBlankTagValue(v)); //     a held value is ours as well
+  if (strayOwnershipKeys(tags, nonce).length > 0) return { ok: false, reason: 'stray-spelling' };
+  const managedByHeld = tagValues(tags, namesFor(nonce).managedBy).some((v) => !isBlankTagValue(v)); // a held value is ours: condition 4 passed
+  const spotOrgHeld = tagValues(tags, namesFor(nonce).owner).some((v) => !isBlankTagValue(v)); //     a held value is ours as well
   if (managedByHeld) {
     // case A: managedBy canonical ours, no spelling of spotOrg holds a value. Both tags ours is a repair, not a recovery.
     return spotOrgHeld ? { ok: false, reason: 'shape-unsupported' } : { ok: true, kind: 'recover-a' };
@@ -154,7 +155,7 @@ function liveChecks(live: RecoveryLive, nonce: string, scopeRg: string | null | 
   // 6 — kind: the D10 consistency rule (a consistency check, not an authorization)
   if (!decidePriorityMatch(live.priority, rowPriority).ok) return refuse('kind-mismatch');
   // 7 — shape
-  const shape = recoveryShape(live.tags, live.priority);
+  const shape = recoveryShape(live.tags, nonce, live.priority);
   return shape.ok ? { ok: true, kind: shape.kind } : refuse(shape.reason);
 }
 
@@ -175,7 +176,7 @@ export function recoveryProof(row: RecoveryRow, live: RecoveryLive, scope: Recov
   const id = scope.requestAzureId.toLowerCase();
   if (!row.quarantined || row.accountId !== scope.accountId || scope.requestAccountId !== scope.accountId
     || row.azureId.toLowerCase() !== id || live.azureId.toLowerCase() !== id
-    || subscriptionOf(id) !== scope.subscriptionId.toLowerCase() || !SPOT_ORG_NONCE.test(scope.nonce)) return refuse('record-mismatch');
+    || subscriptionOf(id) !== scope.subscriptionId.toLowerCase() || generationOf(scope.nonce) === null) return refuse('record-mismatch');
   if (scope.namePrefix && !live.name.startsWith(scope.namePrefix)) return refuse('name-prefix');
   // 2 — the same machine
   const machine = sameMachine(row.vmId, live.instanceId);

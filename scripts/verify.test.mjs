@@ -89,7 +89,7 @@ function evidence(root, directory = '.verify-logs') {
 function assertComplete(record, tag, status) {
   const { path, manifest } = record;
   assert.equal(manifest.status, status);
-  assert.equal(manifest.steps.length, 9);
+  assert.equal(manifest.steps.length, 11);
   assert.equal(manifest.source.changed, false);
   assert.equal(manifest.source.beforeDigest, manifest.source.afterDigest);
   assert.equal(json(join(path, manifest.source.before)).root, manifest.root);
@@ -310,6 +310,8 @@ test('actual verify registers this suite, and CI always retains the per-run dire
   // transfer-lane-global (2026-10-28): the DEVRAL recorder's tests, incl. the byte-equality pin against ~/.agents/transfer-lane, run in verify
   // Deletion boundaries and DEV/PROD authority regressions must stay on the blocking path.
   assert.match(runner, /launch "scripts-unit" node --test[^\n]*scripts\/e2e-cleanup\.test\.mjs/);
+  // OSS-P2-005: an old package scope or installation name coming back fails every verify
+  assert.match(runner, /launch "old-names"[^\n]*rename-package-scope\.mjs --check && node scripts\/rename-installation-names\.mjs --check/);
   // the label order is the report order: it must equal the order the steps are launched in
   const labelOrder = /^labels=\(([^)]*)\)/m.exec(runner)[1].trim().split(/\s+/);
   const launchOrder = [...runner.matchAll(/^launch "([^"]+)"/gm)].map((m) => m[1]);

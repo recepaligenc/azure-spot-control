@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BoxTemplateV1, KeptDiskV1, KeptDisksViewV1 } from '@spot/contracts';
+import type { BoxTemplateV1, KeptDiskV1, KeptDisksViewV1 } from '@idlezero/contracts';
 import { keptDiskVerdict } from './keptDiskVerdict';
 
 const known = <T,>(value: T) => ({ kind: 'known' as const, value });

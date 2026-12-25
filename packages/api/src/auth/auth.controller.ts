@@ -168,7 +168,7 @@ export class AuthController {
     // so a delegated Azure token never outlives the session that minted it (defense-in-depth beyond the TTL backstop).
     this.oboCache.evictSession(req.sessionID);
     await new Promise<void>((resolve, reject) => req.session.destroy(err => err ? reject(new ServiceUnavailableException('Could not sign out — please retry')) : resolve()));
-    res.clearCookie('spot.sid');
+    res.clearCookie('idlezero.sid');
   }
 
   @Get('me')

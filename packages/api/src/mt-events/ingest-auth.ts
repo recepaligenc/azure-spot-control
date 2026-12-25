@@ -22,6 +22,20 @@ function constantTimeEquals(a: string, b: string): boolean {
   return timingSafeEqual(ad, bd);
 }
 
+/** The two header names a sender may present the static secret under. Both stay accepted. */
+export const STATIC_SECRET_HEADERS = ['x-spot-secret', 'x-idlezero-secret'] as const;
+
+/**
+ * The ONE secret a delivery presents, settled before any comparison. Either name alone, or both with the identical value;
+ * two different values are refused, so nobody can offer one guess per name. A header sent twice reaches us joined with a
+ * comma and therefore matches no secret; a list is refused outright.
+ */
+export function presentedStaticSecret(headers: Record<string, unknown>): string | undefined {
+  const sent = STATIC_SECRET_HEADERS.map((name) => headers[name]).filter((v) => v !== undefined);
+  if (sent.length === 0 || sent.some((v) => typeof v !== 'string' || v !== sent[0])) return undefined;
+  return sent[0] as string;
+}
+
 /**
  * eventgrid-secret: the presented static secret must equal the source's stored secret. A blank EXPECTED secret can
  * never match anything (a misconfigured source fails closed), and a missing presented secret is rejected.

@@ -8,6 +8,9 @@ process.env.COST_SNAPSHOT_DISABLED = '1';
 // valid 32-byte key so the SP-add e2e (and any crypto path) is exercised, not skipped.
 process.env.SECRETS_KEY ||= 'base64:' + Buffer.alloc(32, 7).toString('base64');
 
+// Registering a custom domain needs the installation's own public address; without it the API refuses (kept unit test).
+process.env.ACTIVATOR_DNS_TARGET ||= 'activator.example.com';
+
 /**
  * EACH JEST WORKER GETS ITS OWN DATABASE — the second half of a hazard whose first half `scripts/e2e.sh` closed.
  *
@@ -44,7 +47,7 @@ if (process.env.MONGO_DB && !process.env.MONGO_DB.endsWith(`_w${worker}`)) {
  * file's tests fail at `MongoClient.connect()`, which reads like a broken database and is not one. The same driver
  * connects fine in plain Node (the API, the images), so this is the harness, not the product.
  *
- * `yarn workspace @spot/api test:e2e` (and so `scripts/e2e.sh` and CI) sets the flag. This check turns the obscure
+ * `yarn workspace @idlezero/api test:e2e` (and so `scripts/e2e.sh` and CI) sets the flag. This check turns the obscure
  * server error into a clear one for a direct `jest` call.
  *
  * ONE WORKER PROCESS, REPLACED WHEN IT GROWS (TEST-F-005, 2026-12-24) — `maxWorkers: 1` and `workerIdleMemoryLimit`
@@ -62,6 +65,6 @@ if (process.env.MONGO_DB && !process.env.MONGO_DB.endsWith(`_w${worker}`)) {
 const vmModules = '--experimental-vm-modules';
 if (!(process.env.NODE_OPTIONS ?? '').includes(vmModules) && !process.execArgv.includes(vmModules)) {
   throw new Error(
-    `e2e must run with NODE_OPTIONS=${vmModules} — use \`yarn workspace @spot/api test:e2e\` or scripts/e2e.sh (see test/jest-e2e.setup.ts)`,
+    `e2e must run with NODE_OPTIONS=${vmModules} — use \`yarn workspace @idlezero/api test:e2e\` or scripts/e2e.sh (see test/jest-e2e.setup.ts)`,
   );
 }

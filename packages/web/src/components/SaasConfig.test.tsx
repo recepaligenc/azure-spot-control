@@ -19,7 +19,7 @@ vi.mock('../api', async (importOriginal) => ({
   },
 }));
 import { api } from '../api';
-import { formatSizeSpec } from '@spot/contracts';
+import { formatSizeSpec } from '@idlezero/contracts';
 import { SaasCreate } from './SaasCreate';
 import { openFullForm } from './create/test-helpers';
 import { SaasDomains } from './SaasDomains';
@@ -197,7 +197,7 @@ describe('SaasDomains', () => {
   // server never sends, so this test stayed green while the real list crashed the screen.
   // UI-F-015: adding a domain is built now, so the button is enabled (it was disabled with a "not built yet" note).
   it('renders domains with ownership + TLS status; add-domain is enabled', async () => {
-    const dns = { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.spot-gatekeeper.net' };
+    const dns = { wildcardRecord: 'pending', recordType: 'ALIAS', target: 'activator.example.com' };
     mt.domains.mockResolvedValueOnce([
       { id: 'd1', domain: 'acme.dev', accountId: 'ac1', ownership: 'verified', apexKind: 'apex', dns, tls: { status: 'active' }, binding: 'ac1' },
       { id: 'd2', domain: 'acme-eu.com', accountId: 'ac2', ownership: 'verifying', apexKind: 'apex', dns, tls: { status: 'pending' }, binding: null },

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { armFetch } from './arm-fetch';
-import type { PlacementLevel, PlacementReason } from '@spot/contracts';
+import type { PlacementLevel, PlacementReason } from '@idlezero/contracts';
 import { AccountRef } from './azure-credential';
 import { AzureComputeService } from './azure-compute.service';
 import type { PlacementRow } from './placement-rank';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BoxTemplateV1 } from '@spot/contracts';
+import type { BoxTemplateV1 } from '@idlezero/contracts';
 import {
   OS_NOTE, daysPhrase, estimateRequestFor, hasReattachableDisk, referenceBlockedReason, settingRows, suggestFreeBoxName, suggestTemplateName,
   templateNameError, whatItCreatesLine,

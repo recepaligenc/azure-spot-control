@@ -1,4 +1,4 @@
-import type { CostEstimateRequestV1 } from '@spot/contracts';
+import type { CostEstimateRequestV1 } from '@idlezero/contracts';
 import { costFactsFromCreateConfig, monthlyEstimateFromHourly } from './pre-create-estimate';
 import type { PerVmHourlyProjection } from './per-vm-hourly-projection';
 

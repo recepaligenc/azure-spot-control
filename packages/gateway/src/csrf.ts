@@ -15,7 +15,7 @@ export interface Csrf {
 export function makeCsrf(secret: string, isProd: boolean): Csrf {
   const utils = doubleCsrf({
     getSecret: () => secret,
-    cookieName: isProd ? '__Host-spot.gw.csrf' : 'spot.gw.csrf',
+    cookieName: isProd ? '__Host-idlezero.gw.csrf' : 'idlezero.gw.csrf',
     cookieOptions: { sameSite: 'lax', secure: isProd, path: '/' },
     getTokenFromRequest: (req) => req.headers['x-csrf-token'] as string | undefined,
   });

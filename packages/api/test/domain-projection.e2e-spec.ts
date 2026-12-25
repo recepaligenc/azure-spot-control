@@ -13,7 +13,7 @@ import { DomainProjectionService } from '../src/mt-activator/domain-projection.s
 import { DomainBindingMaterializer, PermanentProjectionError } from '../src/mt-activator/domain-binding-materializer';
 import { HostRegistryRepo } from '../src/mt-activator/host-registry.repo';
 import { MtActivatorModule } from '../src/mt-activator/mt-activator.module';
-import type { DomainEventV1 } from '@spot/contracts';
+import type { DomainEventV1 } from '@idlezero/contracts';
 import { adminOfNewOrg, seedUsers, type Actor } from './box-templates-harness';
 import { assertMongoIfRequired } from './mongo-guard';
 
@@ -148,7 +148,7 @@ describe('M6 consumer — real Mongo effects, ordering, isolation and durable re
   (process.env.M6_TEST_KAFKA_BROKER ? it : it.skip)('recovers real Kafka delivery after effect commit / offset failure, then restarts without duplicate effects', async () => {
     const kafka = new Kafka({ clientId: 'm6-isolated-e2e', brokers: [process.env.M6_TEST_KAFKA_BROKER!], retry: { retries: 0 } });
     const admin = kafka.admin(), producer = kafka.producer();
-    const topic = 'spot.domain-events.v1', groupId = 'spot.m6.domain-projection.v1';
+    const topic = 'idlezero.domain-events.v1', groupId = 'idlezero.m6.domain-projection.v1';
     const env = { enabled: process.env.DOMAIN_CONSUMER_ENABLED, brokers: process.env.DOMAIN_KAFKA_BROKERS };
     let consumer = new DomainProjectionConsumer(service, mongo);
     const until = async (check: () => Promise<boolean>) => {

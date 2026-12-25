@@ -4,8 +4,8 @@ import type { CloudConnectionDoc } from '../../org/mt-cloud-connections/cloud-co
 
 const fixture = (): CloudConnectionDoc => ({ _id: 'cc' + '2'.repeat(24), orgId: 'org1', provider: 'gcp', name: 'test', scopeId: 'customer-project', regions: [], generation: 1,
   status: 'pending', createdAt: new Date(), verifiedAt: null, firstInventoryAt: null, errorCode: null,
-  gcp: { projectId: 'customer-project', projectNumber: '123456789012', serviceAccount: 'inventory@customer-project.iam.gserviceaccount.com', poolId: 'spot-pool', providerId: 'inventory',
-    issuer: 'https://gateway.test/oidc/cloud', subject: 'org1:cc' + '2'.repeat(24), audience: 'https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/spot-pool/providers/inventory' } });
+  gcp: { projectId: 'customer-project', projectNumber: '123456789012', serviceAccount: 'spot-inv-0123456789abcdef@customer-project.iam.gserviceaccount.com', poolId: 'spot-0123456789abcdef', providerId: 'inventory',
+    issuer: 'https://gateway.test/oidc/cloud', subject: 'org1:cc' + '2'.repeat(24), audience: 'https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/spot-0123456789abcdef/providers/inventory' } });
 describe('Google Cloud live token and inventory protocol (local fetch seam)', () => {
   let calls: Array<{ url: URL; init: RequestInit }>, pages: unknown[], project: Record<string, unknown>, mint: jest.Mock;
   const original = global.fetch;

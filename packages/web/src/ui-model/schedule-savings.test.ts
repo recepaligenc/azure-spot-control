@@ -5,7 +5,7 @@ import {
   estimateScheduledMonthly,
   estimateScheduleSavings,
   type ScheduleInput,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 
 // The create-form savings panel is DISPLAY-ONLY money math, so its honesty is load-bearing (docs/DOMAIN.md §3:
 // a scheduled box still bills disk+IP 24/7 — the saving is only ever the compute portion, never "free").

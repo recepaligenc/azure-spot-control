@@ -4,7 +4,7 @@
  * /session/callback and are cleared by the post-login session REGENERATION (fixation defense).
  */
 import 'express-session';
-import type { AuthStrengthV1, IdpIdentityV1 } from '@spot/contracts';
+import type { AuthStrengthV1, IdpIdentityV1 } from '@idlezero/contracts';
 
 declare module 'express-session' {
   interface SessionData {

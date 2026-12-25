@@ -29,7 +29,7 @@ case "$what" in
   api)
     export API_HOST="$host" REQUIRE_2FA="$second"
     shown="API_HOST=$API_HOST REQUIRE_2FA=$REQUIRE_2FA"
-    cmd=(corepack yarn workspace @spot/api start:dev)
+    cmd=(corepack yarn workspace @idlezero/api start:dev)
     ;;
   gateway)
     export REQUIRE_2FA="$second"
@@ -37,12 +37,12 @@ case "$what" in
     # this script existed (IPv4 and IPv6). Any other value is one address.
     if [[ "$host" == 0.0.0.0 ]]; then unset GATEWAY_HOST; else export GATEWAY_HOST="$host"; fi
     shown="GATEWAY_HOST=${GATEWAY_HOST:-<every interface>} REQUIRE_2FA=$REQUIRE_2FA"
-    cmd=(corepack yarn workspace @spot/gateway start:dev)
+    cmd=(corepack yarn workspace @idlezero/gateway start:dev)
     ;;
   web)
     export DEV_BIND_HOST="$host"
     shown="DEV_BIND_HOST=$DEV_BIND_HOST"
-    cmd=(corepack yarn workspace @spot/web dev --port 6500 "${@:2}")
+    cmd=(corepack yarn workspace @idlezero/web dev --port 6500 "${@:2}")
     ;;
   *) die "usage: dev-host-run.sh <api|gateway|web>" ;;
 esac

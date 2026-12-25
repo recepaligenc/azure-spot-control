@@ -274,11 +274,14 @@ public sealed class ControlService(IdentityChain identity, IAwsClients clients, 
         var instance = described.Reservations[0].Instances[0];
         var tags = instance.Tags;
         if (tags is null || tags.Any(t => t is null || t.Key is null || t.Value is null)) throw Refuse("ownership-unverified");
-        foreach (var (key, expected) in new[] { ("managedBy", "spot-gatekeeper"), ("spotOrg", nonce) })
+        var names = OwnershipNames.For(nonce) ?? throw Refuse("ownership-unverified");
+        foreach (var (key, expected) in new[] { (names.ManagedBy, names.ManagedValue), (names.Owner, nonce) })
         {
             var aliases = tags.Where(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase)).ToList();
             if (aliases.Count != 1 || aliases[0].Key != key || aliases[0].Value != expected) throw Refuse("ownership-unverified");
         }
+        // Any key of the other name generation means two claims on one machine: refused for everybody, equal owners included.
+        if (tags.Any(t => names.Other.OwnKeys.Contains(t.Key, StringComparer.OrdinalIgnoreCase))) throw Refuse("ownership-unverified");
         if (tags.Any(t => t.Key.StartsWith("aws:", StringComparison.OrdinalIgnoreCase) && Controller.IsMatch(t.Key))) throw Refuse("controller-managed");
         if (instance.InstanceLifecycle?.Value != "spot" || instance.RootDeviceType?.Value != "ebs") throw Refuse("persistent-spot-required");
         var type = instance.InstanceType?.Value;
@@ -305,9 +308,9 @@ public sealed class ControlService(IdentityChain identity, IAwsClients clients, 
     /// <summary>Shape checks the adapter repeats even though the API checked them (defence in depth): role name, ExternalId, nonce, target.</summary>
     private static Scope CheckScope(CustomerBinding b, string nonce, string resourceId, Role role)
     {
-        if (b is null || b.ConnectionId is null || b.AccountId is null || nonce is null || !ControlPolicies.Nonce.IsMatch(nonce)
+        if (b is null || b.ConnectionId is null || b.AccountId is null || OwnershipNames.For(nonce) is not { } names
             || b.ExternalId is null || !ExternalId.IsMatch(b.ExternalId)
-            || b.RoleArn != $"arn:aws:iam::{b.AccountId}:role/{(role == Role.Control ? "spot-control-" : "spot-schedule-")}{b.ConnectionId}")
+            || b.RoleArn != OwnershipNames.RoleArn(role == Role.Control ? names.ControlRole : names.ScheduleRole, b))
             throw new AdapterException(403, role == Role.Control ? "control-not-verified" : "schedule-not-verified", "An active verified AWS binding is required.");
         var m = resourceId is { Length: <= 512 } ? Target.Match(resourceId) : Match.Empty;
         if (!m.Success || m.Groups[2].Value != b.AccountId || b.Regions is null || !b.Regions.Contains(m.Groups[1].Value))

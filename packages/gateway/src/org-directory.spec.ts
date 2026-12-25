@@ -100,10 +100,10 @@ describe('OrgDirectory (gateway-owned org resolution — mirrors api semantics)'
   });
 
   it('identity link: (iss,sub) resolves the platform user; unlinked → null', async () => {
-    await dir.linkIdentity({ iss: 'https://kc/realms/spot', sub: 'kc1' }, 'u1', 'a@b.c');
-    expect((await dir.identityFor({ iss: 'https://kc/realms/spot', sub: 'kc1' }))?.userId).toBe('u1');
+    await dir.linkIdentity({ iss: 'https://kc/realms/idlezero', sub: 'kc1' }, 'u1', 'a@b.c');
+    expect((await dir.identityFor({ iss: 'https://kc/realms/idlezero', sub: 'kc1' }))?.userId).toBe('u1');
     // bare sub from a DIFFERENT issuer must NOT resolve (§3.2 — (iss,sub) is the key, never sub alone)
-    expect(await dir.identityFor({ iss: 'https://evil/realms/spot', sub: 'kc1' })).toBeNull();
+    expect(await dir.identityFor({ iss: 'https://evil/realms/idlezero', sub: 'kc1' })).toBeNull();
   });
 
   it('assertCanActivate: member of a live org ok; suspended refused', async () => {
@@ -112,7 +112,7 @@ describe('OrgDirectory (gateway-owned org resolution — mirrors api semantics)'
   });
 
   describe('JIT first-login provisioning (GW-6)', () => {
-    const NEW_IDP = { iss: 'https://kc/realms/spot', sub: 'fresh-1' };
+    const NEW_IDP = { iss: 'https://kc/realms/idlezero', sub: 'fresh-1' };
 
     it('provisions user + root org (self-closure) + org-admin membership + link, in that order', async () => {
       const link = await dir.provisionFirstLogin(NEW_IDP, { username: 'newbie', email: 'n@b.c' });
@@ -154,15 +154,15 @@ describe('OrgDirectory (gateway-owned org resolution — mirrors api semantics)'
 
     it('a username already LINKED to a DIFFERENT identity is refused (no silent takeover)', async () => {
       await cols['users'].insertOne({ _id: 'uowned', username: 'taken', passwordHash: 'x', role: 'operator' });
-      await dir.linkIdentity({ iss: 'https://kc/realms/spot', sub: 'owner-1' }, 'uowned');
+      await dir.linkIdentity({ iss: 'https://kc/realms/idlezero', sub: 'owner-1' }, 'uowned');
       await expect(
-        dir.provisionFirstLogin({ iss: 'https://kc/realms/spot', sub: 'attacker-2' }, { username: 'taken' }),
+        dir.provisionFirstLogin({ iss: 'https://kc/realms/idlezero', sub: 'attacker-2' }, { username: 'taken' }),
       ).rejects.toMatchObject({ code: 'identity_not_linked' });
     });
 
 
     it('REGRESSION (codex): two DIFFERENT subs under the SAME issuer both link — the _id depends on the whole pair', async () => {
-      const iss = 'https://api-local.idlezero.example/auth/realms/spot'; // long shared prefix — the old truncated _id collided here
+      const iss = 'https://api-local.idlezero.example/auth/realms/idlezero'; // long shared prefix — the old truncated _id collided here
       const l1 = await dir.provisionFirstLogin({ iss, sub: 'user-one' }, { username: 'one' });
       const l2 = await dir.provisionFirstLogin({ iss, sub: 'user-two' }, { username: 'two' });
       expect(l1._id).not.toBe(l2._id);

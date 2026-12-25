@@ -141,12 +141,12 @@ describe('SaasCreate — 402 PLAN_LIMIT on submit (covers a stale/failed pre-che
 describe('SaasCreate — DEV provision-mode toggle', () => {
   const liveRadio = () => screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).value === 'live') as HTMLInputElement | undefined;
 
-  it('gate OFF: "Live" is DISABLED and the SPOT_ALLOW_LIVE_CREATE hint shows; mode stays mock', async () => {
+  it('gate OFF: "Live" is DISABLED and the IDLEZERO_ALLOW_LIVE_CREATE hint shows; mode stays mock', async () => {
     mt.accounts.mockResolvedValue(oneAccount);
     billing.me.mockResolvedValue(me({ servers: 1 }));
     mt.vms.provisionConfig.mockResolvedValue({ liveCreateEnabled: false });
     render1(<SaasCreate role="admin" onUpgrade={vi.fn()} />);
-    expect(await screen.findByText(/SPOT_ALLOW_LIVE_CREATE/)).toBeInTheDocument();
+    expect(await screen.findByText(/IDLEZERO_ALLOW_LIVE_CREATE/)).toBeInTheDocument();
     // BOX-GATE-01: the hint names BOTH switches — with only the first on, the server still refuses a live create.
     expect(screen.getByText(/ALLOW_LIVE_VM_CREATE=true/)).toBeInTheDocument();
     await waitFor(() => expect(liveRadio()).toBeDisabled());

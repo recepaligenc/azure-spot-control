@@ -4,7 +4,7 @@ import { appRoleLogin, resolveToken } from './vault-token';
 
 /**
  * `vault-keys-init` one-shot entrypoint (compose, Wave V2 — plan §5): converges the gateway's ES256 context
- * keypair in Vault using its OWN scoped AppRole token (policy: CRU on spot-gateway-context + spot-context-public
+ * keypair in Vault using its OWN scoped AppRole token (policy: CRU on idlezero-gateway-context + idlezero-context-public
  * only; NEVER root). Runs on every `docker compose up`; idempotent; exits non-zero on any incoherence it may
  * not repair. Logs actions and the kid only — never key material.
  */

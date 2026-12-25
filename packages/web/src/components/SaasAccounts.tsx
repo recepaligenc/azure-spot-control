@@ -3,7 +3,7 @@ import type { AzureInteractiveListState } from './AzureInteractiveConnectPanel';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Alert, Box, Button, Card, Group, Loader, SegmentedControl, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 import { StatusBadge } from './StatusBadge';
 import { MicrosoftConnectionWizard, type MicrosoftReturn } from './MicrosoftConnectionWizard';
 import { ExpressAccountMarks } from './ExpressAccountMarks';

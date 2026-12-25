@@ -1,4 +1,4 @@
-import type { ReadoptRefusalReasonV1 } from '@spot/contracts';
+import type { ReadoptRefusalReasonV1 } from '@idlezero/contracts';
 import { READOPT_REFUSAL_REASONS, refusalScenarioOf } from './ownership';
 
 // Mock scenarios (PROTOTYPE-PLAN §1): a switcher that forces each demoable state so

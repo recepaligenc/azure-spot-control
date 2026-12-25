@@ -24,16 +24,16 @@ describe('createDraft — sessionStorage round-trip (codex R1-F5: the form survi
   });
 
   it('corrupt JSON, wrong-version AND PARTIAL v1 payloads are dropped WHOLE, never thrown (codex: a missing field must not crash .trim() later)', () => {
-    sessionStorage.setItem('spotctl.create.draft.v1', '{not json');
+    sessionStorage.setItem('idlezero.create.draft.v1', '{not json');
     expect(loadCreateDraft()).toBeNull();
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({ v: 2, name: 'x' }));
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({ v: 2, name: 'x' }));
     expect(loadCreateDraft()).toBeNull();
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({ v: 1, name: '', size: 'x', region: 'x' })); // partial v1 — codex's exact payload
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({ v: 1, name: '', size: 'x', region: 'x' })); // partial v1 — codex's exact payload
     expect(loadCreateDraft()).toBeNull();
     expect(hasCreateDraft()).toBe(false); // and it can never satisfy the return CTA
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({ ...DRAFT, v: 1, savedAt: 'x', priority: 'bogus' })); // bad enum
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({ ...DRAFT, v: 1, savedAt: 'x', priority: 'bogus' })); // bad enum
     expect(loadCreateDraft()).toBeNull();
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({ ...DRAFT, v: 1, savedAt: 'x', osDiskGb: 'big' })); // bad number
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({ ...DRAFT, v: 1, savedAt: 'x', osDiskGb: 'big' })); // bad number
     expect(loadCreateDraft()).toBeNull();
   });
 
@@ -41,7 +41,7 @@ describe('createDraft — sessionStorage round-trip (codex R1-F5: the form survi
     expect(hasCreateDraft()).toBe(false);
     saveCreateDraft(DRAFT);
     expect(hasCreateDraft()).toBe(true);
-    sessionStorage.setItem('spotctl.create.draft.v1', JSON.stringify({ v: 1, name: 'x' })); // invalid → not a draft
+    sessionStorage.setItem('idlezero.create.draft.v1', JSON.stringify({ v: 1, name: 'x' })); // invalid → not a draft
     expect(hasCreateDraft()).toBe(false);
   });
 });

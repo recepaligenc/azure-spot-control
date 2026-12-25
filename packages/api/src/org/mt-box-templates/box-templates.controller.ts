@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import type { BoxTemplateV1, CreateAttemptStatusResolvedV1, MarkAttemptCheckedResultV1 } from '@spot/contracts';
+import type { BoxTemplateV1, CreateAttemptStatusResolvedV1, MarkAttemptCheckedResultV1 } from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';

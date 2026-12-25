@@ -1,4 +1,4 @@
-import { SIZE_CATALOG, CREATE_BOX_SIZES, HOURS_PER_MONTH, monthly247, SIZE_PRICE_DISCLOSURE } from '@spot/contracts';
+import { SIZE_CATALOG, CREATE_BOX_SIZES, HOURS_PER_MONTH, monthly247, SIZE_PRICE_DISCLOSURE } from '@idlezero/contracts';
 import { pickRate } from './retail-prices.service';
 
 describe('M15 size pricing (C3)', () => {

@@ -18,6 +18,7 @@
  */
 import { Injectable, Optional } from '@nestjs/common';
 import type { AccountRefV1, IdentityModelV1, ProviderCredentialV1 } from '../provider-seam';
+import { INSTALLED_NAMES, type NameGeneration } from '../../azure/ownership-names';
 
 /** What the customer must configure for the GCP runtime identity — the onboarding/UI descriptor (design §4.1). */
 export interface GcpIdentityDescriptor {
@@ -124,6 +125,8 @@ export const mockStsExchange: GcpStsExchange = ({
   return { accessToken: `mock-wif-token:${scopeId}`, expiresAt };
 };
 
+const mockIssuerGeneration = (email: string | null | undefined): NameGeneration => (email?.startsWith(INSTALLED_NAMES[2].gcpServiceAccount) ? 2 : 1);
+
 @Injectable()
 export class GcpIdentityModel implements IdentityModelV1 {
   /** The vendor mints its OWN tenant-specific OIDC assertion per account (issuer = vendor IdP). It stamps the account's
@@ -131,7 +134,7 @@ export class GcpIdentityModel implements IdentityModelV1 {
   private mintVendorAssertion(account: AccountRefV1): VendorOidcAssertion {
     return {
       aud: account.wifOidcAudience ?? '',
-      iss: 'https://idp.spot-gatekeeper.internal',
+      iss: INSTALLED_NAMES[mockIssuerGeneration(account.gcpServiceAccountEmail)].gcpMockIssuer,
       sub: `vendor-principal/${account.accountScopeId}`,
     };
   }

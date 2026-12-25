@@ -51,7 +51,7 @@ describe('machine-route classifier (§3.4)', () => {
     '/api/auth/register',
           // LEGACY-SESSION surfaces (cookie-auth'd + CSRF'd by the API itself, NOT @Public): they stay on the
     // passthrough lane so the legacy (non-Keycloak) login flow keeps working through the edge — the SPA
-    // restores a legacy session via GET /me and ends it via POST /logout with the api's spot.sid cookie
+    // restores a legacy session via GET /me and ends it via POST /logout with the api's idlezero.sid cookie
     // (codex round-1 blocking finding: forcing these onto the BFF user lane broke that coexistence).
     '/api/auth/me',
     '/api/auth/logout',

@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import type { AssistantSettingsV1, AssistantTopicV1 } from '@spot/contracts';
+import type { AssistantSettingsV1, AssistantTopicV1 } from '@idlezero/contracts';
 import { ASSISTANT_SETTINGS_DEFAULTS } from '../../../../contracts/src/m-assistant';
 import type { OrgContext } from '../org.service';
 import { SOURCE_ROLES, runTool, validateActions, type AssistantReadPort, type AssistantVmRef, type ToolScope } from './assistant-tools';

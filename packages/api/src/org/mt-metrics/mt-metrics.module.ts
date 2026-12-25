@@ -1,5 +1,5 @@
 import { Controller, Get, Injectable, Module, Query, UseGuards } from '@nestjs/common';
-import type { SpotMetrics } from '@spot/contracts';
+import type { SpotMetrics } from '@idlezero/contracts';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRolesGuard } from '../org-roles.guard';
 import { CurrentOrg } from '../current-org.decorator';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { operationWords, ownershipRefusalOf, ownershipActionBlock, refusalWords, unconfirmedWords, utcClock } from './ownershipOperation';
-import type { OwnershipOperationViewV1 } from '@spot/contracts';
+import type { OwnershipOperationViewV1 } from '@idlezero/contracts';
 
 const err = (status: unknown, body: unknown) => Object.assign(new Error('x'), { status, body });
 const view = (over: Partial<OwnershipOperationViewV1> = {}): OwnershipOperationViewV1 =>

@@ -1,3 +1,6 @@
+import { X509Certificate } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ForbiddenException } from '@nestjs/common';
 import { CloudConnectionsService } from './cloud-connections.service';
 import { CloudConnectionsRepo, type CloudConnectionDoc, type GcpSigningBinding } from './cloud-connections.repo';
@@ -8,6 +11,7 @@ import type { GcpWorkloadAssertion } from '../../providers/gcp/gcp-workload-asse
 import type { ConnectionArtifactsService } from '../mt-onboarding/connection-artifacts.service';
 import type { MongoAuditRepo } from '../repos/audit.repo';
 import type { CloudInventoryV1, CloudVmDetailsV1 } from '../../../../contracts/src/cloud-connections';
+import { updatedInstallationGuard } from '../new-names/test-fakes';
 
 const ctx: OrgContext = { orgId: 'org1', userId: 'u1', role: 'org-admin', subtreeIds: ['org1'] };
 const id = 'cc' + '1'.repeat(24);
@@ -49,7 +53,7 @@ function harness() {
   const audit = { append: jest.fn(async (_c: OrgContext, _entry: { action: string; detail: string; providerEventId?: string }) => undefined) };
   const orgs = {resolveContext:jest.fn(async()=>ctx)};
   const service = new CloudConnectionsService(repo as unknown as CloudConnectionsRepo, factory as unknown as CloudConnectionFactory, aws as unknown as AwsLiveSdk,
-    assertion as unknown as GcpWorkloadAssertion, artifacts as unknown as ConnectionArtifactsService, audit as unknown as MongoAuditRepo, orgs as unknown as OrgService);
+    assertion as unknown as GcpWorkloadAssertion, artifacts as unknown as ConnectionArtifactsService, audit as unknown as MongoAuditRepo, orgs as unknown as OrgService, updatedInstallationGuard());
   return { service, repo, factory, aws, assertion, artifacts, audit, docs, base, orgs };
 }
 describe('live cloud connection lifecycle and tenant boundary', () => {
@@ -68,7 +72,7 @@ describe('live cloud connection lifecycle and tenant boundary', () => {
     const h = harness(); const result = await h.service.create(ctx, { provider: 'gcp', name: 'Google', projectId: 'customer-project', projectNumber: '123456789012' });
     const doc = h.docs.get(`${ctx.orgId}:${result.id}`)!;
     expect(doc.gcp).toMatchObject({ subject: `${ctx.orgId}:${result.id}`, issuer: 'https://gateway.test/oidc/cloud', projectNumber: '123456789012' });
-    expect(doc.gcp!.serviceAccount).toMatch(/^spot-inv-[a-f0-9]+@customer-project\.iam\.gserviceaccount\.com$/);
+    expect(doc.gcp!.serviceAccount).toMatch(/^idlezero-inv-[a-f0-9]+@customer-project\.iam\.gserviceaccount\.com$/);
     expect(doc.gcp!.audience).toContain('/projects/123456789012/locations/global/workloadIdentityPools/');
   });
   it.each(['cn-north-1', 'us-gov-west-1', 'not-a-region'])('rejects unsupported/malformed AWS region %s before persistence', async region => {
@@ -123,6 +127,12 @@ describe('live cloud connection lifecycle and tenant boundary', () => {
     expect(JSON.stringify(h.audit.append.mock.calls)).not.toContain('secret-access-token');
     h.assertion.publicJwks.mockImplementation(() => { throw new Error('private key malformed'); });
     expect(h.service.readiness().gcp).toEqual({ configured: false, reason: 'issuer-unconfigured' });
+  });
+  it('readiness reports when the app AWS certificate ends', () => {
+    const cert = join(__dirname, '../../providers/aws/__fixtures__/client-certificate.pem'), before = process.env.AWS_IDENTITY_CERTIFICATE_FILE;
+    process.env.AWS_IDENTITY_CERTIFICATE_FILE = cert;
+    try { expect(harness().service.readiness().aws).toEqual({ configured: true, reason: null, certificateExpiresAt: new Date(new X509Certificate(readFileSync(cert)).validTo).toISOString() }); }
+    finally { if (before === undefined) delete process.env.AWS_IDENTITY_CERTIFICATE_FILE; else process.env.AWS_IDENTITY_CERTIFICATE_FILE = before; }
   });
   it('a transient audit failure must not permanently lose the first-inventory metric on retry', async () => {
     const h = harness(); let fail = true; const delivered: string[] = [];

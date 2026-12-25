@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { armFetch } from '../azure/arm-fetch';
-import type { RegionV1 } from '@spot/contracts';
+import type { RegionV1 } from '@idlezero/contracts';
 // VALUE imports via the relative contract file (repo convention — runtime bare-specifier value require would fail).
 import { CREATE_BOX_REGIONS, regionLabel } from '../../../contracts/src/m12-create-box';
 import { AzureComputeService } from '../azure/azure-compute.service';

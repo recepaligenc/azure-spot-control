@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Optional } from '@nestjs/common';
-import type { Health, SystemHealth } from '@spot/contracts';
+import type { Health, SystemHealth } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { Public } from '../../auth/public.decorator';
 import { Roles } from '../../auth/roles.decorator';

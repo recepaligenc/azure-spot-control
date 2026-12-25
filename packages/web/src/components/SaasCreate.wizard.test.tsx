@@ -5,7 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { handle, resetMockState, setRole, setScenario } from '@spot/web-mock';
+import { handle, resetMockState, setRole, setScenario } from '@idlezero/web-mock';
 import { AuthContext } from '../auth';
 import { api } from '../api';
 import { installMockFetch } from '../test-utils';
@@ -240,7 +240,7 @@ describe('the guided "New machine" wizard (UI-P1-003 W6, Mock 2)', () => {
     expect(screen.getByText('wake-one.acme.dev')).toBeInTheDocument(); // the result screen's wake address
     expect(screen.queryByText('Wake address not set')).toBeNull();
     const box = boxes().find((b) => b.name === 'wake-one') as { azureId?: string } | undefined;
-    const acme = (handle('GET', '/mt/domains', undefined).body as Array<{ id: string; boxes: Array<{ host: string; boxAzureId: string }> }>).find((d) => d.id === 'd1')!;
+    const acme = (handle('GET', '/v1/mt/domains', undefined).body as Array<{ id: string; boxes: Array<{ host: string; boxAzureId: string }> }>).find((d) => d.id === 'd1')!;
     expect(acme.boxes).toContainEqual(expect.objectContaining({ host: 'wake-one.acme.dev', boxAzureId: box?.azureId }));
   });
 

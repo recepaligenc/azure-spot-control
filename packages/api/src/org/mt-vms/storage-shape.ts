@@ -19,7 +19,7 @@
  * The input is the ALREADY-NORMALISED `VmDisk[]` the disk service returns — not a raw ARM VM. Reading the raw ARM
  * shape here would be a second, drifting copy of a mapping that already exists one layer down (§1.4).
  */
-import type { VmDisk } from '@spot/contracts';
+import type { VmDisk } from '@idlezero/contracts';
 
 export interface StorageShape {
   /** `null` = no managed OS disk (an EPHEMERAL/local one) — a measurement, not "unknown". It bills nothing. */

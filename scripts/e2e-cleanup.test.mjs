@@ -29,7 +29,7 @@ function run(t, overrides = {}) {
   copyFileSync(join(here, 'e2e.sh'), join(root, 'scripts/e2e.sh'));
   const yarn = join(root, 'fake-yarn.cjs'), docker = join(root, 'fake-docker.cjs'), record = join(root, 'cleanup.json');
   writeFileSync(yarn, `const fs=require('node:fs');const a=process.argv.slice(2);const f=a.find(v=>v.startsWith('--outputFile='))?.slice(13);if(!f)throw Error('Missing real runner summary');const failed=process.env.E2E_FIXTURE_YARN_FAIL==='1';fs.writeFileSync(f,JSON.stringify({numPassedTests:failed?0:1,numFailedTests:failed?1:0}));process.exitCode=failed?9:0;`);
-  writeFileSync(docker, `const fs=require('node:fs'),vm=require('node:vm');(async()=>{const args=process.argv.slice(2);const base=process.env.MONGO_DB;const names=[base,base+'_w1',base+'_w2_mt',base+'_w3_interactive',base+'_w3_factord',base+'_w1x',base+'_backup','spotctl_e2e_0000000000000000_w1_mt','spotctl'];const completed=[];if(process.env.E2E_FIXTURE_DOCKER_FAIL==='1'){fs.writeFileSync(process.env.E2E_FIXTURE_RECORD,JSON.stringify({args:args.slice(0,5),completed}));process.exitCode=7;return;}const db={adminCommand:()=>({databases:names.map(name=>({name}))}),getSiblingDB:name=>({dropDatabase:async()=>{await new Promise(r=>setTimeout(r,5));completed.push(name);return{ok:1};}})};await vm.runInNewContext(args[args.indexOf('--eval')+1],{db,print:()=>{}});fs.writeFileSync(process.env.E2E_FIXTURE_RECORD,JSON.stringify({base,args:args.slice(0,5),completed:[...completed]}));})().catch(e=>{console.error(e);process.exitCode=1;});`);
+  writeFileSync(docker, `const fs=require('node:fs'),vm=require('node:vm');(async()=>{const args=process.argv.slice(2);const base=process.env.MONGO_DB;const names=[base,base+'_w1',base+'_w2_mt',base+'_w3_interactive',base+'_w3_factord',base+'_w1x',base+'_backup','idlezero_e2e_0000000000000000_w1_mt','idlezero'];const completed=[];if(process.env.E2E_FIXTURE_DOCKER_FAIL==='1'){fs.writeFileSync(process.env.E2E_FIXTURE_RECORD,JSON.stringify({args:args.slice(0,5),completed}));process.exitCode=7;return;}const db={adminCommand:()=>({databases:names.map(name=>({name}))}),getSiblingDB:name=>({dropDatabase:async()=>{await new Promise(r=>setTimeout(r,5));completed.push(name);return{ok:1};}})};await vm.runInNewContext(args[args.indexOf('--eval')+1],{db,print:()=>{}});fs.writeFileSync(process.env.E2E_FIXTURE_RECORD,JSON.stringify({base,args:args.slice(0,5),completed:[...completed]}));})().catch(e=>{console.error(e);process.exitCode=1;});`);
   const child = spawnSync('/bin/bash', ['-c', commands, 'fixture', join(root, 'scripts/e2e.sh')], {
     cwd: root, encoding: 'utf8', timeout: 20000,
     env: { ...process.env, MONGO_URI: 'mongodb://127.0.0.1:27018/test?directConnection=true', MONGO_DB_OVERRIDE: '',
@@ -43,7 +43,7 @@ function run(t, overrides = {}) {
 
 test('cleanup awaits every owned worker/derived database and never selects a neighbouring run or arbitrary suffix', t => {
   const r = run(t); assert.equal(r.code, 0, r.output); assert.ok(r.record, r.output);
-  assert.match(r.record.base, /^spotctl_e2e_[a-f0-9]{16}$/);
+  assert.match(r.record.base, /^idlezero_e2e_[a-f0-9]{16}$/);
   assert.deepEqual(r.record.completed, ['', '_w1', '_w2_mt', '_w3_interactive', '_w3_factord'].map(s => r.record.base + s));
   assert.equal(r.record.args[1], 'spotctl-mongo');
 });

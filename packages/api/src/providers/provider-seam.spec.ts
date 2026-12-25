@@ -1,7 +1,7 @@
 /**
  * Contract-sanity for the shared provider seam (provider-seam.ts). These are TYPE-ONLY interfaces, so the spec
  * is a compile-time + structural contract: it proves (1) the seam is cloud-agnostic (no native noun leaks into a
- * canonical type), (2) the canonical enums are the SINGLE source of truth (re-exported from @spot/contracts, not
+ * canonical type), (2) the canonical enums are the SINGLE source of truth (re-exported from @idlezero/contracts, not
  * forked here — DOMAIN §4 anti-collapse), (3) the four seams have the exact extracted shape, and (4) the
  * credential union carries USABLE per-cloud material (never a phantom marker).
  *
@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { WAKE_OPERATOR_ACTION, LIFECYCLE_KINDS } from '@spot/contracts';
+import { WAKE_OPERATOR_ACTION, LIFECYCLE_KINDS } from '@idlezero/contracts';
 
 // The canonical spot classes, derived from the single source of truth (the WAKE_OPERATOR_ACTION record is keyed
 // by every SpotBlockClass — there is no separate runtime array, so the record's keys ARE the enum at runtime).
@@ -40,7 +40,7 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ?
 type Expect<T extends true> = T;
 
 describe('provider-seam — cloud-agnostic shared contract', () => {
-  it('re-exports SpotBlockClass / LifecycleKind from @spot/contracts (single source of truth, no fork)', () => {
+  it('re-exports SpotBlockClass / LifecycleKind from @idlezero/contracts (single source of truth, no fork)', () => {
     // Type-level: the seam's re-export IS the contracts enum (not a structurally-similar copy that could drift).
     type SeamSpotIsContractsSpot = Expect<
       Equal<SpotBlockClass, (typeof SPOT_BLOCK_CLASSES)[number]>

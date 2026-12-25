@@ -11,7 +11,7 @@ public interface ISecretSource
 }
 
 /// <summary>
-/// Reads <c>secret/data/spot-aws-adapter</c> with the adapter's scoped AppRole token, written by vault-init to the adapter's
+/// Reads <c>secret/data/idlezero-aws-adapter</c> with the adapter's scoped AppRole token, written by vault-init to the adapter's
 /// own volume as <c>SCOPED_TOKEN=…</c>, <c>VAULT_ROLE_ID=…</c>, <c>VAULT_SECRET_ID=…</c> lines (the same file shape the api
 /// reads). If the stored token is refused, it logs in again with the role id and secret id. Values are never logged.
 /// </summary>

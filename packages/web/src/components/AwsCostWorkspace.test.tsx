@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { CloudConnectionV1 } from '@spot/contracts';
+import type { CloudConnectionV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { AwsCostWorkspace } from './AwsCostWorkspace';
 const panel = vi.hoisted(() => vi.fn((props: unknown) => { void props; return <div>Saved cost panel</div>; }));

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Code, CopyButton, Group, Loader, Stack, Text } from '@mantine/core';
 import { StatusBadge } from './StatusBadge';
 import { api } from '../api';
-import type { ExpressConnectAttemptV1 } from '@spot/contracts';
+import type { ExpressConnectAttemptV1 } from '@idlezero/contracts';
 import { ALERT_A11Y } from './alert-a11y';
 import { ExpressConnectFlow, ExpressGrantProgress, SUPERSEDED_TITLE, TAKEN_OVER_TITLE, expressFailureMessage, type ExpressConnectFlowProps } from './ExpressConnectFlow';
 import { ExpressProviderResults } from './ExpressGrantReview';

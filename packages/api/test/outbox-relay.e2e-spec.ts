@@ -20,7 +20,7 @@ import type { OrgContext } from '../src/org/org.service';
 describe('durable outbox relay real Mongo/HTTP', () => {
   let app: INestApplication; let mongo: MongoService; let store: OrgStore; let repo: OutboxRelayRepo; let relay: OutboxRelayService;
   let ctx: OrgContext; let agent: ReturnType<typeof request.agent>; let csrf: string;
-  const send = jest.fn(async () => ({ topic: 'spot.domain-events.v1', partition: 0, offset: '1' }));
+  const send = jest.fn(async () => ({ topic: 'idlezero.domain-events.v1', partition: 0, offset: '1' }));
   let seq = 0;
   const rows = (orgId = ctx.orgId) => store.for(orgId).collection<RelayDoc>('outbox');
   const insert = async (invalid = false) => {

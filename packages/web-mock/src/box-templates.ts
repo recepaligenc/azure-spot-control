@@ -6,11 +6,11 @@
 // components behind the mock layer). What the mock decides on its own is only WHICH outcome a request reaches: the
 // scenario switch (scenarios.ts) — never how an outcome is shaped.
 //
-// Nothing here contacts Azure. Imports: @spot/contracts and this package's own modules only (isolation, §4.0).
+// Nothing here contacts Azure. Imports: @idlezero/contracts and this package's own modules only (isolation, §4.0).
 import type {
   CreateAttemptCompletionV1, BoxTemplateSettingsV1, BoxTemplateV1, CreateAttemptLeftoverV1, CreateAttemptResolvedByV1, CreateAttemptStateV1, CreateAttemptStatusResolvedV1,
   CreateBoxRequestV1, KeptDiskV1, KeptDisksViewV1, MarkAttemptCheckedResultV1, ScheduleInput, TemplateDataDiskV1, TemplateSettingV1, Vm,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import type { MockResult } from './handlers';
 import { audit, db, MOCK_SUBSCRIPTION_ID } from './data';
 import { diskArmId, disksFor, resourceGroupOf } from './disks';

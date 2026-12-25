@@ -6,7 +6,7 @@
 // rebuild from 2026-07-28 until 2026-08-09 — the UI could not be updated at all, and nothing said so.
 import { describe, expect, it } from 'vitest';
 import { capabilityFreshness } from './capabilityFreshness';
-import { CAP_EVIDENCE_MAX_AGE_MS_DEFAULT as MAX } from '@spot/contracts';
+import { CAP_EVIDENCE_MAX_AGE_MS_DEFAULT as MAX } from '@idlezero/contracts';
 
 const NOW = Date.parse('2026-07-27T12:00:00.000Z');
 const ago = (ms: number) => new Date(NOW - ms).toISOString();

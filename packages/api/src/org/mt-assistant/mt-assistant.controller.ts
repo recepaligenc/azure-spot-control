@@ -36,7 +36,7 @@ import type {
   AssistantThreadSummaryV1,
   AssistantThreadV1,
   AssistantTopicV1,
-} from '@spot/contracts';
+} from '@idlezero/contracts';
 import { CurrentOrg } from '../current-org.decorator';
 import { OrgContextGuard } from '../org-context.guard';
 import { OrgRoles, OrgRolesGuard } from '../org-roles.guard';

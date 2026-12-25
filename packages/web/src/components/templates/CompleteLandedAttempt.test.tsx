@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { CompleteLandedAttempt } from './CompleteLandedAttempt';
 import { api } from '../../api';
-import { handle, resetMockState, setScenario, setRole } from '@spot/web-mock';
+import { handle, resetMockState, setScenario, setRole } from '@idlezero/web-mock';
 vi.mock('../../api', () => ({ api: { mt: { vms: { attempt: vi.fn(), attempts: { verifyComplete: vi.fn(), attestComplete: vi.fn() } } } } }));
 const attempt = vi.mocked(api.mt.vms.attempt), verify = vi.mocked(api.mt.vms.attempts.verifyComplete), attest = vi.mocked(api.mt.vms.attempts.attestComplete);
 const revision = '1'.repeat(64), requestId = '5d0b9c77-61aa-4f3e-8e12-9b7a4c1d2e55';

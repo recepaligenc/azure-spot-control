@@ -5,6 +5,9 @@ import {
   upsertEnvLines,
   validateReusedPrice,
   lookupKeyFor,
+  earlierLookupKeyFor,
+  tierLabelOf,
+  pickSeededPrice,
   envVarFor,
   idempotencyKeyFor,
   retryIdempotencyKeyFor,
@@ -36,8 +39,8 @@ test('lookup keys and env vars follow the stripe.service.ts contract (both inter
     PAID_TIERS.map((t) => t.tier),
     ['standard', 'professional', 'enterprise'],
   );
-  assert.equal(lookupKeyFor('standard'), 'spotctl_standard_monthly');
-  assert.equal(lookupKeyFor('standard', 'year'), 'spotctl_standard_yearly');
+  assert.equal(lookupKeyFor('standard'), 'idlezero_standard_monthly');
+  assert.equal(lookupKeyFor('standard', 'year'), 'idlezero_standard_yearly');
   assert.equal(envVarFor('professional'), 'STRIPE_PRICE_PROFESSIONAL');
   assert.equal(envVarFor('professional', 'year'), 'STRIPE_PRICE_PROFESSIONAL_YEARLY');
 });
@@ -105,4 +108,22 @@ test('validateReusedPrice rejects wrong currency/interval/archived, warns on amo
   const drift = validateReusedPrice({ active: true, currency: 'usd', recurring: { interval: 'month' }, unit_amount: 2500 }, 1900);
   assert.equal(drift.ok, true, 'amount drift alone is not a failure');
   assert.equal(drift.warnings.length, 1);
+});
+
+test('a price seeded under the earlier name is found and reused, never seeded twice', () => {
+  assert.equal(earlierLookupKeyFor('standard'), 'spotctl_standard_monthly');
+  assert.equal(earlierLookupKeyFor('standard', 'year'), 'spotctl_standard_yearly');
+  const old = { id: 'price_1', metadata: { spotctlTier: 'standard' } };
+  const renamed = { id: 'price_1', metadata: { idlezeroTier: 'standard' } };
+  assert.deepEqual(pickSeededPrice([], 'standard'), {});
+  assert.deepEqual(pickSeededPrice([old, undefined], 'standard'), { price: old });
+  assert.deepEqual(pickSeededPrice([undefined, renamed], 'standard'), { price: renamed });
+  assert.equal(pickSeededPrice([old, old], 'standard').price, old, 'the same price under both keys is one price');
+});
+
+test('two different prices, two different tier labels, or the wrong tier stop the seed', () => {
+  assert.match(pickSeededPrice([{ id: 'price_1' }, { id: 'price_2' }], 'standard').problem, /two different prices exist/);
+  assert.match(pickSeededPrice([{ id: 'price_1', metadata: { spotctlTier: 'standard', idlezeroTier: 'enterprise' } }], 'standard').problem, /two different tier labels/);
+  assert.match(pickSeededPrice([{ id: 'price_1', metadata: { idlezeroTier: 'enterprise' } }], 'standard').problem, /is labelled enterprise/);
+  assert.deepEqual(tierLabelOf({ spotctlTier: 'standard', idlezeroTier: 'standard' }), { conflict: false, tier: 'standard' });
 });

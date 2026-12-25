@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { Document, ClientSession } from 'mongodb';
 import { performance } from 'node:perf_hooks';
-import type { StopCauseCursor, StopCauseEntry, StopCausePage, StopCauseSummary } from '@spot/contracts';
+import type { StopCauseCursor, StopCauseEntry, StopCausePage, StopCauseSummary } from '@idlezero/contracts';
 import { MongoService } from '../../mongo/mongo.service';
 import { OrgStore } from '../../org/org-store';
 import type { OrgContext } from '../../org/org.service';

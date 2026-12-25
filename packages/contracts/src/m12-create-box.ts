@@ -6,7 +6,7 @@
  * maxPrice/project) — every new field is OPTIONAL so existing callers (mock handlers, tests) are untouched.
  *
  * Money-honesty: none of these fields spends money by themselves — the LIVE ARM call is behind the server-side
- * `SPOT_ALLOW_LIVE_CREATE` gate (default OFF → mock provisioning), and the first live run is owner-triggered.
+ * `IDLEZERO_ALLOW_LIVE_CREATE` gate (default OFF → mock provisioning), and the first live run is owner-triggered.
  */
 
 // Type-only import (erased at compile — no runtime cycle) of the canonical schedule-input shape, reused as-is
@@ -216,7 +216,7 @@ export interface CreateBoxRequestV1 {
   // reference is single-use and is checked against it server-side.
   fromTemplate?: CreateFromTemplateV1;
   provisionMode?: ProvisionModeV1; // DEV per-box choice (M12-mode): 'mock' = safe mock provision (no cloud, no money);
-  // 'live' = a REAL Azure spot VM (SPENDS MONEY). The server honours 'live' ONLY when SPOT_ALLOW_LIVE_CREATE is on
+  // 'live' = a REAL Azure spot VM (SPENDS MONEY). The server honours 'live' ONLY when IDLEZERO_ALLOW_LIVE_CREATE is on
   // (else 400 — the deployment gate is the OUTER gate, this field the INNER per-box choice); 'mock' always mocks even
   // when the gate is on; OMITTED follows the gate (backward-compat). The UI offers 'live' only when the gate is on.
   // UI-P1-003 wave 6 (additive, optional): the wizard's purpose (one of BOX_ENVIRONMENTS; anything else → 400). Stored on
@@ -300,7 +300,7 @@ export interface CreateBoxResponseExtrasV1 {
   addressNotMapped?: CreateBoxAddressNotMappedV1; // UI-F-008: the asked wake address was not made (the box was)
 }
 
-/** DEV provision-mode: the per-box mock-vs-real choice, gated by the server's SPOT_ALLOW_LIVE_CREATE (design §3.1). */
+/** DEV provision-mode: the per-box mock-vs-real choice, gated by the server's IDLEZERO_ALLOW_LIVE_CREATE (design §3.1). */
 export const PROVISION_MODES = ['mock', 'live'] as const;
 export type ProvisionModeV1 = typeof PROVISION_MODES[number];
 

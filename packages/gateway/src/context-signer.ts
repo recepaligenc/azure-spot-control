@@ -7,7 +7,7 @@
  */
 import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { SignJWT, importPKCS8, type KeyLike } from 'jose';
-import type { InternalContextClaimsV1 } from '@spot/contracts';
+import type { InternalContextClaimsV1 } from '@idlezero/contracts';
 // VALUE imports from contracts go via the relative path (repo convention — tsc compiles contracts into dist;
 // a package-name value import would require() TS sources at runtime).
 import { INTERNAL_CONTEXT_AUD, INTERNAL_CONTEXT_ISS, INTERNAL_CONTEXT_TTL_S } from '../../contracts/src/gateway-context';
@@ -44,7 +44,7 @@ export class ContextSigner {
   async mint(input: MintInput): Promise<string> {
     const claims: InternalContextClaimsV1 = { v: 1, ...input };
     return new SignJWT({ ...claims })
-      .setProtectedHeader({ alg: 'ES256', kid: this.kid, typ: 'spot-internal-context+jwt' })
+      .setProtectedHeader({ alg: 'ES256', kid: this.kid, typ: 'idlezero-internal-context+jwt' })
       .setIssuer(INTERNAL_CONTEXT_ISS)
       .setAudience(INTERNAL_CONTEXT_AUD)
       .setIssuedAt()

@@ -298,7 +298,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@aws-sdk/credential-provider-process@npm:^3.972.72":
+"@aws-sdk/credential-provider-process@npm:3.972.72, @aws-sdk/credential-provider-process@npm:^3.972.72":
   version: 3.972.72
   resolution: "@aws-sdk/credential-provider-process@npm:3.972.72"
   dependencies:
@@ -1535,6 +1535,165 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@idlezero/api@workspace:packages/api":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/api@workspace:packages/api"
+  dependencies:
+    "@anthropic-ai/sdk": "npm:1.13.0"
+    "@aws-sdk/client-cost-explorer": "npm:3.1141.0"
+    "@aws-sdk/client-ec2": "npm:3.1141.0"
+    "@aws-sdk/client-sts": "npm:3.1141.0"
+    "@aws-sdk/credential-provider-process": "npm:3.972.72"
+    "@azure/arm-compute": "npm:21.4.0"
+    "@azure/arm-locks": "npm:^2.0.0"
+    "@azure/arm-monitor": "npm:^7.0.0"
+    "@azure/arm-network": "npm:^36.0.0"
+    "@azure/arm-policyinsights": "npm:^6.0.0"
+    "@azure/identity": "npm:4.4.1"
+    "@idlezero/contracts": "workspace:*"
+    "@idlezero/vault-boot": "workspace:*"
+    "@nestjs/cli": "npm:11.0.23"
+    "@nestjs/common": "npm:11.1.27"
+    "@nestjs/config": "npm:4.0.4"
+    "@nestjs/core": "npm:11.1.27"
+    "@nestjs/platform-express": "npm:11.1.27"
+    "@nestjs/schedule": "npm:5.0.1"
+    "@nestjs/schematics": "npm:11.1.0"
+    "@nestjs/testing": "npm:11.1.27"
+    "@types/cookie-parser": "npm:1.4.7"
+    "@types/dns-packet": "npm:5.6.5"
+    "@types/express": "npm:5.0.6"
+    "@types/express-session": "npm:1.18.0"
+    "@types/jest": "npm:29.5.13"
+    "@types/luxon": "npm:3.4.2"
+    "@types/node": "npm:22.7.4"
+    "@types/supertest": "npm:6.0.2"
+    argon2: "npm:0.41.1"
+    class-transformer: "npm:0.5.1"
+    class-validator: "npm:0.14.1"
+    connect-mongo: "npm:^6.0.0"
+    cookie-parser: "npm:1.4.7"
+    csrf-csrf: "npm:3.0.6"
+    dns-packet: "npm:5.6.1"
+    express-session: "npm:1.18.0"
+    helmet: "npm:8.0.0"
+    ipaddr.js: "npm:^2.4.0"
+    jest: "npm:29.7.0"
+    jose: "npm:^5.9.6"
+    kafkajs: "npm:2.2.4"
+    luxon: "npm:3.5.0"
+    mongodb: "npm:^7.8.0"
+    pg: "npm:8.21.0"
+    reflect-metadata: "npm:0.2.2"
+    rxjs: "npm:7.8.1"
+    stripe: "npm:^22.3.0"
+    supertest: "npm:7.0.0"
+    ts-jest: "npm:29.2.5"
+    ts-node: "npm:10.9.2"
+    typescript: "npm:5.6.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@idlezero/contracts@workspace:*, @idlezero/contracts@workspace:packages/contracts":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/contracts@workspace:packages/contracts"
+  languageName: unknown
+  linkType: soft
+
+"@idlezero/gateway@workspace:packages/gateway":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/gateway@workspace:packages/gateway"
+  dependencies:
+    "@idlezero/contracts": "workspace:*"
+    "@idlezero/vault-boot": "workspace:*"
+    "@types/cookie-parser": "npm:1.4.7"
+    "@types/express": "npm:5.0.6"
+    "@types/express-session": "npm:1.18.0"
+    "@types/jest": "npm:29.5.13"
+    "@types/node": "npm:22.7.4"
+    "@types/supertest": "npm:6.0.2"
+    connect-mongo: "npm:^6.0.0"
+    cookie-parser: "npm:1.4.7"
+    csrf-csrf: "npm:3.0.6"
+    express: "npm:^5.1.0"
+    express-session: "npm:1.18.0"
+    helmet: "npm:8.0.0"
+    ipaddr.js: "npm:^2.4.0"
+    jest: "npm:29.7.0"
+    jose: "npm:^5.9.6"
+    mongodb: "npm:^7.8.0"
+    openid-client: "npm:^5.7.0"
+    supertest: "npm:7.0.0"
+    ts-jest: "npm:29.2.5"
+    typescript: "npm:5.6.2"
+  languageName: unknown
+  linkType: soft
+
+"@idlezero/vault-boot@workspace:*, @idlezero/vault-boot@workspace:packages/vault-boot":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/vault-boot@workspace:packages/vault-boot"
+  dependencies:
+    "@types/jest": "npm:29.5.13"
+    "@types/node": "npm:22.7.4"
+    jest: "npm:29.7.0"
+    ts-jest: "npm:29.2.5"
+    typescript: "npm:5.6.2"
+  languageName: unknown
+  linkType: soft
+
+"@idlezero/web-mock@workspace:*, @idlezero/web-mock@workspace:packages/web-mock":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/web-mock@workspace:packages/web-mock"
+  dependencies:
+    "@idlezero/contracts": "workspace:*"
+    "@mantine/core": "npm:7.17.8"
+    "@mantine/hooks": "npm:7.17.8"
+    "@types/react": "npm:18.3.10"
+    react: "npm:18.3.1"
+    react-dom: "npm:18.3.1"
+    typescript: "npm:5.6.2"
+  peerDependencies:
+    "@mantine/core": ^7
+    react: ^18
+  languageName: unknown
+  linkType: soft
+
+"@idlezero/web@workspace:packages/web":
+  version: 0.0.0-use.local
+  resolution: "@idlezero/web@workspace:packages/web"
+  dependencies:
+    "@fontsource/nunito": "npm:^5.2.7"
+    "@idlezero/contracts": "workspace:*"
+    "@idlezero/web-mock": "workspace:*"
+    "@mantine/core": "npm:7.17.8"
+    "@mantine/dates": "npm:7.17.8"
+    "@mantine/hooks": "npm:7.17.8"
+    "@mantine/modals": "npm:7.17.8"
+    "@mantine/notifications": "npm:7.17.8"
+    "@mantine/spotlight": "npm:7.17.8"
+    "@tabler/icons-react": "npm:3.19.0"
+    "@tanstack/react-query": "npm:5.59.0"
+    "@testing-library/dom": "npm:10.4.0"
+    "@testing-library/jest-dom": "npm:6.6.3"
+    "@testing-library/react": "npm:16.0.1"
+    "@testing-library/user-event": "npm:14.5.2"
+    "@types/node": "npm:22.7.4"
+    "@types/react": "npm:18.3.10"
+    "@types/react-dom": "npm:18.3.0"
+    "@vitejs/plugin-react": "npm:4.7.0"
+    axe-core: "npm:^4.12.1"
+    dayjs: "npm:^1.11.21"
+    jsdom: "npm:27.4.0"
+    playwright-core: "npm:1.39.0"
+    react: "npm:18.3.1"
+    react-dom: "npm:18.3.1"
+    typescript: "npm:5.6.2"
+    vite: "npm:6.4.6"
+    vitest: "npm:3.2.6"
+  languageName: unknown
+  linkType: soft
+
 "@inquirer/ansi@npm:^1.0.2":
   version: 1.0.2
   resolution: "@inquirer/ansi@npm:1.0.2"
@@ -2740,164 +2899,6 @@ __metadata:
   checksum: 10c0/0e9f026e1774aa0089ebd4b67abef7215b09869bd41afc9affdd3382c91e5e3ae4daac54eb2e6b8262c5deaf37019ca7c15e77bcc4be311a69681a40ae047ab0
   languageName: node
   linkType: hard
-
-"@spot/api@workspace:packages/api":
-  version: 0.0.0-use.local
-  resolution: "@spot/api@workspace:packages/api"
-  dependencies:
-    "@anthropic-ai/sdk": "npm:1.13.0"
-    "@aws-sdk/client-cost-explorer": "npm:3.1141.0"
-    "@aws-sdk/client-ec2": "npm:3.1141.0"
-    "@aws-sdk/client-sts": "npm:3.1141.0"
-    "@azure/arm-compute": "npm:21.4.0"
-    "@azure/arm-locks": "npm:^2.0.0"
-    "@azure/arm-monitor": "npm:^7.0.0"
-    "@azure/arm-network": "npm:^36.0.0"
-    "@azure/arm-policyinsights": "npm:^6.0.0"
-    "@azure/identity": "npm:4.4.1"
-    "@nestjs/cli": "npm:11.0.23"
-    "@nestjs/common": "npm:11.1.27"
-    "@nestjs/config": "npm:4.0.4"
-    "@nestjs/core": "npm:11.1.27"
-    "@nestjs/platform-express": "npm:11.1.27"
-    "@nestjs/schedule": "npm:5.0.1"
-    "@nestjs/schematics": "npm:11.1.0"
-    "@nestjs/testing": "npm:11.1.27"
-    "@spot/contracts": "workspace:*"
-    "@spot/vault-boot": "workspace:*"
-    "@types/cookie-parser": "npm:1.4.7"
-    "@types/dns-packet": "npm:5.6.5"
-    "@types/express": "npm:5.0.6"
-    "@types/express-session": "npm:1.18.0"
-    "@types/jest": "npm:29.5.13"
-    "@types/luxon": "npm:3.4.2"
-    "@types/node": "npm:22.7.4"
-    "@types/supertest": "npm:6.0.2"
-    argon2: "npm:0.41.1"
-    class-transformer: "npm:0.5.1"
-    class-validator: "npm:0.14.1"
-    connect-mongo: "npm:^6.0.0"
-    cookie-parser: "npm:1.4.7"
-    csrf-csrf: "npm:3.0.6"
-    dns-packet: "npm:5.6.1"
-    express-session: "npm:1.18.0"
-    helmet: "npm:8.0.0"
-    ipaddr.js: "npm:^2.4.0"
-    jest: "npm:29.7.0"
-    jose: "npm:^5.9.6"
-    kafkajs: "npm:2.2.4"
-    luxon: "npm:3.5.0"
-    mongodb: "npm:^7.8.0"
-    pg: "npm:8.21.0"
-    reflect-metadata: "npm:0.2.2"
-    rxjs: "npm:7.8.1"
-    stripe: "npm:^22.3.0"
-    supertest: "npm:7.0.0"
-    ts-jest: "npm:29.2.5"
-    ts-node: "npm:10.9.2"
-    typescript: "npm:5.6.2"
-    zod: "npm:4.6.7"
-  languageName: unknown
-  linkType: soft
-
-"@spot/contracts@workspace:*, @spot/contracts@workspace:packages/contracts":
-  version: 0.0.0-use.local
-  resolution: "@spot/contracts@workspace:packages/contracts"
-  languageName: unknown
-  linkType: soft
-
-"@spot/gateway@workspace:packages/gateway":
-  version: 0.0.0-use.local
-  resolution: "@spot/gateway@workspace:packages/gateway"
-  dependencies:
-    "@spot/contracts": "workspace:*"
-    "@spot/vault-boot": "workspace:*"
-    "@types/cookie-parser": "npm:1.4.7"
-    "@types/express": "npm:5.0.6"
-    "@types/express-session": "npm:1.18.0"
-    "@types/jest": "npm:29.5.13"
-    "@types/node": "npm:22.7.4"
-    "@types/supertest": "npm:6.0.2"
-    connect-mongo: "npm:^6.0.0"
-    cookie-parser: "npm:1.4.7"
-    csrf-csrf: "npm:3.0.6"
-    express: "npm:^5.1.0"
-    express-session: "npm:1.18.0"
-    helmet: "npm:8.0.0"
-    ipaddr.js: "npm:^2.4.0"
-    jest: "npm:29.7.0"
-    jose: "npm:^5.9.6"
-    mongodb: "npm:^7.8.0"
-    openid-client: "npm:^5.7.0"
-    supertest: "npm:7.0.0"
-    ts-jest: "npm:29.2.5"
-    typescript: "npm:5.6.2"
-  languageName: unknown
-  linkType: soft
-
-"@spot/vault-boot@workspace:*, @spot/vault-boot@workspace:packages/vault-boot":
-  version: 0.0.0-use.local
-  resolution: "@spot/vault-boot@workspace:packages/vault-boot"
-  dependencies:
-    "@types/jest": "npm:29.5.13"
-    "@types/node": "npm:22.7.4"
-    jest: "npm:29.7.0"
-    ts-jest: "npm:29.2.5"
-    typescript: "npm:5.6.2"
-  languageName: unknown
-  linkType: soft
-
-"@spot/web-mock@workspace:*, @spot/web-mock@workspace:packages/web-mock":
-  version: 0.0.0-use.local
-  resolution: "@spot/web-mock@workspace:packages/web-mock"
-  dependencies:
-    "@mantine/core": "npm:7.17.8"
-    "@mantine/hooks": "npm:7.17.8"
-    "@spot/contracts": "workspace:*"
-    "@types/react": "npm:18.3.10"
-    react: "npm:18.3.1"
-    react-dom: "npm:18.3.1"
-    typescript: "npm:5.6.2"
-  peerDependencies:
-    "@mantine/core": ^7
-    react: ^18
-  languageName: unknown
-  linkType: soft
-
-"@spot/web@workspace:packages/web":
-  version: 0.0.0-use.local
-  resolution: "@spot/web@workspace:packages/web"
-  dependencies:
-    "@fontsource/nunito": "npm:^5.2.7"
-    "@mantine/core": "npm:7.17.8"
-    "@mantine/dates": "npm:7.17.8"
-    "@mantine/hooks": "npm:7.17.8"
-    "@mantine/modals": "npm:7.17.8"
-    "@mantine/notifications": "npm:7.17.8"
-    "@mantine/spotlight": "npm:7.17.8"
-    "@spot/contracts": "workspace:*"
-    "@spot/web-mock": "workspace:*"
-    "@tabler/icons-react": "npm:3.19.0"
-    "@tanstack/react-query": "npm:5.59.0"
-    "@testing-library/dom": "npm:10.4.0"
-    "@testing-library/jest-dom": "npm:6.6.3"
-    "@testing-library/react": "npm:16.0.1"
-    "@testing-library/user-event": "npm:14.5.2"
-    "@types/node": "npm:22.7.4"
-    "@types/react": "npm:18.3.10"
-    "@types/react-dom": "npm:18.3.0"
-    "@vitejs/plugin-react": "npm:4.7.0"
-    axe-core: "npm:^4.12.1"
-    dayjs: "npm:^1.11.21"
-    jsdom: "npm:27.4.0"
-    playwright-core: "npm:1.39.0"
-    react: "npm:18.3.1"
-    react-dom: "npm:18.3.1"
-    typescript: "npm:5.6.2"
-    vite: "npm:6.4.6"
-    vitest: "npm:3.2.6"
-  languageName: unknown
-  linkType: soft
 
 "@tabler/icons-react@npm:3.19.0":
   version: 3.19.0

@@ -4,8 +4,8 @@ import {
   Textarea, Tooltip,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import type { LiveVmSizeV1, SelectedSizePriceV1, VmDisk, VmSnapshot } from '@spot/contracts';
-import { EXPRESS_EXCLUDED_BUNDLES } from '@spot/contracts';
+import type { LiveVmSizeV1, SelectedSizePriceV1, VmDisk, VmSnapshot } from '@idlezero/contracts';
+import { EXPRESS_EXCLUDED_BUNDLES } from '@idlezero/contracts';
 import { api, type MtVm, type VmNetwork } from '../api';
 import { TypedNameConfirm } from './TypedNameConfirm';
 import { ALERT_A11Y } from './alert-a11y';

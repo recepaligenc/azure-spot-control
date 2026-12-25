@@ -1,7 +1,7 @@
 import { CompleteLandedAttempt } from './CompleteLandedAttempt';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Group, List, Loader, Stack, Text } from '@mantine/core';
-import type { CreateAttemptStatusV1 } from '@spot/contracts';
+import type { CreateAttemptStatusV1 } from '@idlezero/contracts';
 import { ApiError, api } from '../../api';
 import { journalVerdict, type CreateJournalV1 } from '../../lib/createJournal';
 import { ALERT_A11Y } from '../alert-a11y';

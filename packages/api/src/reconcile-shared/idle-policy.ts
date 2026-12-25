@@ -27,16 +27,16 @@ import type { EffectiveDesired, Now } from './desired-state';
 
 /** What the box is for — distinct idle/health/eviction semantics per type (DOMAIN §10). */
 /**
- * RE-EXPORTED from `@spot/contracts` (2026-08-31) — it was declared here AND there, identically. Two
+ * RE-EXPORTED from `@idlezero/contracts` (2026-08-31) — it was declared here AND there, identically. Two
  * declarations of one shape drift by construction, and this codebase paid for that twice in a week. The
  * name still imports from here, so no consumer moves; there is simply one definition.
  */
-import type { WorkloadType } from '@spot/contracts';
+import type { WorkloadType } from '@idlezero/contracts';
 export type { WorkloadType };
 
 /** Where the activity signal came from. `agent` = high-fidelity in-VM; `coarse` = host metrics. */
 /**
- * RENAMED from `IdleSignalSource` (2026-08-31). `@spot/contracts` exports `IdleSignalSource`, meaning something
+ * RENAMED from `IdleSignalSource` (2026-08-31). `@idlezero/contracts` exports `IdleSignalSource`, meaning something
  * DIFFERENT — it includes `'none'`, because the wire has to REPORT that no signal existed. This one is the
  * policy's input, where a signal that does not exist is not a kind of signal; the absence is handled before the
  * decision is reached. Two different things wearing one name is worse than either name being ugly: a reader who

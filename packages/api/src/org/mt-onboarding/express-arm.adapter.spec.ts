@@ -56,7 +56,7 @@ afterEach(() => { (globalThis as { fetch: unknown }).fetch = realFetch; });
 
 it.each(['dataActions','notDataActions'])('refuses existing roles with unreviewed %s without issuing a PUT',async(field)=>{
   const old=process.env.ALLOW_LIVE_ROLE_GRANT;process.env.ALLOW_LIVE_ROLE_GRANT='true';
-  const scope=`/subscriptions/${SUB}/resourceGroups/rg-prod`,spec=expressRoleDefinition(scope);
+  const scope=`/subscriptions/${SUB}/resourceGroups/rg-prod`,spec=expressRoleDefinition(scope, 1);
   try {
     const {calls}=stubFetch([{match:'roleAssignments/',status:404,body:{}},{match:'roleDefinitions/',body:{properties:{permissions:[{actions:spec.actions,notActions:spec.notActions,[field]:['Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read']}],assignableScopes:spec.assignableScopes}}}]);
     await expect(port().grant('o','a',scope)).rejects.toThrow(/differs from the approved preview/);
@@ -624,10 +624,10 @@ describe('the WRITE is built, and gated', () => {
         ['PUT', NEW_GRANT_IDS.machineDefinition], ['PUT', NEW_GRANT_IDS.machineAssignment],
         ['PUT', NEW_GRANT_IDS.readerDefinition], ['PUT', NEW_GRANT_IDS.readerAssignment],
       ]);
-      expect(writes[0].body).toMatchObject({ properties: { roleName: expressRoleDefinition(RG_SCOPE).roleName,
-        permissions: [{ actions: [...expressRoleDefinition(RG_SCOPE).actions], notActions: [] }], assignableScopes: [RG_SCOPE] } });
-      expect(writes[2].body).toMatchObject({ properties: { roleName: expressCostRoleDefinition(SUB).roleName,
-        permissions: [{ actions: [...expressCostRoleDefinition(SUB).actions], notActions: [] }], assignableScopes: [`/subscriptions/${SUB}`] } });
+      expect(writes[0].body).toMatchObject({ properties: { roleName: expressRoleDefinition(RG_SCOPE, 1).roleName,
+        permissions: [{ actions: [...expressRoleDefinition(RG_SCOPE, 1).actions], notActions: [] }], assignableScopes: [RG_SCOPE] } });
+      expect(writes[2].body).toMatchObject({ properties: { roleName: expressCostRoleDefinition(SUB, 1).roleName,
+        permissions: [{ actions: [...expressCostRoleDefinition(SUB, 1).actions], notActions: [] }], assignableScopes: [`/subscriptions/${SUB}`] } });
       // Every new object is read after its write; a successful PUT alone cannot prove the grant.
       for (const write of writes) {
         expect(calls.slice(calls.indexOf(write) + 1).some(c => c.method === 'GET' && c.path === write.path)).toBe(true);
@@ -647,7 +647,7 @@ describe('the WRITE is built, and gated', () => {
 
     it('refuses a conflicting v3 reader definition without changing any existing grant', async () => {
       const { calls, resources, protectedSnapshot, snapshotProtected } = stubStoredLegacyGrants();
-      const reader = expressCostRoleDefinition(SUB);
+      const reader = expressCostRoleDefinition(SUB, 1);
       resources.set(NEW_GRANT_IDS.readerDefinition, storedDefinition({ ...reader, actions: [...reader.actions, 'Microsoft.Compute/virtualMachines/read'] }));
       await expect(port().grant('o1', 'a1', RG_SCOPE)).rejects.toMatchObject({ kind: 'refused', stage: 'role-definition' });
       expect(calls.filter(c => c.method !== 'GET').map(c => c.path)).toEqual([NEW_GRANT_IDS.machineDefinition, NEW_GRANT_IDS.machineAssignment]);
@@ -659,7 +659,7 @@ describe('the WRITE is built, and gated', () => {
       const { resources, protectedSnapshot, snapshotProtected } = stubStoredLegacyGrants();
       const conflictingAssignment = { properties: { scope: `/subscriptions/${SUB}`,
         principalId: 'cccccccc-9999-9999-9999-999999999999', roleDefinitionId: NEW_GRANT_IDS.readerDefinition } };
-      resources.set(NEW_GRANT_IDS.readerDefinition, storedDefinition(expressCostRoleDefinition(SUB)));
+      resources.set(NEW_GRANT_IDS.readerDefinition, storedDefinition(expressCostRoleDefinition(SUB, 1)));
       resources.set(NEW_GRANT_IDS.readerAssignment, conflictingAssignment);
       await expect(port().grant('o1', 'a1', RG_SCOPE)).rejects.toMatchObject({ kind: 'refused', stage: 'role-assignment' });
       expect(resources.get(NEW_GRANT_IDS.readerAssignment)).toEqual(conflictingAssignment);
@@ -716,8 +716,8 @@ describe('the WRITE is built, and gated', () => {
 // Literal pre-upgrade identities prevent a production naming change from silently changing the seeded grants.
 const NEW_GRANT_IDS = (() => {
   const rg = `/subscriptions/${SUB}/resourceGroups/rg-prod`, sub = `/subscriptions/${SUB}`;
-  const machineDefinition = `${rg}/providers/Microsoft.Authorization/roleDefinitions/${assignmentIdFor(rg, 'role-definition', expressRoleDefinition(rg).roleName)}`;
-  const readerDefinition = `${sub}/providers/Microsoft.Authorization/roleDefinitions/${assignmentIdFor(sub, 'role-definition', expressCostRoleDefinition(SUB).roleName)}`;
+  const machineDefinition = `${rg}/providers/Microsoft.Authorization/roleDefinitions/${assignmentIdFor(rg, 'role-definition', expressRoleDefinition(rg, 1).roleName)}`;
+  const readerDefinition = `${sub}/providers/Microsoft.Authorization/roleDefinitions/${assignmentIdFor(sub, 'role-definition', expressCostRoleDefinition(SUB, 1).roleName)}`;
   return {
     machineDefinition, readerDefinition,
     machineAssignment: `${rg}/providers/Microsoft.Authorization/roleAssignments/${assignmentIdFor(rg, PRINCIPAL, machineDefinition)}`,

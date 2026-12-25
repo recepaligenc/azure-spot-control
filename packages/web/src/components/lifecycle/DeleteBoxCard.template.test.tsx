@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
-import type { BoxOperationV1, SavedSshKeyV1, VmDisk } from '@spot/contracts';
+import type { BoxOperationV1, SavedSshKeyV1, VmDisk } from '@idlezero/contracts';
 
 vi.mock('../../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api')>()), // keep ApiError

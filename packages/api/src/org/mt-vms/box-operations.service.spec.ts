@@ -10,7 +10,7 @@ import { BoxActivityRegistry } from './box-activity-registry';
 import { BoxOperationsService, createIdOf } from './box-operations.service';
 
 const ctx = { orgId: 'o1', userId: 'u1' } as OrgContext;
-const NONCE = 'n-org-1';
+const NONCE = 'naaaaaaaaaaaaaaaaaaaaaaaa';
 const VM_ID = '/subscriptions/sub-1/resourceGroups/spot-rg/providers/Microsoft.Compute/virtualMachines/box';
 const DATA_ID = '/subscriptions/sub-1/resourceGroups/spot-rg/providers/Microsoft.Compute/disks/box-data';
 const ACCT = { _id: 'a1', subscriptionId: 'sub-1', scopeRg: null, spOrgNonce: NONCE };

@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { ClientSession, Document } from 'mongodb';
-import type { DomainEventV1 } from '@spot/contracts';
+import type { DomainEventV1 } from '@idlezero/contracts';
 import { MongoService } from '../mongo/mongo.service';
 import { OrgStore } from '../org/org-store';
 import type { OrgContext } from '../org/org.service';

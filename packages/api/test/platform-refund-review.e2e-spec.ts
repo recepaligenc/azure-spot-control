@@ -8,7 +8,7 @@ import { AuthService } from '../src/auth/auth.service';
 import { StripeService } from '../src/billing/stripe.service';
 import { StripeWebhookController } from '../src/billing/billing.controller';
 import { PlatformBillingController, type PlatformRefundDoc } from '../src/billing/platform-billing.controller';
-import type { RefundDecisionConfirmV1, RefundHoldReviewV1, RefundReviewRequestV1 } from '@spot/contracts';
+import type { RefundDecisionConfirmV1, RefundHoldReviewV1, RefundReviewRequestV1 } from '@idlezero/contracts';
 import { seedUser } from './seed-user';
 import { assertMongoIfRequired, mongoRequired, localTestMongoPort } from './mongo-guard';
 
@@ -50,8 +50,8 @@ describeMongo('R5 held refund review HTTP + Mongo', () => {
   beforeAll(async () => {
     // No new suite is allowed to run against a developer/application database.
     const uri = new URL(process.env.MONGO_URI ?? '');
-    const local = uri.port === localTestMongoPort() && /^spotctl_e2e_[a-f0-9]{16}_w\d+$/.test(process.env.MONGO_DB ?? '');
-    const ci = process.env.CI === 'true' && uri.port === '27017' && /^spotctl_test_w\d+$/.test(process.env.MONGO_DB ?? '');
+    const local = uri.port === localTestMongoPort() && /^idlezero_e2e_[a-f0-9]{16}_w\d+$/.test(process.env.MONGO_DB ?? '');
+    const ci = process.env.CI === 'true' && uri.port === '27017' && /^idlezero_test_w\d+$/.test(process.env.MONGO_DB ?? '');
     if (process.env.NODE_ENV !== 'test' || uri.protocol !== 'mongodb:' || !['localhost', '127.0.0.1'].includes(uri.hostname) || uri.username || uri.password || !(local || ci)) throw new Error('Use the isolated e2e wrapper or explicit CI worker');
     stripe = Object.assign(Object.create(StripeService.prototype) as StripeService, { stripe: sdk, webhookSecret: 'fixture-only', priceMap: {}, intervalMap: {} });
     const mod = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(StripeService).useValue(stripe).compile();

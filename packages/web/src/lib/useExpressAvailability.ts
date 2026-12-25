@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ExpressAvailabilityV1 } from '@spot/contracts';
+import type { ExpressAvailabilityV1 } from '@idlezero/contracts';
 import { api } from '../api';
 import { readExpressAvailability } from '../ui-model/expressAvailability';
 

@@ -12,6 +12,9 @@
   "setupFiles": [
     "<rootDir>/test/jest-e2e.setup.ts"
   ],
+  "setupFilesAfterEnv": [
+    "<rootDir>/test/jest-e2e.new-names.ts"
+  ],
   "testEnvironment": "node",
   "maxWorkers": 1,
   "workerIdleMemoryLimit": "2048MB",

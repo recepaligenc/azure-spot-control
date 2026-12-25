@@ -1,4 +1,4 @@
-import type { CreateEventSourceRequestV1 } from '@spot/contracts';
+import type { CreateEventSourceRequestV1 } from '@idlezero/contracts';
 import { describe, expect, it } from 'vitest';
 import { AUTH_LOGIN_ORDER, AZURE_CONNECTION_ORDER, SP_WIZARD_STEPS, isSubsequenceOf , EVENT_SOURCE_KEYS, EVENT_SOURCE_LABELS, EVENT_SOURCE_DEPENDENCIES, respectsEventSourceDependencies } from './clusters';
 

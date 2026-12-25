@@ -1,4 +1,4 @@
-import { resolveBillingInterval } from '@spot/contracts';
+import { resolveBillingInterval } from '@idlezero/contracts';
 
 /**
  * §2 core 2 (commercial integrity): the invariant test for the period rule the owner set on 2026-09-24 —

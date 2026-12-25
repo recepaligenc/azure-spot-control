@@ -3,7 +3,7 @@
 # keycloak-env (one-shot, Wave V3 — design/VAULT-SENSITIVE-KEYS-PLAN.md §6)
 # Renders PER-CONSUMER env files from Vault so the non-Vault-aware Keycloak stack (keycloak / its postgres /
 # keycloak-config-cli) boots on Vault-sourced credentials with no plaintext secret in compose env or .env.
-# - Auth: the SCOPED spot-keycloak AppRole token (own mount /vault-kc) — reads ONLY spot-keycloak + spot-oidc.
+# - Auth: the SCOPED idlezero-keycloak AppRole token (own mount /vault-kc) — reads ONLY idlezero-keycloak + idlezero-oidc.
 # - Values are BASE64-encoded in the files (KEY_B64=...); the per-image entrypoint wrappers decode them —
 #   no shell interpretation of arbitrary adopted values, ever (quotes/$/backticks/newlines all safe).
 # - Each consumer gets its OWN file on its OWN volume (the volume mount is the isolation boundary), written
@@ -12,8 +12,8 @@
 # ============================================================
 set -e
 export VAULT_ADDR="${VAULT_ADDR:-http://vault:8200}"
-TOKEN=$(sed -n 's/^SCOPED_TOKEN=//p' /vault-kc/spot-keycloak-token.txt 2>/dev/null || true)
-[ -z "$TOKEN" ] && { echo "FATAL: no scoped spot-keycloak token — vault-init must run first"; exit 1; }
+TOKEN=$(sed -n 's/^SCOPED_TOKEN=//p' /vault-kc/idlezero-keycloak-token.txt 2>/dev/null || true)
+[ -z "$TOKEN" ] && { echo "FATAL: no scoped idlezero-keycloak token — vault-init must run first"; exit 1; }
 export VAULT_TOKEN="$TOKEN"
 
 get() { # get <path> <field> — non-empty or die
@@ -23,9 +23,9 @@ get() { # get <path> <field> — non-empty or die
 }
 b64() { printf '%s' "$1" | base64 | tr -d '\n'; }
 
-KC_ADMIN=$(get spot-keycloak KC_BOOTSTRAP_ADMIN_PASSWORD)
-KC_DB=$(get spot-keycloak KC_DB_PASSWORD)
-OIDC=$(get spot-oidc OIDC_CLIENT_SECRET)
+KC_ADMIN=$(get idlezero-keycloak KC_BOOTSTRAP_ADMIN_PASSWORD)
+KC_DB=$(get idlezero-keycloak KC_DB_PASSWORD)
+OIDC=$(get idlezero-oidc OIDC_CLIENT_SECRET)
 
 render() { # render <dir> <uid> <content-lines...>
   r_dir=$1; r_uid=$2; shift 2

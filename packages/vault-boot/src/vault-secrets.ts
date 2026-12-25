@@ -19,7 +19,7 @@ import { appRoleLogin, resolveToken } from './vault-token';
  *   running app — do not call this from a context that survives the throw.
  */
 export interface VaultReadSpec {
-  /** KV-v2 path under `secret/` (e.g. "spot-gateway"). */
+  /** KV-v2 path under `secret/` (e.g. "idlezero-gateway"). */
   path: string;
   /** Fields that MUST be present (explicit env or non-empty Vault value) after this read. */
   required?: string[];

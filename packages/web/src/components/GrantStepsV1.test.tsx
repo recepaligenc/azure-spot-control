@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { MantineProvider } from '@mantine/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GrantStepsV1, ROLE_SPECS } from './GrantStepsV1';
-import { CONNECT_GRANT_ROLES } from '@spot/contracts';
-import { handle as mockHandle } from '@spot/web-mock';
+import { CONNECT_GRANT_ROLES } from '@idlezero/contracts';
+import { handle as mockHandle } from '@idlezero/web-mock';
 import { CompleteGrants } from './CompleteGrants';
 import type { MtAccount } from '../api';
 
@@ -135,7 +135,7 @@ describe('parity: grant machine + mock permissions ↔ CONNECT_GRANT_ROLES canon
 
   it('A4/B3 — the wizard\'s custom-role action list is DERIVED from the model (no hand-typed action can drift)', async () => {
     const { CUSTOM_ROLE_ACTIONS } = await import('./ConnectAccountWizard');
-    const { AZURE_REQUIRED_CAPABILITIES, requiredCapability } = await import('@spot/contracts');
+    const { AZURE_REQUIRED_CAPABILITIES, requiredCapability } = await import('@idlezero/contracts');
     const modelActions = new Set(AZURE_REQUIRED_CAPABILITIES.flatMap((b) => [...b.actions]));
     for (const a of CUSTOM_ROLE_ACTIONS) expect(modelActions.has(a)).toBe(true); // no orphan string (the query/action bug class)
     expect(CUSTOM_ROLE_ACTIONS).toEqual([
@@ -148,7 +148,7 @@ describe('parity: grant machine + mock permissions ↔ CONNECT_GRANT_ROLES canon
   // A4 (GAP-CONN 2026-07-19): the REQUIRED-capability model and the ASSIGNED-role canon are DISTINCT concepts —
   // these tests map each to its own consumer and pin the cross-links, never pretending role-name ≡ action-set.
   it('A4 — every model bundle with a coveredByRoleKey maps to a real canon role, with consistent provability', async () => {
-    const { AZURE_REQUIRED_CAPABILITIES } = await import('@spot/contracts');
+    const { AZURE_REQUIRED_CAPABILITIES } = await import('@idlezero/contracts');
     for (const bundle of AZURE_REQUIRED_CAPABILITIES) {
       if (bundle.coveredByRoleKey === null) continue; // tier-role / install-IaC bundles live outside the connect ladder
       const canon = CONNECT_GRANT_ROLES.find((r) => r.roleKey === bundle.coveredByRoleKey);
@@ -160,7 +160,7 @@ describe('parity: grant machine + mock permissions ↔ CONNECT_GRANT_ROLES canon
   });
 
   it('A4 — the grant machine\'s scope TEXT agrees with the model\'s scope LEVEL (cmr = subscription, vmc/netc follow the RG choice)', async () => {
-    const { requiredCapability } = await import('@spot/contracts');
+    const { requiredCapability } = await import('@idlezero/contracts');
     const a = acct(); // scopeRg: 'spot-rg'
     const cmr = ROLE_SPECS.find((r) => r.key === 'cmr')!;
     expect(requiredCapability('cost-billed').scopeLevel).toBe('subscription');

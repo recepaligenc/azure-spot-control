@@ -60,8 +60,8 @@
 //   env: DATABASE_URL (Postgres, source) · MONGO_URI (+ MONGO_DB, dest)
 //
 // DEPS (both in the monorepo):
-//   `mongodb`@7.3.0 is a DIRECT dep of @spot/api (packages/api/node_modules/mongodb).
-//   `pg`@8.21.0 is an explicit DEVDEPENDENCY of @spot/api — kept solely for THIS one-shot L5 migration (the app
+//   `mongodb`@7.3.0 is a DIRECT dep of @idlezero/api (packages/api/node_modules/mongodb).
+//   `pg`@8.21.0 is an explicit DEVDEPENDENCY of @idlezero/api — kept solely for THIS one-shot L5 migration (the app
 //   itself has NO Postgres dependency after the cut-over). It reads the source Postgres via raw SQL (no Prisma
 //   client generation), so this script runs standalone. Once L5 (the owner's GATE-D data migration) is complete,
 //   `pg` (and this script) can be removed.
@@ -106,7 +106,7 @@ const TARGET_ORG_ARG = argOf('org') ?? process.env.MIGRATE_TARGET_ORG_ID;
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const MONGO_URI = process.env.MONGO_URI;
-const MONGO_DB = process.env.MONGO_DB ?? 'spotctl';
+const MONGO_DB = process.env.MONGO_DB ?? 'idlezero';
 
 // ---- collection-name builder (mirrors packages/api/src/org/org-store.ts) -------
 const SAFE_ORG_ID = /^[a-z0-9]+$/i;

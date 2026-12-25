@@ -182,7 +182,7 @@ describe('no ownership tag is read by its exact key outside the shared rule (sou
    *
    * ALLOWED, each by evidence: the VM gate reads the canonical spelling and then refuses conflicting aliases itself
    * (spot-org-gate.ts `vmBelongsToOrgAccount`, lines after the read call `foreignOwnershipTag`); the claim reads OUR
-   * claim object, not a resource (azure-compute.service.ts `claimTags[TAG.spotOrg]`); provenance reads the canonical
+   * claim object, not a resource (spot-org-gate.ts `claimTags[…owner]`); provenance reads the canonical
    * create id and refuses a disagreeing alias on the next line (creation-provenance.ts). Each entry must still match,
    * so an allowance cannot outlive the code it excused. Boundary: packages/api/src non-spec .ts; a computed key
    * (`tags[key]`) is not visible to the scan — `tagHoldsExactly` itself is the one intended generic reader.
@@ -196,14 +196,17 @@ describe('no ownership tag is read by its exact key outside the shared rule (sou
    *  - Computed or aliased keys and generated code: invisible to any text scan; reviewed by reading, not by this test.
    */
   const ALLOWED: Array<{ file: string; snippet: string }> = [
-    { file: 'azure/spot-org-gate.ts', snippet: 'vm.tags[TAG.managedBy]' },
-    { file: 'azure/spot-org-gate.ts', snippet: 'vm.tags[TAG.spotOrg]' },
-    { file: 'azure/azure-compute.service.ts', snippet: 'claimTags[TAG.spotOrg]' },
-    { file: 'azure/creation-provenance.ts', snippet: 't[TAG.spotCreateId]' },
+    { file: 'azure/spot-org-gate.ts', snippet: 'vm.tags[MANAGED_KEY]' },
+    { file: 'azure/spot-org-gate.ts', snippet: 't[MANAGED_KEY]' },
+    { file: 'azure/spot-org-gate.ts', snippet: 'vm.tags[OWNERSHIP_NAMES[marked].owner]' },
+    { file: 'azure/spot-org-gate.ts', snippet: 'claimTags[OWNERSHIP_NAMES[g].owner]' },
+    { file: 'azure/creation-provenance.ts', snippet: 't[names.createId]' },
   ];
   const READ = /([\w)\]?.]+)\[TAG\.(managedBy|spotOrg|spotCreatedBy|spotCreateId)\]/g;
+  // the same read through the names table (`t[names.owner]`, `t[OWNERSHIP_NAMES[g].owner]`) or the shared managed key
+  const NAMED_READ = /[\w)\]?.]+\[(?:MANAGED_KEY|[\w.]+(?:\[\w+\])?\.(?:owner|createId|createdBy|managedBy))\]/g;
   // literal-name reads of a tag map: `tags.managedBy`, `tags?.spotOrg`, `tags['spotOrg']` (no file needs one today)
-  const LITERAL = /\b[Tt]ags\??\.(managedBy|spotOrg|spotCreatedBy|spotCreateId)\b|\[['"](managedBy|spotOrg|spotCreatedBy|spotCreateId)['"]\]/g;
+  const LITERAL = /\b[Tt]ags\??\.(managedBy|(?:spot|idlezero)(?:Org|CreatedBy|CreateId))\b|\[['"](managedBy|(?:spot|idlezero)(?:Org|CreatedBy|CreateId))['"]\]/g;
   const root = join(__dirname, '..');
   const files: string[] = [];
   const walk = (dir: string): void => {
@@ -222,6 +225,9 @@ describe('no ownership tag is read by its exact key outside the shared rule (sou
       for (const m of readFileSync(f, 'utf8').matchAll(READ)) {
         const snippet = `${m[1].split(/[^\w.]/).pop()}[TAG.${m[2]}]`;
         if (!ALLOWED.some((a) => a.file === rel && snippet.endsWith(a.snippet))) found.push(`${rel}: ${m[0]}`);
+      }
+      for (const m of readFileSync(f, 'utf8').matchAll(NAMED_READ)) {
+        if (!ALLOWED.some((a) => a.file === rel && m[0].endsWith(a.snippet))) found.push(`${rel}: ${m[0]}`);
       }
       // comments are prose (one names the old exact read it replaced) — strip them before the literal scan
       const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1');

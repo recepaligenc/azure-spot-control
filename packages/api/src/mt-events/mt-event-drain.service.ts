@@ -29,7 +29,7 @@
  */
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { drainVerdict, type DrainLoopState } from './drain-health';
-import type { DrainHealth } from '@spot/contracts';
+import type { DrainHealth } from '@idlezero/contracts';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { MongoService } from '../mongo/mongo.service';
 import { OrgService } from '../org/org.service';

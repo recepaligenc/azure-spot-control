@@ -29,7 +29,7 @@ export interface CreateDraftV1 {
   savedAt: string;
 }
 
-const KEY = 'spotctl.create.draft.v1';
+const KEY = 'idlezero.create.draft.v1';
 
 export function saveCreateDraft(draft: Omit<CreateDraftV1, 'v' | 'savedAt'>): void {
   try {

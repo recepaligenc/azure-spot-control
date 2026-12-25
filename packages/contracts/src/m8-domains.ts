@@ -41,11 +41,12 @@ export type ReverifyMode = 'automated' | 'manual';
 export type DomainErrorCategory =
   | 'domain_taken' // another org proved control first (generic, no owner leak) — 409
   | 'bad_domain' // malformed / not a registrable name / apex+sub confusion / wildcard in input — 400
+  | 'activator_target_unset' // the installation has no public address for custom domains, so none can be registered — 503
   | 'not_verified' // an op that requires ownership='verified' on a not-yet-verified domain — 409
   | 'verify_pending' // verify ran but the TXT is not yet resolvable (retry) — informational
   | 'verify_failed' // the challenge itself errored (malformed zone) — distinct from unverified
   | 'reverify_failed' // a once-verified domain's re-verify now fails (takeover/lapse)
-  | 'reverify_rotation_unsatisfied' // the rotated _spot-reverify nonce was not published in the cycle window
+  | 'reverify_rotation_unsatisfied' // the rotated re-verify nonce was not published in the cycle window
   | 'takeover_suspected' // NS-set change / sustained authoritative miss
   | 'host_taken' // the fully-qualified host maps in another org already — 409
   | 'dns_cred_missing' // the scope-A challenge-write cred is absent/expired
@@ -69,7 +70,7 @@ export interface MtDomainV1 {
   accountId: string;
   ownership: DomainOwnership;
   apexKind: DomainApexKind;
-  dns: { wildcardRecord: WildcardRecordState; recordType: DnsRecordType; target: string };
+  dns: { wildcardRecord: WildcardRecordState; recordType: DnsRecordType; target: string | null }; // target null = no address configured here
   tls: { status: DomainTlsStatus; notAfter?: string; renewDueAt?: string }; // cert LIFECYCLE only — NO key field exists
   lastVerifiedAt?: string;
   reverifyDueAt?: string;
@@ -97,7 +98,7 @@ export interface DomainBoxHostV1 {
 }
 
 export interface DomainChallengeV1 {
-  recordName: string; // _spot-verify.<domain>
+  recordName: string; // the challenge TXT name, in the generation the domain was registered with
   recordValue: string; // spot-verify=<nonce>  (the raw nonce is (orgId,domain)-bound + unguessable — design §5)
   expiresAt: string; // time-limited (default 24h)
 }
@@ -207,21 +208,21 @@ export type DomainEventV1 =
   | CertLifecycleEventV1;
 
 // ── The scoped/delegated DNS-credential instruction (the GET /dns-credential surface — NO secret echoed) ────────
-// Two DISTINCT scopes (codex-r5): scope-A (challenge-write: _acme-challenge / _spot-reverify TXT ONLY) vs scope-B
+// Two DISTINCT scopes (codex-r5): scope-A (challenge-write: _acme-challenge / re-verify TXT ONLY) vs scope-B
 // (the routing record: *.<domain> CNAME / apex ALIAS/A). Neither is zone-admin; the vendor stores neither the cred
 // nor the TLS key — only the delegation instruction (design §5 "over-broad DNS credential").
 export interface DnsCredentialInstructionV1 {
   domain: string;
   scopeA: {
     acmeChallengeRecord: string; // _acme-challenge.<domain> — may be CNAME-delegated off-zone for issuance
-    reverifyRecord: string; // _spot-reverify.<domain> — MUST be a DIRECT TXT in the authoritative zone (codex-r5 r2)
+    reverifyRecord: string; // the re-verify TXT name — MUST be a DIRECT TXT in the authoritative zone (codex-r5 r2)
     delegationMode: 'cname-delegation' | 'scoped-token'; // delegation preferred; a scoped token is the fallback
     note: string; // human instruction — NEVER a secret
   };
   scopeB: {
     routingRecord: string; // *.<domain> (subdomain) OR <domain> (apex)
     recordType: DnsRecordType;
-    target: string; // the activator
+    target: string | null; // the activator; null = no address configured on this installation
     note: string; // a manual one-time customer DNS change OR a distinct connector permission — never the scope-A token
   };
 }

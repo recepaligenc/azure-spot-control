@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Button, Stack, Text } from '@mantine/core';
-import { EXPRESS_PROVIDER_NAMESPACES, providerResultLine, type ExpressAvailabilityV1 } from '@spot/contracts';
+import { EXPRESS_PROVIDER_NAMESPACES, providerResultLine, type ExpressAvailabilityV1 } from '@idlezero/contracts';
 import type { MtAccount } from '../api';
 import { expressUnavailableHint } from '../ui-model/expressAvailability';
 import { StatusBadge } from './StatusBadge';

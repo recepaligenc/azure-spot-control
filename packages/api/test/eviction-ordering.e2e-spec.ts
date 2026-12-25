@@ -15,7 +15,7 @@ import type { OrgContext } from '../src/org/org.service';
  * This suite runs against REAL Mongo on purpose: the guard IS the query filter, so a fake that ignored the filter
  * would pass every assertion below while the database refused none of them.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oEvictOrder';
 const ctx = { orgId: ORG } as OrgContext;
 const VM = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/box';
@@ -42,7 +42,7 @@ describe('the eviction marker refuses a write describing an EARLIER moment', () 
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, never fixed: e2e.sh gives each RUN its own database and jest-e2e.setup.ts each WORKER its own.
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_evorder`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_evorder`;
     mongo = new MongoService();
     try {
       await mongo.onModuleInit();

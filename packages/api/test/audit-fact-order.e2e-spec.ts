@@ -11,7 +11,7 @@ import type { OrgContext } from '../src/org/org.service';
  * event delivered late was shown out of order, and the "newest N" was chosen by when we heard of it. Asked of the
  * DATABASE, because the sort is an aggregation expression a mocked repo cannot evaluate.
  */
-const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/spotctl_test?directConnection=true';
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27018/idlezero_test?directConnection=true';
 const ORG = 'oFactOrd';
 const ctx = { orgId: ORG, userId: 'system:test' } as OrgContext;
 const VM = '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/box';
@@ -25,7 +25,7 @@ describe('audit lists that show the fact time order by it (T9)', () => {
   beforeAll(async () => {
     process.env.MONGO_URI = MONGO_URI;
     // Derived, never fixed (scripts/e2e.sh gives each run its own database; jest-e2e.setup.ts each worker).
-    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'spotctl_test'}_factord`;
+    process.env.MONGO_DB = `${process.env.MONGO_DB ?? 'idlezero_test'}_factord`;
     mongo = new MongoService();
     try { await mongo.onModuleInit(); if (!mongo.isConnected()) available = false; } catch { available = false; }
     assertMongoIfRequired(available);

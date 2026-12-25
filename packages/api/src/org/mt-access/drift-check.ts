@@ -12,6 +12,7 @@
  * shared/foreign case), findings carry ONLY the category `kind` — the raw ruleName/source detail is dropped, so a
  * cross-org/unmanaged topology leak is structurally impossible even to an org-admin of the observing org.
  */
+import { INSTALLED_NAMES, NAME_GENERATIONS } from '../../azure/ownership-names';
 import { isOpenSource, isManagementPort } from '../../azure/network-posture';
 import type {
   AccessEventReason,
@@ -343,9 +344,9 @@ export function diffRuleSet(observed: ObservedNetworkV1, intended: IntendedRuleS
     return finalize('missing-rule', findings);
   }
 
-  // foreign-rule (informational): a non-spotctl, non-default rule we didn't author (surfaced, never auto-deleted)
+  // foreign-rule (informational): a non-default rule that carries neither of our rule prefixes (surfaced, never auto-deleted)
   const foreign = observed.inbound.filter(
-    (r) => !r.name.startsWith('spotctl-') && !observed.providerDefaultRuleNames.includes(r.name),
+    (r) => !NAME_GENERATIONS.some((g) => r.name.startsWith(INSTALLED_NAMES[g].azureRulePrefix)) && !observed.providerDefaultRuleNames.includes(r.name),
   );
   if (foreign.length > 0) {
     for (const r of foreign) findings.push({ kind: 'foreign-rule', ruleName: r.name });
