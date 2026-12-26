@@ -6,7 +6,7 @@
  *                          AUTHORIZED SENDER azp/appid). Signature/JWKS verification is an I/O concern done at the
  *                          edge against a (mockable) JWKS; the pure CLAIM checks live here and are unit-tested.
  *  - `eventgrid-secret` → a timing-safe compare of a static per-source secret (a SHARED secret, NOT a body HMAC).
- *  - `hmac-relay`       → a per-body HMAC-SHA256 (GATE-D; only behind a customer-side signing relay).
+ *  - `hmac-relay`       → an HMAC-SHA256 over the delivery time and the body together (GATE-D; only behind a customer-side signing relay).
  *
  * Every verifier FAILS CLOSED on missing/blank/garbage material. Secret material is never logged (§5.3).
  */
@@ -46,18 +46,27 @@ export function verifyStaticSecret(expected: string, presented: string | undefin
   return constantTimeEquals(expected, presented);
 }
 
+/** Unix seconds as plain digits. Digits only, so the "." after the time in the signed text can never be part of it. */
+const RELAY_TIMESTAMP = /^[1-9][0-9]{0,11}$/;
+
 /**
- * hmac-relay: verify `v1=<hex sha256 hmac of the raw body>` against the relay key, timing-safe. Rejects a missing
- * prefix, blank, or truncated signature without throwing.
+ * hmac-relay: verify `v2=<hex HMAC-SHA256 of "v2." + timestamp + "." + raw body>` against the relay key, timing-safe.
+ * The time is inside the signature, so a captured delivery cannot be sent again with a fresh one (SEC-P2-017). The
+ * older `v1=` form signed the body alone and is refused. An empty body is refused too: the edge hands over an empty
+ * buffer when the raw bytes are missing, and a signature over nothing must not vouch for a separately parsed body.
  */
-export function verifyRelayHmac(rawBody: Buffer, signatureHeader: string | undefined | null, key: string): boolean {
-  if (!key) return false;
-  if (!signatureHeader || !signatureHeader.startsWith('v1=')) return false;
-  const presented = signatureHeader.slice('v1='.length);
-  if (!presented) return false;
-  const expected = createHmac('sha256', key).update(rawBody).digest('hex');
-  // compare via constant-time over equal-length digests (handles a truncated presented hex safely)
-  return constantTimeEquals(expected, presented);
+export function verifyRelayHmac(
+  rawBody: Buffer,
+  timestampHeader: string | undefined | null,
+  signatureHeader: string | undefined | null,
+  key: string,
+): boolean {
+  if (!key || rawBody.length === 0) return false;
+  if (typeof timestampHeader !== 'string' || !RELAY_TIMESTAMP.test(timestampHeader)) return false;
+  if (typeof signatureHeader !== 'string' || !signatureHeader.startsWith('v2=')) return false;
+  const expected = createHmac('sha256', key).update(`v2.${timestampHeader}.`).update(rawBody).digest('hex');
+  // compared over equal-length digests, so a cut or empty signature is refused without throwing
+  return constantTimeEquals(expected, signatureHeader.slice('v2='.length));
 }
 
 /** The pinned Entra validation parameters for a source (configured at registration; never user-controlled per request). */
