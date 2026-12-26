@@ -32,32 +32,48 @@ describe('verifyStaticSecret — timing-safe static per-source secret (authMode 
   });
 });
 
-describe('verifyRelayHmac — per-body HMAC-SHA256 (authMode hmac-relay only, GATE-D, design §4.1)', () => {
+describe('verifyRelayHmac — one HMAC over the delivery time and the body (authMode hmac-relay only, SEC-P2-017)', () => {
   const KEY = 'relay-shared-key';
+  const TIME = '1798243200';
   const BODY = Buffer.from('{"events":[{"id":"evt-1"}]}', 'utf8');
-  const goodSig = 'v1=' + createHmac('sha256', KEY).update(BODY).digest('hex');
+  // the signed text is written out here, not taken from the code, so that this pins what a sender must compute
+  const sign = (time: string, body: Buffer, key = KEY) =>
+    'v2=' + createHmac('sha256', key).update(Buffer.concat([Buffer.from(`v2.${time}.`), body])).digest('hex');
+  const good = sign(TIME, BODY);
 
-  it('accepts a correct v1= HMAC over the raw body', () => {
-    expect(verifyRelayHmac(BODY, goodSig, KEY)).toBe(true);
+  it('accepts a correct signature over the time and the raw body', () => {
+    expect(verifyRelayHmac(BODY, TIME, good, KEY)).toBe(true);
   });
 
-  it('rejects a tampered body (signature no longer matches)', () => {
-    expect(verifyRelayHmac(Buffer.from('{"events":[{"id":"evt-TAMPERED"}]}'), goodSig, KEY)).toBe(false);
+  it('refuses a time that was changed after signing', () => {
+    expect(verifyRelayHmac(BODY, '1798243201', good, KEY)).toBe(false);
   });
 
-  it('rejects a wrong key', () => {
-    expect(verifyRelayHmac(BODY, goodSig, 'wrong-key')).toBe(false);
+  it('refuses a changed body and a wrong key', () => {
+    expect(verifyRelayHmac(Buffer.from('{"events":[{"id":"evt-TAMPERED"}]}'), TIME, good, KEY)).toBe(false);
+    expect(verifyRelayHmac(BODY, TIME, good, 'wrong-key')).toBe(false);
+    expect(verifyRelayHmac(BODY, TIME, sign(TIME, BODY, ''), '')).toBe(false);
   });
 
-  it('rejects a malformed / missing signature header (no v1= prefix, empty, undefined) — fail closed', () => {
-    expect(verifyRelayHmac(BODY, createHmac('sha256', KEY).update(BODY).digest('hex'), KEY)).toBe(false); // no v1= prefix
-    expect(verifyRelayHmac(BODY, '', KEY)).toBe(false);
-    expect(verifyRelayHmac(BODY, undefined, KEY)).toBe(false);
-    expect(verifyRelayHmac(BODY, 'v1=', KEY)).toBe(false);
+  it('refuses the old v1 form, which did not cover the time', () => {
+    const hex = createHmac('sha256', KEY).update(BODY).digest('hex');
+    expect(verifyRelayHmac(BODY, TIME, `v1=${hex}`, KEY)).toBe(false);
+    expect(verifyRelayHmac(BODY, TIME, `v2=${hex}`, KEY)).toBe(false);
   });
 
-  it('rejects a truncated signature (length mismatch handled, no throw)', () => {
-    expect(verifyRelayHmac(BODY, 'v1=deadbeef', KEY)).toBe(false);
+  it.each([undefined, null, '', 'v2=', 'v2=deadbeef', good.slice(3), good.slice(0, -1)])(
+    'refuses a missing, cut or malformed signature (%s)', (signature) => {
+      expect(verifyRelayHmac(BODY, TIME, signature, KEY)).toBe(false);
+    });
+
+  it.each([undefined, null, '', '0', '-1798243200', '1798243200.5', ' 1798243200', '1798243200\n', '1.8e9', '1798243200, 1798243200', '1798243200000'])(
+    'refuses a missing or malformed time even when that exact text was signed (%j)', (time) => {
+      expect(verifyRelayHmac(BODY, time, sign(String(time ?? ''), BODY), KEY)).toBe(false);
+    });
+
+  it('refuses an empty raw body even when the signature over it is right', () => {
+    const empty = Buffer.from('');
+    expect(verifyRelayHmac(empty, TIME, sign(TIME, empty), KEY)).toBe(false);
   });
 });
 

@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { MtEventsService } from './mt-events.service';
 import { VERIFIABLE_INGEST_AUTH_MODES } from '../../../contracts/src/m5-event-ingestion';
 import { SPOT_PREEMPTION_REASONS } from './event-classify';
@@ -69,7 +70,7 @@ function harness(opts: {
     registry as never, dedupe as never, records as never, vmsRepo as never, auditRepo as never,
     accountsRepo as never, azure as never, credentials as never, crypto as never,
   );
-  return { svc, registry, dedupe, records, vmsRepo, auditRepo, accountsRepo, azure, reason };
+  return { svc, registry, dedupe, records, vmsRepo, auditRepo, accountsRepo, azure, crypto, reason };
 }
 
 // A real Event Grid NOTIFICATION carries the bound `aeg-subscription-name` HTTP header on every delivery
@@ -105,6 +106,55 @@ describe('MtEventsService.ingest — the work-queue FSM orchestration (design §
         .rejects.toMatchObject({ code: 'BAD_AUTH' });
       expect(h.dedupe.claim).not.toHaveBeenCalled();
       expect(h.records.insert).not.toHaveBeenCalled();
+    });
+
+    describe('relay mode: the signature covers the delivery time (SEC-P2-017)', () => {
+      const raw = (h: ReturnType<typeof harness>) => Buffer.from(JSON.stringify(body(h.reason)));
+      const relay = (over: Partial<Record<string, unknown>> = {}) => harness({ source: makeSource({ authMode: 'hmac-relay', ...over }) });
+      const secondsAgo = (n: number) => String(Math.floor(Date.now() / 1000) - n);
+      const signed = (time: string, payload: Buffer, key = 'secret') => ({
+        'x-spot-timestamp': time, 'aeg-subscription-name': 'eg-sub-eng',
+        'x-spot-signature': 'v2=' + createHmac('sha256', key).update(`v2.${time}.`).update(payload).digest('hex'),
+      });
+      const expectNoWork = (h: ReturnType<typeof harness>) => {
+        for (const call of [h.dedupe.claim, h.records.insert, h.registry.markDelivery, h.registry.markValidated, h.azure.getManagedVm, h.vmsRepo.setEvicted]) {
+          expect(call).not.toHaveBeenCalled();
+        }
+      };
+
+      it('accepts a fresh, correctly signed delivery', async () => {
+        const h = relay();
+        await expect(h.svc.ingest('azure', ENDPOINT, signed(secondsAgo(5), raw(h)), body(h.reason), raw(h))).resolves.toMatchObject({ accepted: 1 });
+      });
+
+      it('accepts a delivery signed with the previous key while keys are being changed', async () => {
+        const h = relay({ ingestSecretEnc: 'enc(new)', prevSecretEnc: 'enc(old)' });
+        h.crypto.decrypt.mockImplementation((v: string) => (v === 'enc(old)' ? 'old-key' : 'new-key'));
+        await expect(h.svc.ingest('azure', ENDPOINT, signed(secondsAgo(5), raw(h), 'old-key'), body(h.reason), raw(h))).resolves.toMatchObject({ accepted: 1 });
+      });
+
+      it('refuses a captured old delivery that is sent again with a fresh time', async () => {
+        const h = relay();
+        const captured = signed(secondsAgo(3600), raw(h));
+        await expect(h.svc.ingest('azure', ENDPOINT, { ...captured, 'x-spot-timestamp': secondsAgo(0) }, body(h.reason), raw(h)))
+          .rejects.toMatchObject({ code: 'BAD_AUTH', httpStatus: 401 });
+        expectNoWork(h);
+      });
+
+      it('refuses a correctly signed delivery that is ten minutes old', async () => {
+        const h = relay();
+        await expect(h.svc.ingest('azure', ENDPOINT, signed(secondsAgo(600), raw(h)), body(h.reason), raw(h)))
+          .rejects.toMatchObject({ code: 'REPLAY_STALE', httpStatus: 409 });
+        expectNoWork(h);
+      });
+
+      it('refuses a parsed body whose raw bytes are missing, even with a right signature over nothing', async () => {
+        const h = relay();
+        const none = Buffer.from('');
+        await expect(h.svc.ingest('azure', ENDPOINT, signed(secondsAgo(5), none), body(h.reason), none))
+          .rejects.toMatchObject({ code: 'BAD_AUTH', httpStatus: 401 });
+        expectNoWork(h);
+      });
     });
 
     it('rejects a missing credential entirely → BAD_AUTH, no side effect', async () => {

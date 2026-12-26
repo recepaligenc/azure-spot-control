@@ -164,7 +164,7 @@ export class MtEventsService {
       throw new EventIngestError('unauthorized', 'BAD_AUTH', 401);
     }
 
-    // hmac-relay ONLY: a signed timestamp gives per-delivery freshness — a stale replay (outside ±skew) is 409
+    // hmac-relay ONLY: the timestamp, covered by the signature checked above (SEC-P2-017), gives per-delivery freshness — a stale replay (outside ±skew) is 409
     // (design §4.1/§6.1). Direct Event Grid (entra/secret) CANNOT freshly sign a timestamp, so it has NO window —
     // its anti-replay rests SOLELY on the dedupe barrier + ARM reconcile (codex M11), never wrongly 409'ing a
     // legitimate hours-late redelivery.
@@ -261,10 +261,9 @@ export class MtEventsService {
         return false;
       }
       if (source.authMode === 'hmac-relay') {
-        const key = this.crypto.decrypt(source.ingestSecretEnc);
-        if (verifyRelayHmac(rawBody, headers['x-spot-signature'], key)) return true;
-        if (source.prevSecretEnc) return verifyRelayHmac(rawBody, headers['x-spot-signature'], this.crypto.decrypt(source.prevSecretEnc));
-        return false;
+        const signedBy = (key: string) => verifyRelayHmac(rawBody, headers['x-spot-timestamp'], headers['x-spot-signature'], key);
+        if (signedBy(this.crypto.decrypt(source.ingestSecretEnc))) return true;
+        return source.prevSecretEnc ? signedBy(this.crypto.decrypt(source.prevSecretEnc)) : false;
       }
       // eventgrid-entra: live JWT/JWKS validation is GATE-D (no live token here) → fail closed in the mocked build
       return false;

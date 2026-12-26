@@ -63,7 +63,7 @@ export interface LifecycleEventV1 {
 export type IngestAuthMode =
   | 'eventgrid-entra' // PREFERRED Azure-first: an Entra JWT (issuer+tenant+pinned audience+authorized sender)
   | 'eventgrid-secret' // weaker MVP fallback: a static per-source header secret Event Grid can send
-  | 'hmac-relay'; // only behind a customer-side signing relay (GATE-D): per-body HMAC + signed timestamp
+  | 'hmac-relay'; // only behind a customer-side signing relay (GATE-D): one HMAC over the timestamp and the body
 
 /**
  * The authentication modes whose deliveries THIS build can actually verify (2026-09-19).
